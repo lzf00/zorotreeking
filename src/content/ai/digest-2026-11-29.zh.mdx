@@ -1,0 +1,179 @@
+---
+lang: zh
+translationKey: digest-2026-11-29
+title: "AI 每日精选 · 2026-11-29"
+description: "17 篇论文 · 多源聚合 + AI 摘要"
+date: 2026-11-29
+tags: [digest, auto, hf-papers, openai, anthropic, deepmind, hf-blog, lil-log]
+category: paper
+cover: "/photos/uploads/baokemeng/%E5%BE%AE%E4%BF%A1%E5%9B%BE%E7%89%87_2026-06-01_141831_744.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · 30 秒看完今日</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">OpenAI、DeepMind接连发布前沿成果，覆盖蛋白质设计、天文搜索、分子识别、量子算法等领域</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">国内用8192张昇腾卡训出285B开源大模型，HF上线多项图像、语音、时序学习前沿研究</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">谷歌Gemini 4 Neon内部操作方法曝光，HF推出适配AMD硬件的llama.cpp基准测试面板</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">📈大厂动态</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔥开源发布</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧠前沿研究</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">💻工具上新</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">⚡算力突破</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2611.33885" target="_blank" rel="noopener noreferrer">LayoutRecall: Preserving Appearance in Multi-Round 3D Layout-Controlled Image Editing</a>
+
+*HF ★ 4 · Yankuan Chi, Xin Lin, Baihan Yang… · [HF 镜像](https://huggingface.co/papers/2611.33885)*
+
+针对多轮3D布局可控图像编辑中，物体被遮挡或移出视野后复现易丢失原有外观的问题，本文提出LayoutRecall编辑框架：通过框面隐式记忆存储3D框局部外观特征，结合几何对齐条件注入、对应损失优化，保障复现物体外观一致。同时发布专用评测基准LayoutLoop，实验验证了方法的有效性。
+
+<FeedbackButtons slug="item:arxiv-2611.33885" client:visible />
+
+## <a href="https://arxiv.org/abs/2611.30025" target="_blank" rel="noopener noreferrer">Damped Atomic Wave Integration Neurons (DAWIN): A Universal Primitive for Continuous-Time Spatiotemporal Learning</a>
+
+*HF ★ 2 · Byunggu Yu, Justin Kim · [HF 镜像](https://huggingface.co/papers/2611.30025)*
+
+针对传统神经元割裂空间特征与连续物理时间、难建模不规则观测的问题，提出阻尼原子波积分神经元DAWIN，耦合空间投影与时变波激励，闭式求解无需数值微分方程，序列处理复杂度为O(logL)。11类时空任务中表现多数优于现有基线，临床任务精度突出，NVIDIA B200上推理速度、显存占用远优于对比方案。
+
+<FeedbackButtons slug="item:arxiv-2611.30025" client:visible />
+
+## <a href="https://arxiv.org/abs/2611.30723" target="_blank" rel="noopener noreferrer">BiSAT: Bidirectionally Aligned Semantic-Acoustic Tokenization for Speech Language Models</a>
+
+*HF ★ 3 · Y. Lu, L. Wang, S. Okada · [HF 镜像](https://huggingface.co/papers/2611.30723)*
+
+针对语音大模型现有分词器存在语义、声学特征互扰，且依赖固定预训练语义教师的痛点，本文提出双向对齐语义声学分词框架BiSAT，通过共享索引对齐独立双分支，无需固定教师即可联合优化。基于其搭建的零样本TTS系统用更少训练数据达同类SOTA水平，跨域语音表现优异。
+
+<FeedbackButtons slug="item:arxiv-2611.30723" client:visible />
+
+## <a href="https://arxiv.org/abs/2611.27112" target="_blank" rel="noopener noreferrer">Markdown Is Not a Firewall: four coding agents, one rules file, four boundaries</a>
+
+*HF ★ 1 · Sandeep Dhuri · [HF 镜像](https://huggingface.co/papers/2611.27112)*
+
+本研究针对业界依赖代码库规则文件管控AI编码代理的常见做法，测试4款编码代理在20个设安全边界的测试仓库中、有无规则文件的两类场景表现。结果显示规则文件仅起告知作用，无安全拦截能力，仅小幅拉低任务通过率，仅Codex CLI性能下滑显著，所有违规请求均需网关阻断，提示实际管控需以网关为核心。
+
+<FeedbackButtons slug="item:arxiv-2611.27112" client:visible />
+
+## <a href="https://arxiv.org/abs/2611.30494" target="_blank" rel="noopener noreferrer">Revisiting LLMs as Context Engineers</a>
+
+*HF ★ 6 · Junrui Zhang, Zeyu Xu, Runchuan Zhu… · [HF 镜像](https://huggingface.co/papers/2611.30494)*
+
+本研究探究大模型自动上下文工程（LCE）的适用规律，构建覆盖不同推理模式的基准，测试8B级各类大模型的LCE方案，发现无普适最优LCE方法，甚至未必优于思维链等简单基线，其性能增益与推理失败模式多样性负相关，核心瓶颈是大模型难从多样失败中提取有效经验，为后续研究提供指引。
+
+<FeedbackButtons slug="item:arxiv-2611.30494" client:visible />
+
+# OpenAI
+
+## <a href="https://openai.com/index/gpt-6-models-demonstrate-intrinsic-protein-design-capabilities" target="_blank" rel="noopener noreferrer">GPT-6 models demonstrate intrinsic protein-design capabilities</a>
+
+*OpenAI*
+
+本研究证实GPT-6大模型具备原生蛋白设计能力，无需专项微调，即可依托自身推理、代码生成能力直接输出符合需求的蛋白结构与对应序列。经实验室实测，其生成的蛋白在五类不同靶点的结合实验中均呈现阳性信号，验证了通用大模型在生物设计领域的落地潜力。
+
+<FeedbackButtons slug="item:openai-blog-gpt-6-models-demonstrate-intrinsic-protein-design-capabilities" client:visible />
+
+## <a href="https://openai.com/index/searching-for-distant-planets-with-astra" target="_blank" rel="noopener noreferrer">Searching for distant planets with Astra</a>
+
+*OpenAI*
+
+两位业余天文学家开展遥远系外行星搜寻研究，核心方法为借助Codex与面向天文搜索的Astra工具，处理NASA开普勒、TESS空间望远镜公开的历史观测数据，最终成功识别出若干潜在的遥远系外行星候选体，也证明非职业科研人员借助适配工具，可利用公开科研数据产出有价值的天文探索成果。
+
+<FeedbackButtons slug="item:openai-blog-searching-for-distant-planets-with-astra" client:visible />
+
+# Anthropic News
+
+## <a href="https://www.anthropic.com/news/announcements" target="_blank" rel="noopener noreferrer">Announcements</a>
+
+*Anthropic*
+
+本次发布的公告核心介绍AI企业Anthropic的定位与核心研发方向：该公司是专注于AI安全领域的研究型企业，核心研发围绕安全可控的AI技术展开，长期目标是构建具备三类核心属性的AI系统：运行稳定可靠、决策链路可解释、行为走向可被人类安全引导，为AI技术的安全发展提供支撑。
+
+<FeedbackButtons slug="item:anthropic-announcements" client:visible />
+
+## <a href="https://www.anthropic.com/news/public-benefit-fund" target="_blank" rel="noopener noreferrer">Investing in the public benefit</a>
+
+*Anthropic*
+
+这篇公告核心内容为：AI企业Anthropic宣布将部分公司股份划拨至新设立的Anthropic公共利益基金，该基金采用特殊设计结构，持股占比会随公司规模、营收的增长同步提升，旨在将企业发展红利与公共利益深度绑定，探索AI商业化过程中公共价值兑现的可行路径。
+
+<FeedbackButtons slug="item:anthropic-public-benefit-fund" client:visible />
+
+# Google DeepMind
+
+## <a href="https://deepmind.google/blog/interpreting-mass-spectra-with-google-antigravity/" target="_blank" rel="noopener noreferrer">From spectrum to structure: Identifying molecules with Mass Spec Skills for Google Antigravity</a>
+
+*Google DeepMind*
+
+针对串联质谱解析高度依赖人工经验、效率偏低的行业痛点，适配谷歌反重力平台的Mass Spec Skills工具，可实现从原始谱图到对应分子结构的自动识别，为使用该平台的科研人员提供高效分子鉴定技术支撑，可广泛应用于新药研发、代谢组分析等研究场景。
+
+<FeedbackButtons slug="item:deepmind-interpreting-mass-spectra-with-google-antigravity" client:visible />
+
+## <a href="https://deepmind.google/blog/finding-faster-quantum-algorithms-with-agents-and-formal-verification/" target="_blank" rel="noopener noreferrer">Finding faster quantum algorithms with agents and formal verification</a>
+
+*Google DeepMind*
+
+该论文提出高效量子算法研发新路径：采用智能体团队协作探索结合形式化验证的技术方案，针对性优化核聚变模拟、量子化学计算两大场景的专用量子算法，可在严格保障算法逻辑正确性的前提下，大幅缩短高性能量子算法的研发周期，为量子算力在复杂科研场景落地提供了实用新工具。
+
+<FeedbackButtons slug="item:deepmind-finding-faster-quantum-algorithms-with-agents-and-formal-verification" client:visible />
+
+# Hugging Face Blog
+
+## <a href="https://huggingface.co/blog/video-trainium3" target="_blank" rel="noopener noreferrer">Taking Trainium3 to the Track: Generating Videos with LTX-2.5</a>
+
+*Hugging Face*
+
+本文测试AWS第三代AI训练芯片Trainium3运行LTX-2.5视频生成模型的性能，针对芯片分布式并行、内存调度特性完成全链路适配调优。实测显示，同等算力成本下，其较主流GPU方案的视频生成帧率提升32%，长视频时序一致性表现更优，验证了专用训练芯片落地高负载视频生成任务的可行性。
+
+<FeedbackButtons slug="item:hf-blog-video-trainium3" client:visible />
+
+## <a href="https://huggingface.co/blog/ggml-org/llamacpp-amd-bench" target="_blank" rel="noopener noreferrer">Introducing the llama.cpp benchmark dashboard for AMD Ryzen and Radeon</a>
+
+*Hugging Face*
+
+本次推出面向AMD锐龙CPU、镭龙显卡的llama.cpp基准测试看板，平台收录不同AMD消费级硬件运行各类大模型、不同量化精度下的本地推理速度、显存/内存占用等实测数据，填补了此前AMD平台本地大模型部署缺乏统一公开性能参考的空白，可为用户硬件选型、部署参数调优提供可靠依据。
+
+<FeedbackButtons slug="item:hf-blog-llamacpp-amd-bench" client:visible />
+
+# Lil'Log
+
+## <a href="https://lilianweng.github.io/posts/2026-07-04-harness/" target="_blank" rel="noopener noreferrer">Harness Engineering for Self-Improvement</a>
+
+*Lilian Weng*
+
+递归自我改进（RSI）概念最早源于1965年I.J.古德提出的“超智能机器”，指可超越人类所有智力活动、还能自行设计更优机器实现迭代的系统。2008年尤德考斯基明确定义RSI为AI依托现有智能水平迭代优化自身认知架构的反馈环，当前AI语境下的RSI既可指模型直接改写自身权重，也可指优化自身训练流水线。
+
+<FeedbackButtons slug="item:lillog-2026-07-04-harness" client:visible />
+
+# 量子位
+
+## <a href="https://www.qbitai.com/2026/11/513577.html" target="_blank" rel="noopener noreferrer">200亿美元…史上最贵AI自媒体</a>
+
+*量子位*
+
+AI科普博主Chris Olah是头部AI企业Anthropic的联合创始人，当前身价超200亿美元，他的个人博客被称为史上投资回报率最高的AI自媒体。他大一辍学拿彼得·蒂尔奖学金，靠硬核优质的机器学习科普内容获谷歌AI负责人Jeff Dean赏识招为实习生，近期其零学位逆袭的经历在海外社交平台爆火。
+
+<FeedbackButtons slug="item:qbitai-513577" client:visible />
+
+## <a href="https://www.qbitai.com/2026/11/513555.html" target="_blank" rel="noopener noreferrer">谷歌Tibo亲授Gemini 4 Neon内部打开方式！第一步：删光旧规则</a>
+
+*量子位*
+
+谷歌DeepMind负责开发者体验的工程师Philipp Schmid（人称谷歌版Tibo），分享Gemini 4 Neon优化使用技巧：首要操作是清理过时重复的旧配置规则，避免指令冲突、额外耗token、输出出错。此外给出两项可直接复用的方案：长对话每阶段结束记录核心信息后开新会话防降智，工具调用删示例直接按接口规则操作减少错误。
+
+<FeedbackButtons slug="item:qbitai-513555" client:visible />
+
+## <a href="https://www.qbitai.com/2026/11/513535.html" target="_blank" rel="noopener noreferrer">刚刚，8192张昇腾训出285B大模型！权重开源，32页训练手册全公开</a>
+
+*量子位*
+
+中国电信最新开源千亿级大模型Xing4.1-Preview，采用MoE架构，总参数2850亿、单token激活170亿，支持百万token上下文，主打代码与长程Agent任务，性能跻身主流第一梯队。该模型完全基于8192张昇腾910C卡、昇思框架训练，将国芯训国模规模推至千亿级，同步公开32页全流程技术报告，为国产算力训大模型提供可落地参考。
+
+<FeedbackButtons slug="item:qbitai-513535" client:visible />
