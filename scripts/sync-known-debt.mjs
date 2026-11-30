@@ -73,6 +73,21 @@ export async function readDigestBodies(root) {
   return bodies;
 }
 
+/**
+ * 美国宏观的参考期（第 249 轮）。
+ *
+ * 债条 #3 原先手写「参考期停在 2026-06」—— 一个月后 BLS 发了新数据，这行就变成假话，
+ * 和"日报缺摘要"是同一类腐烂：**会自然变化的事实写死在文档里**。这里让它跟着数据走。
+ * @param {any} market `src/data/us-market-latest.json` 的内容
+ */
+export function macroPeriods(market) {
+  const fmt = (value) => (typeof value === "string" && /^\d{4}-\d{2}$/.test(value) ? value : "未知");
+  return {
+    cpi: fmt(market?.macro?.cpi?.reference),
+    payroll: fmt(market?.macro?.payroll?.reference),
+  };
+}
+
 /** 英文页中文残留的"文件数 / 处数"（来自 `scripts/i18n-leaks-baseline.json`） */
 export function i18nLeakNumbers(baseline) {
   const values = Object.values(baseline ?? {});
@@ -87,7 +102,7 @@ export function i18nLeakNumbers(baseline) {
  * 只替换两处被测试盯住的粗体数字，其余文字原样保留（包括括号里的历史说明）。
  * @returns {{ text: string, changes: { label: string, from: string, to: string }[] }}
  */
-export function syncDoc(text, { debt, leaks }) {
+export function syncDoc(text, { debt, leaks, macro }) {
   const changes = [];
   let out = text;
 
@@ -107,6 +122,17 @@ export function syncDoc(text, { debt, leaks }) {
     out = out.replace(leakPattern, leakReplacement);
   }
 
+  // 第 249 轮：宏观参考期也由数据算出来（BLS 每月发新数，手写必烂）
+  if (macro) {
+    const macroPattern = /参考期 CPI `\d{4}-\d{2}` \/ 非农 `\d{4}-\d{2}`/;
+    const macroReplacement = `参考期 CPI \`${macro.cpi}\` / 非农 \`${macro.payroll}\``;
+    const macroMatch = out.match(macroPattern);
+    if (macroMatch && macroMatch[0] !== macroReplacement) {
+      changes.push({ label: "宏观参考期", from: macroMatch[0], to: macroReplacement });
+      out = out.replace(macroPattern, macroReplacement);
+    }
+  }
+
   return { text: out, changes };
 }
 
@@ -118,7 +144,13 @@ export async function collectNumbers(root = DEFAULT_ROOT) {
   } catch {
     baseline = {};
   }
-  return { debt, leaks: i18nLeakNumbers(baseline) };
+  let market = null;
+  try {
+    market = JSON.parse(await readFile(path.join(root, "src", "data", "us-market-latest.json"), "utf8"));
+  } catch {
+    market = null;
+  }
+  return { debt, leaks: i18nLeakNumbers(baseline), macro: macroPeriods(market) };
 }
 
 function parseArgs(argv) {

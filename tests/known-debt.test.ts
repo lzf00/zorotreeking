@@ -100,3 +100,17 @@ test("已修复的欠账不该还留在表里", async () => {
   assert.doesNotMatch(text, /摘要失败，请稍后手动补充/);
   assert.doesNotMatch(text, /搜索索引缺失/);
 });
+
+test("债条 #3 的宏观参考期与数据文件一致（每月自动同步，不靠人追）", async () => {
+  const market = JSON.parse(
+    await readFile(new URL("../src/data/us-market-latest.json", import.meta.url), "utf8"),
+  );
+  const { macroPeriods } = await import("../scripts/sync-known-debt.mjs");
+  const periods = macroPeriods(market);
+  const text = await doc();
+  assert.match(
+    text,
+    new RegExp(`参考期 CPI \`${periods.cpi}\` / 非农 \`${periods.payroll}\``),
+    `文档里的宏观参考期与数据（CPI ${periods.cpi} / 非农 ${periods.payroll}）不一致；npm test 的 pretest 会自动同步`,
+  );
+});

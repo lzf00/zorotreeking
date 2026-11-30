@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 
-import { digestDebtFrom, i18nLeakNumbers, syncDoc } from "../scripts/sync-known-debt.mjs";
+import { digestDebtFrom, i18nLeakNumbers, macroPeriods, syncDoc } from "../scripts/sync-known-debt.mjs";
 
 const digest = (sections: string) => `---\ntitle: x\n---\n\n${sections}`;
 const filled = "## 结论\n\n这里有一句正文。\n";
@@ -95,4 +95,25 @@ test("同步脚本在临时仓库上真的能改对（端到端）", async () =>
   assert.equal(run.status, 0, run.stderr);
   const after = await readFile(path.join(dir, "docs", "known-debt.md"), "utf8");
   assert.match(after, /\*\*1 期 \/ 1 条\*\*（0 期整期全空，1 期部分缺）/, "整期全空/部分缺要按实际算");
+});
+
+test("macroPeriods：取 CPI 与非农的参考期，坏值降级为「未知」", () => {
+  assert.deepEqual(macroPeriods({ macro: { cpi: { reference: "2026-09" }, payroll: { reference: "2026-10" } } }), {
+    cpi: "2026-09",
+    payroll: "2026-10",
+  });
+  assert.deepEqual(macroPeriods({}), { cpi: "未知", payroll: "未知" });
+  assert.deepEqual(macroPeriods({ macro: { cpi: { reference: "2026-9" } } }), { cpi: "未知", payroll: "未知" });
+});
+
+test("syncDoc：宏观参考期也跟着数据走（BLS 每月发新数，手写必烂）", () => {
+  const text = "| 3 | BLS | 参考期 CPI `2026-06` / 非农 `2026-07`（已是最新） |";
+  const { text: out, changes } = syncDoc(text, {
+    debt: { periods: 0, items: 0, wholeEmpty: 0, partial: 0 },
+    leaks: { files: 0, hits: 0 },
+    macro: { cpi: "2026-09", payroll: "2026-10" },
+  });
+  assert.equal(changes.length, 1);
+  assert.match(out, /参考期 CPI `2026-09` \/ 非农 `2026-10`/);
+  assert.match(out, /（已是最新）/, "括号里的说明不能被吃掉");
 });

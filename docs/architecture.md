@@ -4605,6 +4605,36 @@ Playwright 起 `scripts/lib/serve-dist.mjs`，`Network.emulateNetworkConditions`
 `largest-contentful-paint` 用 `PerformanceObserver({buffered: true})` 取（`getEntriesByType`
 常常拿不到）。
 
+### 欠账文档的复核：四条债已经过期（第 249 轮）
+
+`docs/known-debt.md` 的数字由测试盯着，但「会不会过期」这件事本身没人盯。这轮把编号表的
+四条逐个拿实测对了一遍，**四条全是假的**：
+
+| 债条 | 文档写的 | 第 249 轮实测 | 性质 |
+|---|---|---|---|
+| #3 BLS 宏观停更 | **101 天**（2026-08-11 起），CPI/非农参考期停在 2026-06 | 快照 `fetched_at` = 2026-11-22（8 天）；参考期 CPI 2026-09 / 非农 2026-10，是最新发布 | 数字早就不对，且"内容停在 6 月"是假的 |
+| #8 Lighthouse CI | 近 10 次 5 失败 / 4 取消 | 近 20 次 3 失败 / **17 跳过** | 跳过是上游部署失败时 `due=false`，统计口径变了 |
+| #11 列表页偏大 | `/archive/` 347 KB、`#auto` 301 KB | `/archive/` **190 KB**、`/tag/auto/` **182 KB**（都回到预算内） | 瘦身早做完了，债条没关 |
+| #13 线上接口 | 102 天 | **无法复测**：主机 80/443 自 2026-11-28 不可达 | 只能标注"不可验证"，不能继续抄旧数 |
+
+#3 暴露了一个更根本的问题：**会自然变化的事实被手写进文档**。BLS 每月发新数，写死
+「参考期 2026-06」等于给自己埋一颗定时炸弹 —— 和"日报缺摘要"那次是同一个坑（第 201 轮
+的教训）。所以这次不只是改字，而是把它接进 `scripts/sync-known-debt.mjs`：
+
+- 新增 `macroPeriods(market)`：从 `src/data/us-market-latest.json` 取 `cpi.reference` /
+  `payroll.reference`，坏值降级为「未知」；
+- `syncDoc` 多替换一处 `参考期 CPI \`YYYY-MM\` / 非农 \`YYYY-MM\``；
+- `npm test` 的 `pretest` 先跑同步，文档自己长出来。
+
+守卫（`tests/known-debt-sync.test.ts` + `tests/known-debt.test.ts`，共 +3 条）：
+纯函数、`syncDoc` 不改括号里的历史说明、文档里的参考期与数据文件一致。
+验证方式：把文档改回 `2026-06` → 断言红并打印「数据是 CPI 2026-09 / 非农 2026-10」；
+跑 `node scripts/sync-known-debt.mjs` → 自动改回，全绿。
+
+顺带记下这次复盘出的因果链：**主机不可达 → 部署失败 → 部署流程里的行情自愈步骤不执行
+→ 宏观快照变旧（#3）→ `check:market-age` 报 ❌**。也就是说 #3 不是数据源坏了，是同一场
+故障的下游症状；主机一恢复，下一次部署会自己把它刷新回来。
+
 ## 顺带做的两件事
 
 | 改动 | 效果 |
