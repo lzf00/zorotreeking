@@ -2,19 +2,20 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const COMPONENT = new URL("../src/components/LiveHoldings.tsx", import.meta.url);
+const COMPONENT = new URL("../src/lib/holdings-view.ts", import.meta.url);
 
 test("持仓表不能在水合前交白卷（曾有 420px 骨架屏，线上 CLS 0.073）", async () => {
   const src = await readFile(COMPONENT, "utf8");
   assert.ok(!src.includes("h-[420px]"), "骨架屏会让首屏高度从 420px 长到 ~1000px，把下面板块全推下去");
   assert.ok(!/if \(!quotes\) \{\s*return/.test(src), "加载中也要把表格画出来（缺的格子用破折号）");
+  assert.match(src, /row\.nav != null \? fmt\(row\.nav, 4\) : L\.none/, "缺净值时写破折号，不是空行");
   assert.match(src, /holdingsFailure/, "失败时只加提示条，不要整块不渲染");
 });
 
 test(" hydrated 与 SSR 用同一份表格结构", async () => {
   const src = await readFile(COMPONENT, "utf8");
   // rows 必须无条件由 holdings 推导出来（不是 quotes 有值才算）
-  assert.match(src, /const rows = holdings\.map/);
+  assert.match(src, /const rows = computeHoldingRows\(holdings, state\.quotes, dataMode\)/);
 });
 
 test("ETF 成交表也不能交白卷（曾有 360px 骨架屏，CLS 0.066）", async () => {
@@ -41,4 +42,18 @@ test("行情岛卡片/说明恒高，名字长度不再影响行高（/en/invest
   assert.match(src, /min-h-\[34px\]/, "说明文字要固定两行高度");
   // 时段文案只由客户端给（closed 由入口算），构建时传 false
   assert.match(src, /if \(options\.closed\)/, "时段文案要按 closed 标记输出");
+});
+
+test("两个图表（净值线 / 持仓环）是构建时画好的 SVG，不引入 recharts（第 237 轮）", async () => {
+  const net = await readFile(new URL("../src/components/NetValueChart.astro", import.meta.url), "utf8");
+  const pie = await readFile(new URL("../src/components/HoldingsPie.astro", import.meta.url), "utf8");
+  for (const [name, src] of [["NetValueChart", net], ["HoldingsPie", pie]] as const) {
+    assert.ok(!/<script/.test(src), `${name} 里不许有客户端脚本，图必须构建时画完`);
+    assert.match(src, /role="img"/, `${name} 的 SVG 要有可读名称`);
+    assert.match(src, /<title>/, `${name} 用原生 title 做悬停提示（读屏也能读）`);
+    assert.doesNotMatch(src, /from ["']recharts["']/, `${name} 不许再引 recharts`);
+  }
+  // 全仓库不许再 import recharts：那是 202 KB React 之外最大的一块图表运行时
+  const page = await readFile(new URL("../src/pages/en/invest/index.astro", import.meta.url), "utf8");
+  assert.doesNotMatch(page, /client:(load|idle|visible|only)/, "英文投资页不该再有岛");
 });

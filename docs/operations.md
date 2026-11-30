@@ -114,6 +114,21 @@
 - **文案陷阱**：`check:ssr-clock` 的黑名单里包括「刷新中…」「（回退缓存）」「（未开盘）」
   「（已收盘）」等词，**不许**出现在 SSR HTML 里 —— 留空 span，运行时再写。
 
+## 投资看板：六个区块一张表（第 237 轮补全）
+
+- `WIDGETS` 表现在有 6 项：`indices` / `sentiment` / `sectors` / `spotlight` ×2 / `holdings`。
+  每项只需声明 `pollMs`、`url(state)`、`createState(baseline)`、`apply(state, payload, lang)`、
+  `paint(state, options)`、`hasData(state)`；可选 `showErrorWithData`（持仓：失败也提示）
+  与 `windowOpen`（持仓：净值发布窗口，其他：A 股交易时段）。
+- **加区块**：`src/lib/*-view.ts` 写 `renderXxx` → `WIDGETS` 加一项 → Astro 里
+  `<Fragment set:html={widgetShell("xxx", html, baseline)} />`。轮询/可见性/重试/时钟一律不用重写。
+- **图表不要再引图表库**：`NetValueChart.astro` / `HoldingsPie.astro` 都是构建时算坐标的 SVG，
+  悬停用原生 `<title>`。要加图就照这个写 —— recharts 已经从依赖里删掉了。
+- 排查「区块不更新」：先看 `data-invest-widget` 的值是否在 `WIDGETS` 里、outlet 是否存在；
+  再看轮询窗口守卫（交易时段 vs 净值发布窗口）与 `document.hidden`。
+- 排查「数字不对」：持仓的估值口径全在 `src/lib/portfolio-valuation.ts`，
+  `src/lib/holdings-view.ts` 只负责排版折算，不要在渲染器里加业务判断。
+
 ## 投资看板实时区块：一份 mountWidget（第 236 轮）
 
 - 结构：`src/lib/invest-widgets-view.ts`（四个渲染器）、`src/entrypoints/invest-widgets.ts`

@@ -1144,3 +1144,31 @@
 - **线上仍不可达**（第 232 轮起），本轮验证仍全部在本地 dist + Playwright。
 - **下一轮**：`LiveHoldings`（369 行，含估值计算与净值发布窗口）+ 英文页专属的
   `NetValueChart` / `HoldingsPie`，做完 `/invest/` 与 `/en/invest/` 就清零；最后是 `/search/`。
+
+## 第 237 轮
+
+- **改（结构）**：`LiveHoldings`（369 行）搬进第 236 轮那份 `WIDGETS` 表（新增 `holdings` 一项：
+  5 分钟轮询、净值发布窗口守卫、失败保留旧数据并提示）；`NetValueChart`（30 行）与
+  `HoldingsPie`（51 行）从 React + recharts 改成**构建时算好的 SVG**（`*.astro`，零 JS）。
+  三个 TSX 删除，`recharts` 依赖从 `package.json` / `package-lock.json` 移除（lock 少 389 行）。
+- **收益**：`/invest/` 与 `/en/invest/` 岛数量 1/3 → **0/0**；首屏 JS 267.7 KB → **49.2 KB**
+  （−218 KB，−81%）；产物里不再有 recharts。
+  这验证了第 235 轮的估算：React 是页面级依赖，减到最后一个岛才会掉字节。
+- **验过的行为**（Playwright + 路由桩，用 `_holdings.yaml` 里的真实基金代码）：
+  净值列填入 `4.1234`、涨跌 `+0.57%` 着色、模拟市值/当日盈亏/累计盈亏三张卡有值、
+  覆盖率 `2/10`、部分缺失提示「部分基金缺失（2/10）」、净值发布窗口文案只在运行时出现；
+  接口先成功后失败 → 旧数据与 10 行表格保留 + 出现「刷新失败，保留上次数据」与重试按钮，
+  不泄漏 Python 原文；关 JS 时 10 行表格与两张 SVG 图都在，窗口文案不出现。
+- **图表核对**（读 dist HTML）：净值 SVG `aria-label="净值曲线：2 期…"`、折线点位与圆圈数一致、
+  每点一个 `<title>`；环形图 5 个扇区、图例占比合计 **100.0%**、中心显示总市值。
+- **踩坑（自伤，已修）**：`import NetValueChart from "@/components/NetValueChart"` 缺 `.astro`
+  后缀 → 构建报「failed to resolve import」；该仓库的路径别名不会自动补 `.astro` 扩展名。
+- **踩坑（自伤，已修）**：外壳里照抄 `<LiveHoldings dataMode={portfolioMode}>` 写成裸 `dataMode`，
+  构建时 `ReferenceError: dataMode is not defined` —— 组件 props 名不是页面变量名。
+- **踩坑（自伤，已修）**：新图表的注释里写了「recharts」，被自己加的
+  「不许引 recharts」断言误伤 → 改成只禁 `from "recharts"`。
+- **探针自己写错**：第一版桩数据用了 `510300/510500`（真实持仓是 `006551` 等），
+  于是走到「返回数据格式不符合预期」分支，被误读成产品 bug —— 换成真实代码后一切正常。
+- **线上仍不可达**（第 232 轮起），本轮验证仍全部在本地 dist + Playwright。
+- **下一轮**：React 岛只剩 `/search/` 与 `/en/search/` 各一个（`SearchModal`，全站浮层，
+  约 202 KB React + 28 KB DOMPurify —— 最高风险，也是最后一块）。

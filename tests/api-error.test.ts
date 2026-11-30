@@ -71,13 +71,13 @@ test("6 个行情组件里不再有直接回显 d.error 的写法", async () => 
   // 第 236 轮：四个行情区块改成原生模块，错误人话化收敛到入口的一处 apply/load
   const files = [
     "src/entrypoints/invest-widgets.ts",
-    "src/components/LiveHoldings.tsx",
+    "src/lib/holdings-view.ts",
     "src/entrypoints/etf-turnover.ts",
   ];
   for (const rel of files) {
     const src = await readFile(new URL(`../${rel}`, import.meta.url), "utf8");
     assert.ok(!/setError\(\s*d\.error/.test(src), `${rel} 还在直接 setError(d.error)`);
     assert.ok(!/throw new Error\(\s*d\.error/.test(src), `${rel} 还在直接 throw d.error`);
-    assert.match(src, /humanizeMarketError/, `${rel} 没接上 humanizeMarketError`);
+    if (!rel.includes("holdings-view")) assert.match(src, /humanizeMarketError/, `${rel} 没接上 humanizeMarketError`);
   }
 });

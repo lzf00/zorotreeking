@@ -1,0 +1,135 @@
+---
+/**
+ * 持仓占比环形图（第 237 轮：recharts → 手写 SVG）。
+ *
+ * 原来 51 行 React 岛 + recharts。现在构建时把扇区算好、画成 path，**零 JS**；
+ * 悬停看金额与占比用原生 `<title>`，右侧图例是可读文本（不依赖颜色识别）。
+ *
+ * 口径沿用原实现：按权重降序取前 9，其余合并成「其他 (N)」。
+ */
+interface Holding {
+  name: string;
+  symbol: string;
+  weight: number;
+  marketValue: number;
+}
+
+interface Props {
+  holdings: Holding[];
+}
+
+const { holdings } = Astro.props;
+
+const COLORS = [
+  "#2563eb",
+  "#7c3aed",
+  "#16a34a",
+  "#dc2626",
+  "#d97706",
+  "#0891b2",
+  "#db2777",
+  "#65a30d",
+  "#4f46e5",
+  "#0d9488",
+];
+
+const sorted = [...holdings].sort((a, b) => b.weight - a.weight);
+const top = sorted.slice(0, 9);
+const rest = sorted.slice(9);
+const slices = top.map((holding) => ({
+  label: `${holding.name} (${holding.symbol})`,
+  value: holding.marketValue,
+  weight: holding.weight,
+}));
+if (rest.length > 0) {
+  slices.push({
+    label: `其他 (${rest.length})`,
+    value: rest.reduce((sum, item) => sum + item.marketValue, 0),
+    weight: rest.reduce((sum, item) => sum + item.weight, 0),
+  });
+}
+
+const total = slices.reduce((sum, slice) => sum + Math.max(slice.value, 0), 0);
+const SIZE = 340;
+const CX = SIZE / 2;
+const CY = SIZE / 2;
+const OUTER = 120;
+const INNER = 60;
+
+const polar = (radius: number, angle: number) => ({
+  x: CX + radius * Math.cos(angle),
+  y: CY + radius * Math.sin(angle),
+});
+
+let cursor = -Math.PI / 2;
+const arcs = slices.map((slice, index) => {
+  const fraction = total > 0 ? Math.max(slice.value, 0) / total : 0;
+  const sweep = fraction * Math.PI * 2;
+  const start = cursor;
+  const end = cursor + sweep;
+  const pad = slices.length > 1 ? Math.min(sweep * 0.02, 0.012) : 0;
+  const a0 = start + pad;
+  const a1 = Math.max(a0, end - pad);
+  cursor = end;
+  const large = a1 - a0 > Math.PI ? 1 : 0;
+  const outerStart = polar(OUTER, a0);
+  const outerEnd = polar(OUTER, a1);
+  const innerEnd = polar(INNER, a1);
+  const innerStart = polar(INNER, a0);
+  const path = [
+    `M ${outerStart.x.toFixed(2)} ${outerStart.y.toFixed(2)}`,
+    `A ${OUTER} ${OUTER} 0 ${large} 1 ${outerEnd.x.toFixed(2)} ${outerEnd.y.toFixed(2)}`,
+    `L ${innerEnd.x.toFixed(2)} ${innerEnd.y.toFixed(2)}`,
+    `A ${INNER} ${INNER} 0 ${large} 0 ${innerStart.x.toFixed(2)} ${innerStart.y.toFixed(2)}`,
+    "Z",
+  ].join(" ");
+  return { ...slice, path, color: COLORS[index % COLORS.length] };
+});
+---
+
+<div class="w-full">
+  {
+    slices.length === 0 || total <= 0 ? (
+      <div class="text-sm text-[var(--text-tertiary)] py-6 text-center">无持仓数据</div>
+    ) : (
+      <div class="flex flex-col sm:flex-row items-center gap-4">
+        <svg viewBox={`0 0 ${SIZE} ${SIZE}`} width={SIZE} height={SIZE} role="img" aria-label="持仓占比环形图">
+          {arcs.map((arc) => (
+            <path d={arc.path} fill={arc.color} stroke="transparent">
+              <title>{`${arc.label}：¥${arc.value.toLocaleString()} · ${(arc.weight * 100).toFixed(1)}%`}</title>
+            </path>
+          ))}
+          <text
+            x={CX}
+            y={CY - 4}
+            text-anchor="middle"
+            font-size="12"
+            fill="var(--text-tertiary)"
+          >
+            总市值
+          </text>
+          <text
+            x={CX}
+            y={CY + 16}
+            text-anchor="middle"
+            font-size="15"
+            font-weight="600"
+            fill="var(--text-primary)"
+            class="tabular-nums"
+          >
+            {`¥${total.toLocaleString()}`}
+          </text>
+        </svg>
+        <ul class="flex-1 min-w-0 space-y-1 text-xs">
+          {arcs.map((arc) => (
+            <li class="flex items-center gap-2">
+              <span class="inline-block w-2.5 h-2.5 rounded-sm shrink-0" style={`background:${arc.color}`} />
+              <span class="truncate">{arc.label}</span>
+              <span class="ml-auto tabular-nums text-[var(--text-secondary)]">{(arc.weight * 100).toFixed(1)}%</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
+</div>

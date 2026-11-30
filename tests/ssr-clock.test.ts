@@ -3,7 +3,8 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const SCRIPT = new URL("../scripts/check-ssr-clock.mjs", import.meta.url);
-const HOLDINGS = new URL("../src/components/LiveHoldings.tsx", import.meta.url);
+const HOLDINGS_VIEW = new URL("../src/lib/holdings-view.ts", import.meta.url);
+const INVEST_ENTRY = new URL("../src/entrypoints/invest-widgets.ts", import.meta.url);
 const ETF_SHELL = new URL("../src/components/EtfLiveTurnover.astro", import.meta.url);
 const ETF_CLIENT = new URL("../src/entrypoints/etf-turnover.ts", import.meta.url);
 const PKG = new URL("../package.json", import.meta.url);
@@ -16,11 +17,16 @@ test("SSR 时钟文案检查收的是「时钟推导」的文案，并给出改�
   assert.match(src, /process\.exit\(1\)/);
 });
 
-test("React 版的实时组件把时钟文案挡在挂载之后", async () => {
-  const src = await readFile(HOLDINGS, "utf8");
-  assert.match(src, /const \[mounted, setMounted\] = useState\(false\)/, "LiveHoldings 要有 mounted 状态");
-  assert.match(src, /useEffect\(\(\) => setMounted\(true\), \[\]\)/, "LiveHoldings 要在挂载后 setMounted");
-  assert.match(src, /mounted &&/, "LiveHoldings 的时钟文案要用 mounted 包住");
+test("持仓块的时钟文案（净值发布窗口）只在运行时输出（第 237 轮转原生）", async () => {
+  const view = await readFile(HOLDINGS_VIEW, "utf8");
+  const entry = await readFile(INVEST_ENTRY, "utf8");
+  // 渲染器不许自己判断窗口：构建时传 null，客户端才传 isFundNavRefreshWindow()
+  assert.match(view, /options\.inNavWindow != null/, "净值窗口文案要用注入的 inNavWindow 包住");
+  assert.match(view, /export const navWindowOpen = \(\)[^=]*=> isFundNavRefreshWindow\(\)/, "窗口判断要收敛到一处");
+  assert.match(entry, /inNavWindow: navWindowOpen\(\)/, "入口在运行时算窗口，再交给渲染器");
+  assert.match(entry, /windowOpen: navWindowOpen/, "轮询也要用同一个窗口判断");
+  // 渲染器里不许出现「读时钟」的写法
+  assert.doesNotMatch(view, /new Date\(\)|Date\.now\(/, "渲染器不许读时钟，否则 SSR 与客户端不一致");
 });
 
 test("原生版的 ETF 表：SSR 不写任何时钟文案，全部在运行时填（第 232 轮）", async () => {

@@ -4,8 +4,8 @@ import { getCollection } from "astro:content";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import InvestDashboardSections from "@/components/invest/InvestDashboardSections.astro";
 import { loadInvestDashboard } from "@/lib/invest-dashboard";
-import NetValueChart from "@/components/NetValueChart";
-import HoldingsPie from "@/components/HoldingsPie";
+import NetValueChart from "@/components/NetValueChart.astro";
+import HoldingsPie from "@/components/HoldingsPie.astro";
 import { useTranslations, pathWithLang } from "@/i18n/ui";
 import { sectionDescription } from "@/lib/descriptions";
 
@@ -88,8 +88,8 @@ const latestDigest = digests[0];
         <div class="rounded-lg border border-[var(--border)] p-3"><div class="text-xs text-[var(--text-tertiary)]">Positions</div><div class="text-base font-semibold">{latest.holdings.length}</div></div>
       </div>
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div class="rounded-xl border border-[var(--border)] p-4"><h3 class="text-sm font-semibold mb-2">Net value (base = {snapshots[0].data.period})</h3><NetValueChart data={nvSeries} client:visible /></div>
-        <div class="rounded-xl border border-[var(--border)] p-4"><h3 class="text-sm font-semibold mb-2">Holdings</h3><HoldingsPie holdings={latest.holdings} client:visible /></div>
+        <div class="rounded-xl border border-[var(--border)] p-4"><h3 class="text-sm font-semibold mb-2">Net value (base = {snapshots[0].data.period})</h3><NetValueChart data={nvSeries} /></div>
+        <div class="rounded-xl border border-[var(--border)] p-4"><h3 class="text-sm font-semibold mb-2">Holdings</h3><HoldingsPie holdings={latest.holdings} /></div>
       </div>
     </section>
   )}

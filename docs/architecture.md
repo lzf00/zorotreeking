@@ -807,6 +807,36 @@ Lighthouse 不吃这一套 —— 同样的假红会从别的审计工具反复�
 同样在检查内容文件，同样会红。这一轮把两条都改成 `--non-blocking`：检查照跑、`::warning`
 注解照发、失败项照列，只是不返回非零。CI 侧本来就是 `continue-on-error`，两边终于一致。
 
+### 投资页清零：最后一个岛与 recharts（第 237 轮）
+
+第 236 轮搬走了 `/invest/` 的 5 个区块，留下持仓估值块；这轮把它和英文页的两个图一起收掉，
+`/invest/` 与 `/en/invest/` **一座岛都不剩**。
+
+三件事各自解决一个「为什么之前不能不 React」：
+
+| 组件 | 原实现 | 现在 | 关键点 |
+|---|---|---|---|
+| `LiveHoldings`（369 行） | React 岛，`client:idle` | 第 236 轮那套 `WIDGETS` 表里的 `holdings` 一项 | 估值计算早已是纯函数（`portfolio-valuation.ts`），搬的只是渲染 |
+| `NetValueChart`（30 行） | React 岛 + **recharts** | `NetValueChart.astro`：构建时算好坐标，手写 SVG | 2–15 个点的折线不值得一整个图表库 |
+| `HoldingsPie`（51 行） | React 岛 + **recharts** | `HoldingsPie.astro`：环形 path 在构建时算好 | 图例是文本列表，不靠颜色识别 |
+
+| 指标 | 改前（第 236 轮后） | 改后 |
+|---|---|---|
+| 岛数量 `/invest/` | 1 | **0** |
+| 岛数量 `/en/invest/` | 3 | **0** |
+| 首屏 JS（两页） | ≈267.7 KB / 14 chunk | **49.2 KB / 7 chunk**（−218 KB，−81%） |
+| recharts 运行时 | 在产物里 | **0**（`dist/_astro` 里搜不到，`package.json` 也删了依赖） |
+
+`49.2 KB` 里已经没有任何图表/框架：剩下的是全站共用的 `page.js`、搜索/聊天启动器，
+加上这页自己的 `invest-widgets` 模块与它 import 的两个小工具（`china-market`、`api-error`）。
+
+这正是第 235 轮记下的判断被验证的地方：**React 运行时是页面级依赖，只有把最后一个岛搬走才会掉。**
+上一轮减掉 5 个岛一个字节没少，这一轮减掉最后一个，直接少 218 KB。
+
+时钟处理照旧：持仓的「净值发布窗口」文案由 `inNavWindow` 注入（构建时 `null`），
+渲染器里**不许出现** `new Date()` / `Date.now()` —— 这条现在有守卫盯着
+（`tests/ssr-clock.test.ts`）。
+
 ### 五个区块，一份轮询（第 236 轮）
 
 `/invest/` 与 `/en/invest/` 共用 `InvestDashboardSections.astro`，里面 6 个 React 岛。

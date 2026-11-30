@@ -5,8 +5,8 @@
  * 中文页和英文页共用这一份结构，只通过 `lang` 切文案。数据由
  * `src/lib/invest-dashboard.ts` 统一装载（SSR 兜底快照 + 客户端实时覆盖）。
  */
-import LiveHoldings from "@/components/LiveHoldings";
 import { marketLabels, type MarketLang } from "@/lib/market-i18n";
+import { renderLiveHoldings, type Holding } from "@/lib/holdings-view";
 import {
   renderIndices,
   renderMarketSentiment,
@@ -63,6 +63,19 @@ const spotlightBaseline = (stocks: typeof seeds.aiKechuang) => ({
 const aiSpotlightHtml = renderStockSpotlight({ ...spotlightBaseline(seeds.aiKechuang), error: null }, ssrOptions);
 const chinextSpotlightHtml = renderStockSpotlight({ ...spotlightBaseline(seeds.chinext), error: null }, ssrOptions);
 
+// 持仓块：代码/名称/份额构建时就有，净值列先显示破折号（第 67 轮 CLS 0.073 的教训）。
+const holdingsBaseline = {
+  holdings: holdings as Holding[],
+  dataMode: portfolioMode,
+  simulationStartDate: simulationStartDate ?? undefined,
+  quotes: null,
+  updated: null,
+};
+const holdingsHtml = renderLiveHoldings(
+  { ...holdingsBaseline, error: null, loading: false, partial: null },
+  { ...ssrOptions, inNavWindow: null },
+);
+
 // JSON 基线里可能含 `</script>` 之类的字符，必须转义 `<`
 const baselineJson = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c");
 const widgetShell = (kind: string, html: string, baseline: unknown) =>
@@ -94,13 +107,7 @@ const widgetShell = (kind: string, html: string, baseline: unknown) =>
     <h2 class="text-base font-semibold tracking-tight">{holdingsTitle}</h2>
     <span class="text-[11px] text-[var(--text-tertiary)] font-mono tracking-wide">{L.officialUnitNav}</span>
   </div>
-  <LiveHoldings
-    holdings={holdings}
-    dataMode={portfolioMode}
-    simulationStartDate={simulationStartDate}
-    lang={lang}
-    client:idle
-  />
+  <Fragment set:html={widgetShell("holdings", holdingsHtml, holdingsBaseline)} />
 </section>
 
 <!-- C1 · AI 科创聚焦 -->

@@ -380,7 +380,10 @@ test("行情快页面里慢接口的 island 不在首屏抢带宽", async () => 
   assert.match(component, /renderIndices\(/, "指数区块要有 SSR 内容");
   assert.match(component, /renderSectorRanking\(/, "板块区块要有 SSR 内容");
   assert.doesNotMatch(component, /<MarketSentiment|<MarketIndicesGrid|<SectorRanking|<StockSpotlight/, "这些区块不该再是岛");
-  assert.match(entry, /sentiment: \{ pollMs: 120_000/, "情绪接口要比其他区块慢一拍");
-  // 持仓表还是岛，而且必须延到空闲（首屏之外）
-  assert.match(component, /<LiveHoldings[\s\S]*?client:idle/);
+  assert.match(entry, /sentiment: \{[\s\S]{0,60}?pollMs: 120_000/, "情绪接口要比其他区块慢一拍");
+  // 第 237 轮：持仓块也搬走了 —— /invest/ 与 /en/invest/ 上一座岛都不剩，
+  // React 运行时（约 202 KB）与 recharts 不再随这两页下载。
+  assert.doesNotMatch(component, /client:(load|idle|visible|only)/, "投资看板不该再有 React 岛");
+  assert.match(component, /widgetShell\("holdings", holdingsHtml, holdingsBaseline\)/, "持仓块要走共享渲染器 + JSON 基线");
+  assert.match(component, /renderLiveHoldings\(/, "持仓块要有 SSR 内容");
 });
