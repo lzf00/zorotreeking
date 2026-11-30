@@ -55,6 +55,15 @@ const scopedStyle = `
 ---
 
 <div id="travel-guide-ali" class="ali-guide" data-ali-guide>
+  {/* 第 258 轮：这份路书的所有板块都带 .reveal（源样式里是 opacity:0），由源 HTML 的
+      IntersectionObserver 加 .on 才显形。关脚本/脚本被拦时整页是空白 —— 而且下方的
+      地图书签还写着「逐日道路、节点、补给不依赖脚本，可读」。用 !important 压过
+      @scope (.ali-guide) 里的规则。 */}
+  {/* 注意：<noscript> 里的内容是**原样文本**，Astro 不会插值 `{...}`（第一版就写成
+      `{`.ali-guide…`}` 被原样输出到页面，等于没写）。规则是常量，直接写死即可。 */}
+  <noscript>
+    <style is:inline>.ali-guide .reveal{opacity:1!important;transform:none!important}</style>
+  </noscript>
   <Fragment set:html={guideHeader} />
   <Fragment set:html={guideNav} />
   <div class="guide-content">

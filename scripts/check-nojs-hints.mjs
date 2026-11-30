@@ -9,6 +9,11 @@
  *
  * 这个检查只看产出物：谁的页面里有这些挂载点，就必须同时有一个提到「需要 JavaScript」
  * 的 `<noscript>`。它不判断文案好坏（那是人的事），只保证"空白旁边有一句话"。
+ *
+ * 第 258 轮补第二类：**默认隐藏、靠 JS 才显形的内容**。`/hike/travel/ali-grand-loop-2026/`
+ * 的 60 个 `.reveal` 块在 CSS 里是 `opacity:0`，只有 IntersectionObserver 加上 `.on` 才可见 ——
+ * 关脚本时整页正文是空白，而旁边还写着「下方的逐日道路……不依赖脚本，信息完整可读」。
+ * 所以：页面里只要定义了 `.reveal{opacity:0`，就必须有一段 noscript 样式把它还原。
  */
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
@@ -24,6 +29,15 @@ export const MOUNTS = [
   { marker: "giscus.app/client.js", label: "Giscus 评论区" },
 ];
 
+/**
+ * 「默认不可见、靠 JS 显形」的样式特征。命中即代表：关脚本时这块内容是空白。
+ * 只认 `opacity:0`（`display:none` 由组件自己决定，不在本检查范围）。
+ */
+export const JS_ONLY_REVEAL = /\.reveal\s*\{[^}]*opacity\s*:\s*0(?![.\d])/;
+
+/** noscript 里必须有还原样式的规则（允许带 !important，因为作用域样式优先级更高） */
+export const REVEAL_RESET = /\.reveal\s*\{[^}]*opacity\s*:\s*1/;
+
 /** `<noscript>` 里必须提到脚本，否则读者不知道空白是因为脚本 */
 export const HINT = /需要\s*JavaScript|need(?:s)? JavaScript|require[sd]? JavaScript/i;
 
@@ -35,6 +49,17 @@ export const HINT = /需要\s*JavaScript|need(?:s)? JavaScript|require[sd]? Java
 export function missingNoJsHints(html, mounts = MOUNTS, hint = HINT) {
   const noscripts = [...html.matchAll(/<noscript>([\s\S]*?)<\/noscript>/g)].map((m) => m[1]);
   return mounts.filter(({ marker }) => html.includes(marker) && !noscripts.some((body) => hint.test(body)));
+}
+
+/**
+ * 纯函数：页面是否「用 JS 才显示内容、却又没有 noscript 还原」。
+ * @param {string} html
+ * @returns {boolean}
+ */
+export function hidesContentWithoutJs(html, revealRule = JS_ONLY_REVEAL, resetRule = REVEAL_RESET) {
+  if (!revealRule.test(html)) return false;
+  const noscripts = [...html.matchAll(/<noscript>([\s\S]*?)<\/noscript>/g)].map((m) => m[1]);
+  return !noscripts.some((body) => resetRule.test(body));
 }
 
 async function walk(dir, out = []) {
@@ -61,6 +86,9 @@ async function main() {
   const html = await readFile(file, "utf8");
     for (const { label } of missingNoJsHints(html)) {
       failures.push(`${file.replace(`${DIST}/`, "/")}：有${label}，但没有提到「需要 JavaScript」的 <noscript>`);
+    }
+    if (hidesContentWithoutJs(html)) {
+      failures.push(`${file.replace(`${DIST}/`, "/")}：内容默认 opacity:0 靠 JS 显形，但没有 noscript 还原样式（关脚本=空白页）`);
     }
   }
 

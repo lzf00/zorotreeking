@@ -53,3 +53,51 @@ test("四个依赖脚本的区域在源码里都有 no-JS 说明", async () => {
     assert.match(text, /JavaScript/, `${file} 的说明里要提到 JavaScript`);
   }
 });
+
+// ── 第 258 轮：默认 opacity:0、靠 JS 显形的内容 ─────────────────────────────
+// 事故：/hike/travel/ali-grand-loop-2026/ 的 60 个 .reveal 块由 IntersectionObserver 加 .on
+// 才显形，关脚本时整页空白，而旁边的 noscript 还写着「下方内容不依赖脚本，可读」。
+import { JS_ONLY_REVEAL, REVEAL_RESET, hidesContentWithoutJs } from "../scripts/check-nojs-hints.mjs";
+
+test("页面用 opacity:0 藏正文、又没有 noscript 还原 → 判为 JS-only 内容", () => {
+  const html = `<style>.reveal{opacity:0;transform:translateY(18px)}</style><section class="reveal">正文</section>`;
+  assert.equal(hidesContentWithoutJs(html), true);
+});
+
+test("有 noscript 还原样式就不算（允许 !important 压过作用域优先级）", () => {
+  const html = [
+    `<style>.reveal{opacity:0}</style>`,
+    `<noscript><style is:inline>.ali-guide .reveal{opacity:1!important;transform:none!important}</style></noscript>`,
+    `<section class="reveal">正文</section>`,
+  ].join("");
+  assert.equal(hidesContentWithoutJs(html), false);
+});
+
+test("noscript 里只有文案、没有还原样式 → 仍然判失败（说明文字救不了空白页）", () => {
+  const html = [
+    `<style>.reveal{opacity:0}</style>`,
+    `<noscript><p>需要 JavaScript 才能看地图</p></noscript>`,
+    `<section class="reveal">正文</section>`,
+  ].join("");
+  assert.equal(hidesContentWithoutJs(html), true);
+});
+
+test("没有 .reveal 隐藏规则的页面不受影响（不能误伤）", () => {
+  const html = `<style>.reveal{opacity:1}</style><section class="reveal">正文</section>`;
+  assert.equal(hidesContentWithoutJs(html), false);
+});
+
+test("noscript 里的规则必须是静态文本（Astro 不插值，写成模板串会原样输出）", async () => {
+  const source = await readFile(new URL("../src/components/travel/AliGrandLoopGuide.astro", import.meta.url), "utf8");
+  // 注释里也提到了 <noscript>，不去掉注释会从注释开始匹配（第一版就这么红了一次）
+  const noscript = stripComments(source).match(/<noscript>([\s\S]*?)<\/noscript>/)?.[1] ?? "";
+  assert.match(noscript, /<style[^>]*>\s*\.ali-guide \.reveal\{opacity:1!important/);
+  assert.doesNotMatch(noscript, /\{`/, "noscript 里不要用模板字符串插值（Astro 会当纯文本）");
+});
+
+test("常量口径自检：JS_ONLY_REVEAL 只认 opacity:0，REVEAL_RESET 只认 opacity:1", () => {
+  assert.ok(JS_ONLY_REVEAL.test(".reveal{opacity: 0}"));
+  assert.ok(!JS_ONLY_REVEAL.test(".reveal{opacity: 0.5}"));
+  assert.ok(REVEAL_RESET.test(".reveal{opacity:1!important}"));
+  assert.ok(!REVEAL_RESET.test(".reveal{opacity:0}"));
+});

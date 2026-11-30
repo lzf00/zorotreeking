@@ -4898,6 +4898,53 @@ GHES 的 API 域名也不一样），本地测试指向 `http://127.0.0.1:PORT` 
 **教训**：报警器是"平时不响、响时最要紧"的那类代码，它自己坏掉的代价远高于普通模块；
 凡是"报告"路径，必须有能证明它真能发出去的测试，而不只是文案单测。
 
+### 关掉脚本时，整页路书是空白的（第 258 轮）
+
+第 251 轮给四个「没有脚本就等于空」的区域补了说明文字，其中路书页的文案写的是
+「本页下方的逐日道路、节点、补给与里程表不依赖脚本，信息完整可读」。**这句话是假的。**
+
+实测（Playwright，`javaScriptEnabled: false`）：
+
+| 页面 | `.reveal` 元素 | 其中不可见 |
+|---|---|---|
+| `/hike/travel/ali-grand-loop-2026/` | 60 | **60（全部）** |
+| `/hike/travel/ali-central-loop-lhasa-lanzhou-2026/` | 18 | 0 |
+
+原因：这份路书是整段外部 HTML 快照（`src/data/ali-grand-loop-2026-source.html`），
+源样式里 `.reveal{opacity:0;transform:translateY(18px)}`，靠源脚本的 IntersectionObserver
+给元素加 `.on` 才显形。脚本被禁用/拦下 → 60 个板块全部 `opacity:0`，正文空白，
+只有底下的「不需要脚本」说明是可见的。这类"渐进增强做反了"的问题，静态扫描看不出来，
+必须真的用无脚本浏览器渲染一遍。
+
+修法：在 `AliGrandLoopGuide.astro` 的 `.ali-guide` 容器里加
+
+```astro
+<noscript>
+  <style is:inline>.ali-guide .reveal{opacity:1!important;transform:none!important}</style>
+</noscript>
+```
+
+`!important` 是必须的：源样式被包进 `@scope (.ali-guide)`，`.reveal` 的规则特异性高于裸 `.reveal`。
+
+**自己踩的第二个坑**：第一版写成 `<style>{`.ali-guide .reveal{…}`}</style>` ——
+`<noscript>` 里的内容是原样文本，Astro **不会插值 `{...}`**，结果那段模板字符串被原样
+输出到 HTML 里，等于没写（我一开始还以为 `!important` 没生效）。改成静态规则后才好。
+测试里为此单钉了一条：noscript 中的规则必须是静态文本，出现 `` {` `` 就红。
+
+守卫（`scripts/check-nojs-hints.mjs`，第 258 轮扩展）：
+
+| 新增 | 判据 |
+|---|---|
+| `JS_ONLY_REVEAL` | 页面里出现 `.reveal{…opacity:0…}`（不含 `0.5` 这类） |
+| `REVEAL_RESET` | 某个 `<noscript>` 里有 `.reveal{…opacity:1…}` |
+| `hidesContentWithoutJs(html)` | 命中前两者之一就报「关脚本=空白页」；只有文案没有还原样式**不算**通过 |
+
+验证：修复后无脚本重渲染 → 60 → **0** 个不可见；`check:nojs` 扫描 1315 页通过；
+另抽样 60 页（等距）做「无脚本主要内容缺失」扫描，0 页异常。
+
+**教训**：`<noscript>` 说明文字只能解释空白，**不能替代内容可见性**。判断"无脚本可用"
+的唯一可靠办法是用无脚本浏览器渲染，而不是读 HTML 里有没有 `<noscript>`。
+
 ## 顺带做的两件事
 
 | 改动 | 效果 |
