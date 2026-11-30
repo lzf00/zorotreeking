@@ -201,6 +201,9 @@ collections:
         hint: |
           列表页和相册顶部的那张大图。点开 →「媒体库」→ 选本相册里任意一张即可。
           留空 = 自动用文件名排序第一张（想换封面又不想点选，就把它重命名成 00 开头）。
+      # 第 255 轮：相册原来漏了 tags 字段，而 content schema 的 i18nBase 是带 tags 的。
+      # 后果：在后台打开已有相册（例如 baokemeng）点保存，tags 会被静默丢掉。
+      - { label: 标签, name: tags, widget: list, default: [], required: false, i18n: true }
       - label: "🌐 语言"
         name: lang
         widget: select

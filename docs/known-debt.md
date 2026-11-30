@@ -1317,3 +1317,12 @@
 | 「上传成功但页面 404」的配置漂移 | 已加守卫 | `tests/admin-media-paths.test.ts` 钉住 media/public 同源性 |
 | Decap 是否自行 strip 前导斜杠 | 未验证 | 无 GitHub 凭据，无法本地复现上传链路；规范化本身无副作用 |
 | `public/uploads` 目前为空 | 观察 | 尚无文章配图；顺手确认它由 `public_folder: /uploads` 正确映射 |
+
+## 第 255 轮（后台 schema 对账）遗留
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| 相册 collection 缺 `tags` 字段 | 已修 | 后台保存会静默丢掉 `tags`；已补字段 + 对账守卫 |
+| 内容 schema 与 CMS schema 漂移 | 已加守卫 | `tests/admin-schema-coverage.test.ts`：每个前置字段都要被后台认识 |
+| 声明了但从未使用的字段 | 观察 | `invest.portfolio` 648/650 为空、`invest.period` 394 空；不是 bug，但说明这两块功能基本没启用 |
+| 后台真机验证 | 待主机恢复 | 需要浏览器 + GitHub 登录才能实测保存不丢字段 |

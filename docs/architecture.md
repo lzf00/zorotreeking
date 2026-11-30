@@ -4801,6 +4801,38 @@ not ok 1 - tests/nojs-hints.test.ts
 带 `stubApi`）。探针是重复造轮子，用完即删；但它顺带确认了 100 页在 JS 开启时没有
 console error / 失败请求，可作为"当前产物干净"的一个快照证据。
 
+### 后台会「静默吃掉」它不认识的字段（第 255 轮）
+
+第 254 轮修的是上传路径。顺着后台继续查，发现另一类更安静的问题：**内容里有的前置字段，
+后台 schema 里没有 → 在 CMS 里点一次保存就永久丢掉**。Decap 写回条目时只写它认识的字段，
+不报警、不提示，门禁也不会红（Astro 的 zod 只用 `i18nBase` 校验，不关心 CMS 认识什么）。
+
+实测对账（4 个 folder collection、1102 个 md/mdx）：
+
+| collection | 内容有、后台没有的键 |
+|---|---|
+| ai（444 文件） | 无 |
+| invest（650 文件） | 无 |
+| **photo（6 文件）** | **`tags`（`baokemeng.zh/en.mdx`）** |
+| hike（2 文件） | 无 |
+
+根因：`src/content.config.ts` 里 `tags` 属于所有 collection 共享的 `i18nBase`，但
+`public/admin/config.yml` 的相册 collection 漏了这个字段。于是 `baokemeng` 这个带
+`tags: [photo]` 的相册，在后台打开→保存一次，`tags` 就没了。
+
+修法：给 photo collection 补 `tags`（与其它三个 collection 的写法一致）。
+守卫 `tests/admin-schema-coverage.test.ts`（4 条）：
+
+1. 每个 collection 的 `folder` 真实存在且非空；
+2. **双向对账**：内容里的每个顶层前置字段，后台必须认识，否则列出 `路径: 字段`；
+3. 字段名不许重复（Decap 只认最后一个）；
+4. 相册必须认 `tags`（历史回归点单钉一条）。
+
+回滚验证：把 `tags` 从 config 删掉 → 第 2 条立刻列出两个 `baokemeng` 文件。
+
+**教训**：内容 schema（构建期校验）和 CMS schema（编辑期写回）是两套独立事实，
+只校验前者会让后者悄悄漂移。凡是「两处都描述同一份数据」的地方，都该有一次对账。
+
 ## 顺带做的两件事
 
 | 改动 | 效果 |
