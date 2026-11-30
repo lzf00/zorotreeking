@@ -4945,6 +4945,44 @@ GHES 的 API 域名也不一样），本地测试指向 `http://127.0.0.1:PORT` 
 **教训**：`<noscript>` 说明文字只能解释空白，**不能替代内容可见性**。判断"无脚本可用"
 的唯一可靠办法是用无脚本浏览器渲染，而不是读 HTML 里有没有 `<noscript>`。
 
+### 同一份跳转写了两个地方，只有一个生效（第 259 轮）
+
+复盘旧地址迁移时发现的「双份事实」：`/photography → /photo` 同时写在
+
+| 位置 | 实际生效吗 |
+|---|---|
+| `public/_redirects` | ❌ 这是 Netlify / Cloudflare Pages 的平台规则；本站是 rsync + nginx，nginx 不读它 |
+| `src/pages/photography/index.astro` + `src/pages/en/photography/index.astro` | ✅ 构建出 `noindex` + `<meta http-equiv="refresh">` 的桩页 |
+
+也就是说 `_redirects` 在本站是**意图登记**，真正兜住旧链接的是桩页。危险在于：
+下次有人只改 `_redirects`，以为跳转已经改好，线上其实还是旧目标（或 404）。
+
+修法是把这个契约钉死（`tests/redirects.test.ts`，4 条）：
+
+1. `_redirects` 每条规则都要有对应桩页，且桩页 meta refresh **指向同一目标**（尾斜杠不敏感）；
+2. 跳转目标必须真实存在（别把旧地址跳到另一个 404）；
+3. 桩页必须 `noindex`（两个地址不能在搜索引擎里互相竞争）；
+4. `docs/operations.md` 必须写明 `_redirects` 只对平台宿主生效。
+
+顺手在运维文档补了让旧地址返回**真 301** 的 nginx 片段（`location = /photography { return 301 /photo/; }`
+等四条）—— 只有服务器侧才能给出 301，静态产物永远只能是 200 + meta refresh。
+
+本地实测（静态服务）：
+
+| 请求 | 响应 | 结果 |
+|---|---|---|
+| `/photography` | 200 | refresh `/photo/`、noindex ✅（无尾斜杠也能命中目录索引） |
+| `/photography/` | 200 | refresh `/photo/`、noindex ✅ |
+| `/en/photography/` | 200 | refresh `/en/photo/`、noindex ✅ |
+| `/photo/`、`/en/photo/` | 200 | 正常页面，无 refresh ✅ |
+
+顺带核了两件与 SEO 相关的事，都没问题：全站 1314 页的 `canonical` 与自身路径**零不一致**、
+非 noindex 页面**零缺 canonical**；sitemap 里也没有任何 noindex 页面（12 个 noindex 页全部排除，
+包括 `/admin/*`、`/search/`、`/data/` 与两个跳转桩）。
+
+**教训**：两份配置写同一件事时，必须有一处断言把它们钉在一起；否则"改了没生效"会在
+几个月后才被搜索表现或用户投诉发现。
+
 ## 顺带做的两件事
 
 | 改动 | 效果 |

@@ -58,6 +58,29 @@
 | `check:hydration` | 每个岛在浏览器里真的水合 |
 | `check:hydration-drift` | 把浏览器时钟拨后 10 天、再换成纽约时区+英文，各扫一遍抽样页面；任何 pageerror 即失败（第 217 轮） |
 | `check:degraded` | 把 `/api/**` 全拦成 500，6 个关键模板仍须可读（不许白屏 / undefined / 未捕获异常，第 166 轮） |
+### 旧地址跳转：`_redirects` 不是生效的那一份（第 259 轮）
+
+仓库里有两处写「`/photography` → `/photo`」：
+
+| 位置 | 谁会读它 |
+|---|---|
+| `public/_redirects` | Netlify / Cloudflare Pages 这类**平台级**跳转规则。**nginx 不读**，本站默认部署（rsync + nginx）下它不生效 |
+| `src/pages/photography/index.astro`、`src/pages/en/photography/index.astro` | 真正生效的桩页：构建出 `noindex` + `<meta http-equiv="refresh" content="0;url=/photo/">` |
+
+所以改跳转要**同时改两处**，只改 `_redirects` 等于没改；`tests/redirects.test.ts` 会红。
+桩页是真 HTML（有 `<html lang>`、可被 a11y 审计），比 Astro 默认跳转页更完整。
+
+想让旧地址返回**真 301**（而不是 200 + meta refresh），需要在服务器 nginx 里加（不改仓库也能做）：
+
+```nginx
+location = /photography  { return 301 /photo/; }
+location = /photography/ { return 301 /photo/; }
+location = /en/photography  { return 301 /en/photo/; }
+location = /en/photography/ { return 301 /en/photo/; }
+```
+
+加完后桩页仍可保留（作为没配 nginx 的环境兜底），两者不冲突。
+
 ### 站点健康报警（第 256 轮）
 
 `freshness-watch` 每个工作日跑一次，其中一步会执行
