@@ -46,3 +46,28 @@ test("门禁里真的会验它", async () => {
   assert.match(check, /打开后焦点没有进入面板/);
   assert.match(check, /关闭后焦点没有回到悬浮按钮/);
 });
+
+test("模型列表到达时不重建面板（重建会清空正在输入的内容）", async () => {
+  const entry = await read("src/entrypoints/ai-chat.ts");
+  const start = entry.indexOf('"/api/models"');
+  assert.ok(start > 0, "找不到 /api/models 的请求");
+  const handler = entry.slice(start, start + 1600);
+  assert.match(handler, /applyModels\(\)/, "模型到达后要增量更新头部");
+  assert.doesNotMatch(
+    stripComments(handler),
+    /buildPanel\(\)/,
+    "第 241 轮回归：模型列表到达时重建面板会把输入框里已打的字清空",
+  );
+});
+
+test("外部数据（模型名/当前模型）不许拼进面板 HTML", async () => {
+  const view = await read("src/lib/chat-view.ts");
+  // 副标题留空，运行期用 textContent 填；模型名靠 DOM 造 option
+  assert.match(view, /data-chat-model-line><\/div>/, "副标题应该是空容器，不能把模型名写死在 HTML 里");
+  assert.doesNotMatch(stripComments(view), /\$\{model\}/, "不许把当前模型插值进 markup");
+  assert.doesNotMatch(stripComments(view), /models\.map\(\s*\(name\)\s*=>\s*`<option/, "select 不能靠字符串拼");
+
+  const entry = await read("src/entrypoints/ai-chat.ts");
+  assert.match(entry, /option\.textContent = name/, "模型名要用 textContent 写入");
+  assert.match(entry, /created\.className = "zc-model"/, "select 由 DOM 创建");
+});

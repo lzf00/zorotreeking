@@ -4331,6 +4331,38 @@ LCP > 3.5 s / CLS > 0.1 / a11y < 0.9 是硬拦、配置改了断言跟着变。
 
 代价：`npm test` 从 1069 条变 **1072 条**，多出的三条就是这条规则 + 自检 + `stripComments` 契约。
 
+### 回归：模型列表到达时把输入框清空了（第 241 轮）
+
+第 239 轮把聊天从 React 换成原生 DOM 时，`/api/models` 的 `.then` 里写了
+`buildPanel()` —— 面板整块重建。React 版不会这样：状态在组件里，重新渲染不会碰
+`<textarea>` 的 value。于是出现一个只在真实网络下才看得见的回归：
+
+| 时序 | 现象 |
+|---|---|
+| 用户点开浮层 → `/api/models` 还在路上 → 用户开始打字 | 正常 |
+| 列表 200–1500 ms 后到达 → `buildPanel()` 重画面板 | **输入框里的字被清空** |
+
+修法不是"再重建一次然后恢复 value"，而是**根本别重建**：
+
+| 改动 | 内容 |
+|---|---|
+| 增量更新 | 新增 `applyModels()`：只刷新副标题文本、往 `.zc-header-actions` 里 `prepend` 一个 `<select>`（已有就复用），选项走 `replaceChildren` + `textContent` |
+| 同时关掉一个 XSS 口子 | 原来 `chatPanelMarkup({model, models})` 把模型名插值进 HTML 字符串 —— 关闭再打开就会用 `/api/models` 返回的名字重拼 HTML。现在 markup 里副标题是空容器、`<select>` 完全由 DOM 造，外部数据一个字符都不进 HTML |
+| 稳定选择器 | 挂载后的悬浮按钮补回 `id="ai-chat-launcher"`（挂载前由 `.astro` 提供），`check-a11y` 与人工排查都能用同一个 id |
+
+实测（Playwright 把 `/api/models` 延迟 900 ms，且模型名故意是 `<img src=x onerror=…>`）：
+
+| 断言 | 结果 |
+|---|---|
+| 列表到达前后的输入值 | 都是「打到一半」（修复前会被清空） |
+| 切换模型 | 副标题跟着变、输入值不变、`localStorage` 记住选择 |
+| 模型名注入 | option 里是转义后的 `&lt;img …&gt;`，`window.__xss` 为 null、select 里 0 个 `<img>` |
+| 关闭再打开 | `select` 与副标题由 DOM 重建，仍然转义、仍然无注入 |
+| 悬浮按钮 id | 挂载后仍为 1 个 `#ai-chat-launcher` |
+
+守卫：两条静态断言（模型到达的 handler 里不许出现 `buildPanel()`；“外部数据不许拼进
+markup”只允许 `textContent` / DOM 构造），都在 `tests/ai-chat-a11y.test.ts`。
+
 ## 顺带做的两件事
 
 | 改动 | 效果 |

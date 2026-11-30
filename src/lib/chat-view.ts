@@ -94,12 +94,10 @@ export function chatLauncherMarkup({ open = false, unread = false, label = "AI �
   const glyph = open
     ? `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`
     : zoroChibiIcon(56);
-  return `<button type="button" data-chat-launcher aria-label="${label}" aria-controls="ai-chat-panel" aria-expanded="${open ? "true" : "false"}" title="${label}" class="zc-launcher${open ? " zc-launcher--open" : ""}">${glyph}${unread && !open ? '<span class="zc-unread" aria-hidden="true"></span>' : ""}</button>`;
+  return `<button type="button" id="ai-chat-launcher" data-chat-launcher aria-label="${label}" aria-controls="ai-chat-panel" aria-expanded="${open ? "true" : "false"}" title="${label}" class="zc-launcher${open ? " zc-launcher--open" : ""}">${glyph}${unread && !open ? '<span class="zc-unread" aria-hidden="true"></span>' : ""}</button>`;
 }
 
 export type PanelOptions = {
-  model: string;
-  models: string[];
   webSearch?: boolean;
   sending?: boolean;
 };
@@ -135,26 +133,23 @@ export function chatEmptyMarkup(): string {
     </div>`;
 }
 
-/** 整块面板：顶栏（图标/标题/模型切换/清空）+ 对话记录 + 输入区 */
-export function chatPanelMarkup(options: PanelOptions): string {
-  const { model, models } = options;
-  const selector =
-    models.length > 1
-      ? `<select data-chat-model title="切换模型" aria-label="切换模型" class="zc-model">${models
-          .map((name) => `<option value="${name}"${name === model ? " selected" : ""}>${name}</option>`)
-          .join("")}</select>`
-      : "";
+/**
+ * 整块面板：顶栏（图标/标题/模型切换/清空）+ 对话记录 + 输入区。
+ *
+ * 顶部副标题与 `<select>` 都由运行期用 `textContent`/DOM 填 —— 模型名来自
+ * `/api/models`（外部数据），拼进 HTML 字符串就是给自己留 XSS 口子。
+ */
+export function chatPanelMarkup(options: PanelOptions = {}): string {
   return `<div id="ai-chat-panel" role="dialog" aria-label="AI 助手对话框" class="zc-panel">
       <header class="zc-header">
         <div class="zc-header-main">
           <div class="zc-avatar">${zoroChibiIcon(26)}</div>
           <div>
             <div class="zc-title">索隆 · AI 助手</div>
-            <div class="zc-subtitle" data-chat-model-line>${model} · 联网搜索可选</div>
+            <div class="zc-subtitle" data-chat-model-line></div>
           </div>
         </div>
         <div class="zc-header-actions">
-          ${selector}
           <button type="button" data-chat-clear title="清空" aria-label="清空当前会话" class="zc-clear">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
           </button>

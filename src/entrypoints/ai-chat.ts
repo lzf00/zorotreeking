@@ -18,7 +18,6 @@ import {
   HISTORY_KEY,
   MODEL_KEY,
   SESSION_KEY,
-  bubbleInnerMarkup,
   chatEmptyMarkup,
   chatLauncherMarkup,
   chatPanelMarkup,
@@ -112,11 +111,12 @@ export function mountAiChat(container: HTMLElement): { destroy: () => void } {
   paintLauncher();
 
   function buildPanel(): void {
-    panelHost.innerHTML = chatPanelMarkup({ model: currentModel, models, webSearch });
+    panelHost.innerHTML = chatPanelMarkup({ webSearch });
     const log = panelHost.querySelector<HTMLElement>("[data-chat-log]")!;
     refreshEmpty();
     for (const message of messages) log.append(createBubble(message));
     bindPanel();
+    applyModels();
     scrollToBottom();
   }
 
@@ -144,6 +144,47 @@ export function mountAiChat(container: HTMLElement): { destroy: () => void } {
     if (textarea) textarea.disabled = sending;
     if (sendButton) sendButton.disabled = sending || !(textarea?.value ?? "").trim();
     if (status) status.textContent = sending ? "回复中…" : "";
+  }
+
+  /**
+   * 模型列表到达后的增量更新。
+   *
+   * 早先这里直接 `buildPanel()` —— 面板会整块重建，**正在输入框里打的字会被清空**。
+   * React 版不会（状态在组件里，重新渲染不碰 DOM 之外的 input value），
+   * 所以这是第 239 轮改写的回归，本轮修掉：只往头部插 `<select>`、更新副标题。
+   */
+  function applyModels(): void {
+    refreshModelLine();
+    if (models.length <= 1) return;
+    const actions = panelHost.querySelector<HTMLElement>(".zc-header-actions");
+    if (!actions) return;
+    let select = panelHost.querySelector<HTMLSelectElement>("[data-chat-model]");
+    if (!select) {
+      const created = document.createElement("select");
+      created.className = "zc-model";
+      created.dataset.chatModel = "";
+      created.title = "切换模型";
+      created.setAttribute("aria-label", "切换模型");
+      created.addEventListener("change", () => {
+        currentModel = created.value;
+        try {
+          localStorage.setItem(MODEL_KEY, currentModel);
+        } catch {}
+        refreshModelLine();
+      });
+      actions.prepend(created);
+      select = created;
+    }
+    // 选项用 DOM 造，别拼字符串：模型名是外部数据，不给自己找 XSS 的口子
+    select.replaceChildren(
+      ...models.map((name) => {
+        const option = document.createElement("option");
+        option.value = name;
+        option.textContent = name;
+        return option;
+      }),
+    );
+    select.value = currentModel;
   }
 
   function refreshModelLine(): void {
@@ -350,15 +391,6 @@ export function mountAiChat(container: HTMLElement): { destroy: () => void } {
 
     panelHost.querySelector<HTMLButtonElement>("[data-chat-clear]")?.addEventListener("click", () => void clearHistory());
 
-    const modelSelect = panelHost.querySelector<HTMLSelectElement>("[data-chat-model]");
-    modelSelect?.addEventListener("change", () => {
-      currentModel = modelSelect.value;
-      try {
-        localStorage.setItem(MODEL_KEY, currentModel);
-      } catch {}
-      refreshModelLine();
-    });
-
     const webSearchInput = panelHost.querySelector<HTMLInputElement>("[data-chat-websearch]");
     webSearchInput?.addEventListener("change", () => {
       webSearch = webSearchInput.checked;
@@ -403,10 +435,7 @@ export function mountAiChat(container: HTMLElement): { destroy: () => void } {
       if (saved && available.includes(saved)) currentModel = saved;
       else if (typeof info.default === "string" && available.includes(info.default)) currentModel = info.default;
       else currentModel = available[0];
-      if (open) {
-        buildPanel();
-        refreshModelLine();
-      }
+      if (open) applyModels();
     })
     .catch(() => {});
 
