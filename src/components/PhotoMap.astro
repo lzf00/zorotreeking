@@ -1,0 +1,54 @@
+---
+/**
+ * 相册 GPS 地图（第 239 轮：React 岛 → Astro 外壳 + 原生模块）。
+ *
+ * 和 GpxMap 一样的前提：**没进视口、没被需要之前不加载 Leaflet**。
+ * 原实现是 `client:visible` 的 React 岛 —— 为了「一张小地图」把 202 KB React 运行时
+ * 一起拉进照片页，纯粹是历史包袱。现在外壳是静态 HTML，模块用 IntersectionObserver
+ * 等到地图容器进视口时才动态 import Leaflet（行为和 `client:visible` 对齐）。
+ *
+ * 没有一张照片带 GPS 时整块不渲染（`points.length === 0` 直接不出 HTML）。
+ */
+interface PhotoPoint {
+  lat: number;
+  lng: number;
+  thumb: string;
+  alt: string;
+  src: string;
+}
+
+interface Props {
+  points: PhotoPoint[];
+}
+
+const { points } = Astro.props;
+const valid = points.filter((point) => Number.isFinite(point.lat) && Number.isFinite(point.lng));
+const payload = valid.map((point) => ({
+  lat: Number(point.lat.toFixed(5)),
+  lng: Number(point.lng.toFixed(5)),
+  thumb: point.thumb,
+  alt: point.alt,
+  src: point.src,
+}));
+---
+
+{
+  valid.length > 0 && (
+    <div class="my-8" data-photo-map-root>
+      <div class="text-[11px] uppercase tracking-[0.2em] text-zinc-500 font-mono mb-3 pb-2 border-b border-[var(--border)]">
+        拍摄位置 · {valid.length} 张含 GPS
+      </div>
+      <div
+        data-photo-map
+        style="height:360px;width:100%;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:var(--surface-muted,#f4f4f5)"
+      />
+      <script type="application/json" data-photo-points set:html={JSON.stringify(payload)} />
+    </div>
+  )
+}
+
+<script>
+  import { mountPhotoMap } from "@/entrypoints/photo-map";
+
+  for (const root of document.querySelectorAll<HTMLElement>("[data-photo-map-root]")) mountPhotoMap(root);
+</script>

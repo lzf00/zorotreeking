@@ -1174,12 +1174,12 @@
   全站 `<astro-island>` 归零；`/search/` 首屏 JS 49.5 KB（DOMPurify 28.3 + 搜索胶水 13.2），
   首页 6.7 KB。行为（`?q=`、↑↓/Enter、焦点陷阱/归还、加载更多、XSS 消毒、关 JS）已用
   Playwright + 路由桩验过。
-- **仍然装着 React**：`react` / `react-dom` / `@astrojs/react` 还在 `package.json` 里，
-  但已经没有岛了 —— 现在的使用者只有构建期的 SSR：`PhotoMap.tsx`（照片页的
-  `client:visible` 目前渲染成 0 个岛，实际没水合）与 `AIChatWidget.tsx` 里导出的
-  `ZoroChibiIcon`（被 `ChatLauncher.astro` 直接 import 做静态图标）。
-  **下一轮**：把这两个 `.tsx` 改成 `.astro`，然后 `npm uninstall react react-dom @astrojs/react`
-  —— 需要先确认照片页地图是否本就该水合（现在没水合，可能是历史遗留的死交互）。
+- **React 已全部清掉（第 239 轮）**：`AIChatWidget.tsx` → `src/lib/chat-view.ts` +
+  `src/entrypoints/ai-chat.ts`，`PhotoMap.tsx` → `PhotoMap.astro` +
+  `src/entrypoints/photo-map.ts`；`npm uninstall react react-dom @astrojs/react`，
+  `astro.config.mjs` 去掉 `react()` 集成。全站 `.tsx` 数量 0，岛数量 0。
+- **聊天浮层的视觉确认**（待人工）：300 行内联 style 搬成了 `.zc-*` CSS 规则（值一一对应），
+  行为/对比度已验证，间距与深浅主题观感仍需线上看一次。
 - **搜索 UI 需要人工看一眼**：换实现后 Tailwind class 全部换了写法（原来全是内联 style），
   自动化只能验结构/行为/对比度，视觉间距要靠一次真机确认（线上恢复后）。
 
@@ -1190,3 +1190,12 @@
 | 视觉确认 | 待人工 | 搜索浮层与 `/search/` 的间距/边框/高亮改由 Tailwind class 实现（原为内联 style），行为与对比度已验证，视觉需看一眼 |
 | pagefind 体积 | 记录 | `/search/` 打开后 88 KB 是 pagefind 本体（js + worker），与框架无关；浮层模式只拉 46 KB（worker 仅在检索时起） |
 | React 依赖 | 待清 | 见上一条：只剩构建期 SSR 使用者，删依赖的下一步是把 `PhotoMap.tsx` / `AIChatWidget.tsx` 改成 `.astro` |
+
+## 第 239 轮（去 React 收尾）遗留
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| 聊天视觉 | 待人工 | 内联 style → `.zc-*` CSS，值与原来一一对应；深浅主题、窄屏观感需看一眼 |
+| 相册地图 | 无数据可验 | 当前相册没有任何带 GPS 的照片，地图从未真正渲染。本轮临时给 2 张照片加坐标、`astro build` 后验过（0 瓦片→进视口 15 瓦片、2 marker、弹窗正常），验完已还原清单 |
+| `marked` + DOMPurify | 保留 | 打开聊天的增量下载 95.4 KB，其中 purify 28.3 KB；两条都是功能必需，不是框架税 |
+| 构建期依赖 | 记录 | `@astrojs/react` 移除后 `npm ci` 不再装 React，CI 安装时间略降（本轮未单独计时） |

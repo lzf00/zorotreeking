@@ -1,7 +1,6 @@
 import { defineConfig } from "astro/config";
 import mdx from "@astrojs/mdx";
 import { unified } from "@astrojs/markdown-remark";
-import react from "@astrojs/react";
 import rehypeSlug from "rehype-slug";
 import rehypeAutolinkHeadings from "rehype-autolink-headings";
 import rehypeNormalizeContentHeadings from "./src/lib/rehype-normalize-headings.mjs";
@@ -23,7 +22,7 @@ export default defineConfig({
     // 比 83KB CSS（gzip 14KB）的内联开销更贵，所以保持内联。
     inlineStylesheets: "always",
   },
-  integrations: [mdx(), react()],
+  integrations: [mdx()],
   i18n: {
     defaultLocale: "zh",
     locales: ["zh", "en"],

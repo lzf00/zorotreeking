@@ -4260,6 +4260,49 @@ LCP > 3.5 s / CLS > 0.1 / a11y < 0.9 是硬拦、配置改了断言跟着变。
 **探针自己写错**：第一次桩模块只有全局赋值、没有 `export`，于是 `search` 方法丢了、
 结果 0 行，被误读成「搜索没接上」；补上 `export const search` 后 20 行正常。
 
+### 全站去 React：最后两个 .tsx（第 239 轮）
+
+第 238 轮把岛清零之后，React 还留在两处 —— 它们都不是岛，所以岛计数看不见：
+
+| 残留 | 谁在用 | 代价 |
+|---|---|---|
+| `AIChatWidget.tsx`（679 行） | `entrypoints/ai-chat.tsx` 用 `createRoot` 挂载（点了才加载） | 打开聊天要下 React 运行时（`client.-312JbL6.js` **206.2 KB**）+ 组件 |
+| `PhotoMap.tsx`（103 行） | 照片页 `client:visible` | 为一张小地图把 React 拉进照片页（当前内容没有 GPS，实际从未渲染） |
+
+这轮两处都换成原生，然后 `npm uninstall react react-dom @astrojs/react`、
+`astro.config.mjs` 去掉 `react()` 集成。**全站 `.tsx` 数量：2 → 0**。
+
+| 改动 | 做法 |
+|---|---|
+| 聊天 | `src/lib/chat-view.ts`（文案/图标/面板 markup/气泡/CSS 字符串）+ `src/entrypoints/ai-chat.ts`（状态、SSE、localStorage、焦点契约）。CSS 从 300 行内联 style 原样搬成 `.zc-*` 规则，值一一对应 |
+| 地图 | `PhotoMap.astro`（构建时出标题与容器 + JSON 点位）+ `src/entrypoints/photo-map.ts`。用 `IntersectionObserver`（`rootMargin: 200px`）复刻 `client:visible` 的时机：**进视口前 0 个瓦片请求** |
+| 静态图标 | `ChatLauncher.astro` 改用 `chat-view.ts` 导出的 `zoroChibiIcon()`，构建期渲染成 SVG 字符串 |
+
+为什么聊天不沿用「字符串重绘」：流式回复每来一小段就要重画最后一条气泡，整块重绘会把
+`<details>`（思考过程）的展开状态和滚动位置全重置。所以气泡是**增量 DOM**：
+`createBubble()` 追加、`updateBubble()` 只换最后一条，并显式保留 details 的 `open`。
+
+实测（Playwright，路由桩伪造 `/api/models` 与 SSE 流）：
+
+| 场景 | 结果 |
+|---|---|
+| 打开/关闭 | 打开后焦点在输入框、面板是 `role=dialog` 但无 `aria-modal`；Esc 关闭后焦点回到悬浮按钮，`aria-expanded` true→false |
+| 模型列表 | `["Kimi-K2.5","GLM-4.7"]`、默认选中 `GLM-4.7`、副标题同步「GLM-4.7 · 联网搜索可选」 |
+| 流式回复 | 请求体带 `model`/`web_search`；`**加粗**` 渲染成 `<strong>`；`<img onerror>` 与 `<script>` 被 DOMPurify 剥掉（`window.__xss` 为 null） |
+| 来源与意图 | 「📈 行情」徽章、2 个来源 chip；`javascript:` 来源被丢弃成 `#`（与原实现一致） |
+| 思考过程 | `<details>` 存在且默认收起（流式更新期间不会被重绘打开） |
+| 429 / 后端 error | 「请慢一点，每分钟最多 20 次。」「请求失败：后端炸了」，均带 error 样式 |
+| 清空 | 二次确认 → 气泡清空、空状态回归、`POST /api/chat/clear` 发出、localStorage 清空 |
+| 历史持久化 | 刷新后 2 条气泡复原 |
+| 相册地图（临时给 2 张照片加 GPS 后实测） | 未进视口时 0 个瓦片请求；滚动进视口后 15 个瓦片、7 个 pane、2 个 marker；弹窗含缩略图、alt 与图片链接 |
+
+**踩坑（自伤，已修）**：`chat-view.ts` 的注释里写了「不设 `aria-modal`」，被自己那条
+「非模态浮层不许出现 aria-modal」的守卫误伤 —— 和第 237 轮 recharts 那次一模一样的坑。
+改注释措辞，不改守卫。
+
+**代价与保留**：`marked` + `DOMPurify` 仍然要（markdown 与摘要消毒），打开聊天的增量下载
+从「React 206 KB + 组件」降到 **95.4 KB**（含 purify 28.3 + marked + 聊天逻辑）。
+
 ## 顺带做的两件事
 
 | 改动 | 效果 |
@@ -7564,7 +7607,8 @@ recharts 3 / marked 18），每条单独提交、单独回归，细节见 `docs/
 |---|---|
 | `astro` 钉在 `~7.4.1` | 7.4.x 与 `@astrojs/mdx@8`（`@astrojs/internal-helpers@0.13`）已经自洽，早期 7.3 ↔ mdx 7 的 lockfile 冲突不再存在；`<=7.3.2` 的 XSS / AVIF RCE advisory 早被覆盖 |
 | Astro 栈必须整组升 | astro / `@astrojs/mdx` / `@astrojs/react` 之间有 peer 锁，单个升会让 `npm ci` 不自洽 |
-| React 19 类型差异 | `React.FormEvent`、`React.MutableRefObject` 已废弃：用 `SyntheticEvent<HTMLFormElement>`、`RefObject` |
+| React 19 类型差异 | **已不适用**（第 239 轮起全站没有 React）：`react` / `react-dom` / `@astrojs/react` 已从依赖里移除 |
+| 图表库 pick | **已不适用**（第 237 轮移除 `recharts`，图表改手写 SVG）：新增图表优先纯 SVG，2–15 个点不值得一整个库 |
 | recharts 3 | `<Cell>` 已废弃（4.0 移除），逐扇区上色改用 `shape` + `<Sector>`；Tooltip formatter 首参是 `ValueType \| undefined`，取值要 `Number(v)` |
 | Tailwind 留在 3.4 | 669 处隐式 `border` 默认色在 v4 会变 `currentColor`，且内联 CSS 让回归落在 1139 个页面上；迁移方案见 `docs/tailwind4-migration.md` |
 | TypeScript 留在 5.9 | `typescript@7` 是原生端口，`astro check` 兼容性未验证；只影响类型检查不妨碍产物 |

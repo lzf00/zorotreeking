@@ -45,12 +45,14 @@ test("相册页不再是 React 岛：没有任何 client:* 指令（第 228 轮�
   for (const page of ["src/pages/photo/[slug].astro", "src/pages/en/photo/[slug].astro"]) {
     const text = await readFile(new URL(`../${page}`, import.meta.url), "utf8");
     assert.match(text, /PhotoGallery\.astro/, `${page} 要引用 Astro 版相册`);
-    // 相册本身不许带水合指令（地图 PhotoMap 是另一个组件，仍是 client:visible，不在此列）
+    // 相册本身不许带水合指令（地图 PhotoMap 第 239 轮也已去 React，见 PhotoMap.astro）
     assert.doesNotMatch(text, /<PhotoGallery[^>]*client:/, `${page} 的相册不该是岛`);
   }
-  // 没有 .tsx 副本，避免以后有人"顺手"改回 React
-  await assert.rejects(
-    readFile(new URL("../src/components/PhotoGallery.tsx", import.meta.url), "utf8"),
-    "PhotoGallery.tsx 不该存在",
-  );
+  // 没有 .tsx 副本，避免以后有人"顺手"改回 React（第 239 轮起全站没有 .tsx）
+  for (const dead of ["PhotoGallery.tsx", "PhotoMap.tsx", "AIChatWidget.tsx", "SearchModal.tsx"]) {
+    await assert.rejects(
+      readFile(new URL(`../src/components/${dead}`, import.meta.url), "utf8"),
+      `${dead} 不该存在`,
+    );
+  }
 });

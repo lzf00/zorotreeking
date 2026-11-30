@@ -2,11 +2,11 @@
 /**
  * AI 助手的静态启动按钮。
  *
- * 纯 HTML + SVG（Zoro 图标在构建期渲染成静态标记），不加载 React。点击后才
+ * 纯 HTML + SVG（Zoro 图标在构建期渲染成静态标记），不加载任何框架。点击后才
  * 动态 import `@/entrypoints/ai-chat` 把真正的挂件挂上来，然后把自己移除。
  * 这样首屏不需要为「可能永远不打开的聊天」付出 React 水合成本。
  */
-import { ZoroChibiIcon } from "@/components/AIChatWidget";
+import { zoroChibiIcon } from "@/lib/chat-view";
 import { getLangFromUrl } from "@/i18n/ui";
 
 const lang = getLangFromUrl(Astro.url);
@@ -22,7 +22,7 @@ const loadingText = lang === "zh" ? "正在加载 AI 助手…" : "Loading AI as
   data-loading-text={loadingText}
   style="position:fixed;right:20px;bottom:20px;z-index:9998;width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#2d8a4e,#1e6b39);color:#fff;border:3px solid #fff;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,0.25),0 2px 6px rgba(0,0,0,0.1);display:grid;place-items:center;padding:0;overflow:hidden;transition:transform .15s ease,box-shadow .15s ease;"
 >
-  <ZoroChibiIcon size={56} />
+  <Fragment set:html={zoroChibiIcon(56)} />
 </button>
 
 <script>
