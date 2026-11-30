@@ -4659,6 +4659,38 @@ Playwright 起 `scripts/lib/serve-dist.mjs`，`Network.emulateNetworkConditions`
 顺带把债条 #5 定位到底：`engines.node >=22.23.4` 来自 `@astrojs/prism`，不是 Astro 本体；
 本机 22.23.2 只影响 `npm install` 告警与依赖审计，构建与全站门禁实测照常通过。
 
+### 关掉 JavaScript 之后：四处空白，只有一处有说明（第 251 轮）
+
+静站最容易漏的不是首屏，是「脚本没了还剩什么」。这轮用 Playwright 关脚本（`javaScriptEnabled: false`）
+扫了 9 个关键页，结论：
+
+| 区域 | 关脚本时读者看到 | 当时有说明吗 |
+|---|---|---|
+| 路书地图（8 个路书页） | 一块 650px 高的空底色 | ❌ 没有 |
+| 留言表单（`/guestbook/`） | 一个填完点「提交」会重载页面的表单 | ❌ 没有 |
+| Giscus 评论区 | 一片空白（读成"这页没人评论"） | ❌ 没有 |
+| 相册地图 | 空容器 | ✅ 第 245 轮补过 |
+| 搜索页 | 一个输入框 | ✅ 有 `noscript` 提示去归档页翻 |
+
+修法不是"让它们工作"（静态站做不到），而是**别让空白说话**：
+
+| 位置 | 补的内容 |
+|---|---|
+| `AliRouteMap.astro` | `noscriptHint`：「地图需要 JavaScript 才能绘制；本页下方的逐日道路、节点、补给与里程表不依赖脚本，信息完整可读」+ 一条贴着色块底色的说明条样式 |
+| `GuestbookBoard.astro` | 中英文 `noJsHint`：说明提交走接口需要脚本，并给出邮件与 GitHub 两条替代路径 |
+| `Giscus.astro` | 两个渲染分支都加 `<noscript>`：说明评论由 Giscus 托管、需要脚本，可直接去 GitHub 讨论 |
+
+判定方式（新增 `scripts/check-nojs-hints.mjs`，已进 gate 为 `check:nojs`）：扫 1315 个产出页，
+凡出现 `data-route-map` / `data-photo-map` / `data-gb-form` / `giscus.app/client.js` 的页面，
+必须同时存在一个提到「需要 JavaScript」的 `<noscript>`。它不管文案好坏，只保证"空白旁边有一句话"，
+避免以后新加交互区域又悄悄退化。
+
+守卫（`tests/nojs-hints.test.ts`，5 条）：纯函数四种情形 + 四个组件源码里确实带说明 +
+挂载点清单与组件清单一致（悄悄加新的依赖脚本区域会红）。
+
+顺带确认没有 regression 的两处：相册缩略图本身就是 `<a href>` 指向原图（关脚本也能看大图），
+`photo/baokemeng` 这类页面在本地构建里根本没有 `data-photo-map`（缺带 GPS 的图），所以提示是"备好未用"。
+
 ## 顺带做的两件事
 
 | 改动 | 效果 |

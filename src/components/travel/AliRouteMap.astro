@@ -31,10 +31,15 @@ const {
   mapDays,
 } = Astro.props;
 const mapDaysAttribute = mapDays && mapDays.length > 0 ? JSON.stringify(mapDays) : undefined;
+// 关脚本时地图区域是空的：和 PhotoMap/GpxMap 对齐，明确说一句「地图去哪了 + 还剩什么」。
+// 8 个路书页共用这个外壳，所以一句话覆盖 8 页的 no-JS 体验。
+const noscriptHint =
+  "地图需要 JavaScript 才能绘制；本页下方的逐日道路、节点、补给与里程表不依赖脚本，信息完整可读。";
 ---
 
 <div class="ali-route-map-shell" data-map-provider="loading" data-route-map data-data-url={dataUrl} data-map-days={mapDaysAttribute}>
   <div class="ali-route-map" role="region" aria-label={mapAriaLabel}></div>
+  <noscript><p class="ali-route-map__noscript">{noscriptHint}</p></noscript>
   {/* 只有真正用上高德底图时才显示（原生脚本会把 hidden 摘掉）；OSM 用自己的图层控件。 */}
   <details class="ali-amap-layer-control" hidden>
     <summary>图层设置</summary>

@@ -22,6 +22,10 @@ const enabled = !!(repo && repoId && categoryId);
 
 const mapping = term ? "specific" : "pathname";
 const giscusLang = lang === "en" ? "en" : "zh-CN";
+// 第 251 轮：giscus 是第三方脚本，关掉脚本时评论区是一片空白。
+// 空白会被读成"这页没有评论"，而不是"评论被拦了" —— 明确说一句，并给出 GitHub 直达链接。
+const NO_JS_ZH = `评论由 Giscus 托管、需要 JavaScript 才能加载；脚本被禁用时可直接在 GitHub 上讨论（${repo}）。`;
+const NO_JS_EN = `Comments are hosted by Giscus and need JavaScript; with scripts off you can join the discussion on GitHub (${repo}).`;
 ---
 
 {enabled ? (
@@ -45,6 +49,11 @@ const giscusLang = lang === "en" ? "en" : "zh-CN";
       crossorigin="anonymous"
       async
     />
+    <noscript>
+      <p class="mt-2 text-xs leading-relaxed text-[var(--text-tertiary)]">
+        {lang === "en" ? NO_JS_EN : NO_JS_ZH}
+      </p>
+    </noscript>
   ) : (
     <section class="mt-16 border-t border-[var(--border)] pt-8">
       <div class="text-xs text-[var(--text-tertiary)] uppercase tracking-wider mb-4">
@@ -69,6 +78,11 @@ const giscusLang = lang === "en" ? "en" : "zh-CN";
         crossorigin="anonymous"
         async
       />
+      <noscript>
+        <p class="mt-2 text-xs leading-relaxed text-[var(--text-tertiary)]">
+          {lang === "en" ? NO_JS_EN : NO_JS_ZH}
+        </p>
+      </noscript>
     </section>
   )
 ) : null}
