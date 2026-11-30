@@ -71,3 +71,17 @@ test("外部数据（模型名/当前模型）不许拼进面板 HTML", async ()
   assert.match(entry, /option\.textContent = name/, "模型名要用 textContent 写入");
   assert.match(entry, /created\.className = "zc-model"/, "select 由 DOM 创建");
 });
+test("流式进行中清空会话：必须中止并作废这一路（第 244 轮）", async () => {
+  const entry = await read("src/entrypoints/ai-chat.ts");
+  assert.match(entry, /let streamToken = 0;/, "要有流式令牌");
+  assert.match(entry, /inFlight\?\.abort\(\);/, "清空/销毁时要真的取消请求");
+
+  const start = entry.indexOf("async function clearHistory");
+  assert.ok(start > 0, "找不到 clearHistory");
+  const block = entry.slice(start, start + 1000);
+  assert.match(block, /streamToken \+= 1;/, "事故：清空后旧流继续跑，把答案写回已清空的会话，刷新后出现没有提问的回答");
+  assert.match(block, /inFlight\?\.abort\(\);/, "清空要取消在途请求");
+
+  assert.match(entry, /if \(token !== streamToken\) return;/, "过期的流不许再写状态");
+  assert.match(entry, /AbortError/, "用户主动中止不该显示成「请求失败」");
+});

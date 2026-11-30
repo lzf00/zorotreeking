@@ -1231,3 +1231,11 @@
 | `/search/` 页面版与浮层共用 pagefind | 已避免叠层 | 页面版存在时不再挂浮层；若将来要做「页面内快捷浮层」，必须复用同一个 controller |
 | `searchInputAttributes` 签名 | 破坏性变更 | 新增必填 `mode`，当前只有 `entrypoints/search.ts` 一个调用点 |
 | 结果列表 id 的稳定性 | 已固定 | 页面版 `search-page-result-N` 是深链锚点之外的纯 a11y 引用，改名前先看 `tests/search-page.test.ts` |
+
+## 第 244 轮（聊天流式生命周期）遗留
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| 流式计算与清空的竞态 | 已修 | 令牌 + AbortController；服务端连接会收到关闭信号 |
+| 真流式的本地验证手段 | 已沉淀 | Playwright 的 `route.fulfill` 不能分段吐块，必须起一个代理把 `/api/*` 换成流式实现（脚本用完即删，形态记录在本轮 architecture 条目） |
+| `aborted` 计数口径 | 仅探针 | 代理里 `res.on("close")` 正常结束也会触发，计数只用于人工判断，不参与断言 |

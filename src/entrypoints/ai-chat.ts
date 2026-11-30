@@ -85,6 +85,9 @@ export function mountAiChat(container: HTMLElement): { destroy: () => void } {
   let models: string[] = [];
   let currentModel = "Kimi-K2.5";
   let sessionId = "";
+  // 流式回复的令牌：清空会话 / 组件卸载时自增，让还在跑的那一路立刻作废
+  let streamToken = 0;
+  let inFlight: AbortController | null = null;
 
   // ── 读本地历史（坏数据就当作没有，别让整个挂件崩掉）
   try {
@@ -238,7 +241,9 @@ export function mountAiChat(container: HTMLElement): { destroy: () => void } {
     return node;
   }
 
-  function replaceLast(message: Message): void {
+  function replaceLast(message: Message, token?: number): void {
+    // 清空会话后旧流还在跑：它既不该改状态，也不该往已清空的 DOM 里追加
+    if (token !== undefined && token !== streamToken) return;
     messages = [...messages.slice(0, -1), message];
     const node = lastAssistantElement();
     if (node) updateBubble(node, message);
@@ -254,6 +259,9 @@ export function mountAiChat(container: HTMLElement): { destroy: () => void } {
   async function send(raw: string): Promise<void> {
     const text = raw.trim();
     if (!text || sending) return;
+    const token = ++streamToken;
+    const controller = new AbortController();
+    inFlight = controller;
     sending = true;
     pushMessage({ role: "user", text });
     const assistantMessage: Message = { role: "assistant", text: "" };
@@ -267,6 +275,7 @@ export function mountAiChat(container: HTMLElement): { destroy: () => void } {
       const resp = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({ session_id: sessionId, message: text, model: currentModel, web_search: webSearch }),
       });
       if (resp.status === 429) {
@@ -286,6 +295,7 @@ export function mountAiChat(container: HTMLElement): { destroy: () => void } {
       let intent: Intent | undefined;
 
       const handleSseLine = (rawLine: string): void => {
+        if (token !== streamToken) return;
         const line = rawLine.replace(/\r$/, "");
         if (!line.startsWith("data:")) return;
         const data = line.slice(5).trimStart();
@@ -337,6 +347,10 @@ export function mountAiChat(container: HTMLElement): { destroy: () => void } {
       };
 
       for (;;) {
+        if (token !== streamToken) {
+          await reader.cancel().catch(() => {});
+          return;
+        }
         const { done, value } = await reader.read();
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
@@ -346,22 +360,33 @@ export function mountAiChat(container: HTMLElement): { destroy: () => void } {
       }
       buffer += decoder.decode();
       if (buffer) buffer.split("\n").forEach(handleSseLine);
+      if (token !== streamToken) return;
       if (!open) {
         unread = true;
         paintLauncher();
       }
     } catch (error) {
+      // 用户主动清空/关闭导致的 abort 不是错误，别往气泡里写「请求失败」
+      if (token !== streamToken || (error instanceof DOMException && error.name === "AbortError")) return;
       const message = error instanceof Error ? error.message : String(error);
       replaceLast({ role: "assistant", text: `请求失败：${message}`, error: true, html: `请求失败：${message}` });
     } finally {
-      sending = false;
-      refreshComposer();
-      persist();
+      if (inFlight === controller) inFlight = null;
+      if (token === streamToken) {
+        sending = false;
+        refreshComposer();
+        persist();
+      }
     }
   }
 
   async function clearHistory(): Promise<void> {
     if (!confirm("清空当前会话？\n（同时通知服务器删除内存里的对话历史）")) return;
+    // 有流在跑就先作废：否则它会把答案写回已清空的会话（刷新后出现没有提问的回答）
+    streamToken += 1;
+    inFlight?.abort();
+    inFlight = null;
+    sending = false;
     const oldSession = sessionId;
     sessionId = "";
     try {
@@ -371,6 +396,7 @@ export function mountAiChat(container: HTMLElement): { destroy: () => void } {
     messages = [];
     const log = panelHost.querySelector<HTMLElement>("[data-chat-log]");
     if (log) log.innerHTML = chatEmptyMarkup();
+    refreshComposer();
     // 同步通知服务器清除内存里的 session 历史（隐私政策第 7 条）
     if (oldSession) {
       fetch("/api/chat/clear", {
@@ -441,6 +467,8 @@ export function mountAiChat(container: HTMLElement): { destroy: () => void } {
 
   return {
     destroy: () => {
+      streamToken += 1;
+      inFlight?.abort();
       document.removeEventListener("keydown", onDocumentKeyDown);
       container.innerHTML = "";
     },

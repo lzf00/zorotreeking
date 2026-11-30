@@ -4418,6 +4418,40 @@ run 开始时必须重置 `pendingMore`），失败信息写明这条事故的�
 守卫：`tests/search-page.test.ts` 两条 —— ①两棵树同时渲染时 id 必须全不相同、各自的
 `aria-controls` 指向自己的 listbox；②启动器必须先尝试页面版聚焦再决定是否加载浮层。
 
+### 聊天：流式进行中清空会话，会把答案写回已清空的会话（第 244 轮）
+
+第 239 轮的改写没有为「流」加作废机制。清空会话时只清了 `messages` 与 localStorage，
+但那条 SSE 连接还在跑，每收到一段就 `replaceLast(...)` → `persist()`：
+
+| 步骤 | 结果 |
+|---|---|
+| 发问题，SSE 开始逐段返回 | 正常 |
+| 中途点「清空」（已确认） | DOM 清空、`localStorage` 清空、`POST /api/chat/clear` 发出 |
+| 旧流继续跑完 | `messages` 被写成 `[assistant]`、`localStorage` 存下**没有提问的回答** |
+| 刷新页面 | 面板里冒出一条孤零零的助手回复 |
+
+实测（自建代理做真流式，Playwright 的 `route.fulfill` 不能分段吐）：修复前清空后
+`history = ["assistant:第一段第二段第三"]`，刷新后出现 1 条孤儿气泡。
+
+| 改动 | 内容 |
+|---|---|
+| 令牌 | `let streamToken = 0`；`send()` 开始 `const token = ++streamToken`；SSE 每一段处理前、`reader.read()` 循环里、写状态前都比对，过期就 `reader.cancel()` 退出 |
+| 主动中止 | `AbortController` 挂在 `inFlight`；`clearHistory()` 与 `destroy()` 里 `streamToken += 1; inFlight?.abort()` |
+| 错误语义 | `AbortError` 不写「请求失败」气泡 —— 那是用户自己的选择，不是故障 |
+| 收尾 | `finally` 里只有令牌匹配才置 `sending = false` 并 `persist()`，避免旧流把新会话的状态改掉 |
+
+实测（修复后）：
+
+| 场景 | 结果 |
+|---|---|
+| 流式中清空 | 气泡 0、空状态回归、无错误气泡、`history=[]`、`session` 清空、服务端看到连接关闭（aborted +1）、清空接口被调用 |
+| 刷新后 | 仍然 0 条、空状态 —— 孤儿回答不再出现 |
+| 流式中关窗（回归） | 面板关闭、未读点出现、流在后台跑完、重开后完整回答仍在（行为没被这次改动破坏） |
+| 流式中连按 Enter（回归） | 只发出 1 个请求、1 条用户气泡 |
+
+守卫：`tests/ai-chat-a11y.test.ts` 新增一条（令牌存在、清空要自增并 abort、过期流不许写状态、
+`AbortError` 不算失败）。
+
 ## 顺带做的两件事
 
 | 改动 | 效果 |
