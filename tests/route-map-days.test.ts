@@ -60,3 +60,20 @@ test("天数名单从页面一路传到客户端并被执行", async () => {
   assert.match(client, /filterRouteDays\(route\.days, allowedDays\)/, "天数要真的被过滤");
   assert.match(client, /filterRoadLabels\(route\.roadLabels, allowedDays\)/, "公路牌也要跟着过滤");
 });
+
+test("死 prop 已清：没人再往地图外壳递 `routedDayGeometry`（第 250 轮）", async () => {
+  // 这个 prop 从第 229/230 轮起就没有消费者：地图改从 `/data/ali-route/<key>.json` 读几何。
+  // 但 6 个路书页还在传、`AliRouteOverview` 还在 Props 里声明 —— 传了不生效、又让人以为它是活的。
+  const overview = stripComments(await read("src/components/travel/AliRouteOverview.astro"));
+  assert.doesNotMatch(overview, /routedDayGeometry/, "AliRouteOverview 的 Props 里不该再有这个死 prop");
+
+  const { readdir } = await import("node:fs/promises");
+  const dir = new URL("../src/components/travel/", import.meta.url);
+  const offenders = [];
+  for (const name of await readdir(dir)) {
+    if (!name.endsWith(".astro")) continue;
+    const text = stripComments(await read(`src/components/travel/${name}`));
+    if (/routedDayGeometry=\{/.test(text)) offenders.push(name);
+  }
+  assert.deepEqual(offenders, [], `这些页面还在传死 prop：${offenders.join(", ")}`);
+});

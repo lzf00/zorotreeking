@@ -2,9 +2,7 @@
 import AliRouteOverview from "./AliRouteOverview.astro";
 import {
   aliCentralChengduRoadLabels,
-  aliCentralChengduRoutedDayGeometry,
   aliCentralLanzhouRoadLabels,
-  aliCentralLanzhouRoutedDayGeometry,
 } from "../../data/ali-central-road-geometry";
 import {
   aliCentralChengduRouteDays,
@@ -44,7 +42,6 @@ const extraSources = [
   points={isChengdu ? aliCentralChengduRoutePoints : aliCentralLanzhouRoutePoints}
   days={isChengdu ? aliCentralChengduRouteDays : aliCentralLanzhouRouteDays}
   roadLabels={isChengdu ? aliCentralChengduRoadLabels : aliCentralLanzhouRoadLabels}
-  routedDayGeometry={isChengdu ? aliCentralChengduRoutedDayGeometry : aliCentralLanzhouRoutedDayGeometry}
   heading={isChengdu ? "穿过当惹雍措，再从那曲折回成都。" : "穿过当惹雍措，再从那曲一路向东。"}
   intro={isChengdu
     ? "地图把狮泉河掉头、霍尔、亚热、仁多、措勤、文布南村、尼玛和那曲放入同一条中线时间轴；那曲之后返回拉萨还车并转场成都。道路段按道路网络拟合，航班与铁路段只表示衔接方向。"

@@ -2,7 +2,6 @@
 import AliRouteOverview from "./AliRouteOverview.astro";
 import {
   chuanxiLoopRoadLabels,
-  chuanxiLoopRoutedDayGeometry,
 } from "../../data/chuanxi-loop-road-geometry";
 import {
   chuanxiLoopDailyPlanning,
@@ -43,7 +42,6 @@ const drivingMapDays = chuanxiLoopRouteDays.filter((day) => day.day >= 2 && day.
   dailyPlanning={chuanxiLoopDailyPlanning}
   planningReviewedAt={chuanxiLoopPlanningReviewedAt}
   roadLabels={chuanxiLoopRoadLabels}
-  routedDayGeometry={chuanxiLoopRoutedDayGeometry}
   heading="从成都进川西，绕久治、色达、亚丁，再回到成都。"
   intro="地图按住宿城和关键途经点连线，方便对照执行表，不是逐弯导航。酒红标记为格聂峰、雅拉雪山和四姑娘山。五色海、牛奶海只标亚丁核心方位，不能当驾车终点。"
   mapAriaLabel="川西自驾交互地图，常显标注格聂峰、雅拉雪山和四姑娘山"

@@ -4635,6 +4635,30 @@ Playwright 起 `scripts/lib/serve-dist.mjs`，`Network.emulateNetworkConditions`
 → 宏观快照变旧（#3）→ `check:market-age` 报 ❌**。也就是说 #3 不是数据源坏了，是同一场
 故障的下游症状；主机一恢复，下一次部署会自己把它刷新回来。
 
+### 死 prop 的最后一截：`routedDayGeometry`（第 250 轮）
+
+第 247 轮修「地图多画两天」时发现 `mapDays` 被静默丢弃，当时顺手记了一条债：
+`routedDayGeometry` 仍从 6 个路书页传给 `AliRouteOverview`，但地图早就改从
+`/data/ali-route/<key>.json` 读几何了 —— **这个 prop 从第 229/230 轮起就没有消费者**。
+
+传了不生效比"没传"更坏：后来改地图的人会以为几何是从 prop 进来的，于是又踩一次
+`mapDays` 那种"改了没人读"的坑。这轮把它整条清掉：
+
+| 位置 | 改动 |
+|---|---|
+| `AliRouteOverview.astro` | Props 里删掉 `routedDayGeometry?: Record<number, [number, number][]>` |
+| 6 个路书页 | 删掉 `routedDayGeometry={...}` 传参 + 对应的 `*RoutedDayGeometry` import（AliCentral 是成都/兰州两支三元表达式） |
+
+几何数据本身没动 —— JSON 端点、`route-datasets.ts`、`route-map.ts` 的客户端路径照旧读它。
+实测（Playwright，OSM 兜底）：`ali-grand-loop-lhasa-return-2026` 48 个标记、`chuanxi-loop-chengdu-2026`
+51 个标记，canvas 折线照常绘制、无 pageerror；`data-map-days` 仍是 `[1..11]` / `[2..10]`。
+
+守卫（`tests/route-map-days.test.ts` +1）：`AliRouteOverview` 源码里不许再出现 `routedDayGeometry`，
+所有 `.astro` 里不许再出现 `routedDayGeometry={...}`（断言前先剥注释）。
+
+顺带把债条 #5 定位到底：`engines.node >=22.23.4` 来自 `@astrojs/prism`，不是 Astro 本体；
+本机 22.23.2 只影响 `npm install` 告警与依赖审计，构建与全站门禁实测照常通过。
+
 ## 顺带做的两件事
 
 | 改动 | 效果 |
