@@ -57,3 +57,23 @@ test("相册页不再是 React 岛：没有任何 client:* 指令（第 228 轮�
     );
   }
 });
+
+test("相册地图：有可读名字、关 JS 有替代说明、署名对比度达标（第 245 轮）", async () => {
+  const map = await readFile(new URL("../src/components/PhotoMap.astro", import.meta.url), "utf8");
+  // 读屏用户需要知道这块 div 是什么；否则只念「区域」
+  assert.match(map, /role="region"/, "地图容器要有语义角色");
+  assert.match(map, /aria-label=\{label\}/, "role=region 必须带可读名字");
+  // 关掉 JS 时地图不会出现，至少要说一声，别留一块 360px 空白
+  assert.match(map, /<noscript>/, "要有 no-JS 说明");
+  // Leaflet 默认署名是 50% 灰压在瓦片上（浅色瓦片 < 4.5:1）；GpxMap 早就覆盖了，这回补齐
+  assert.match(
+    map,
+    /\.leaflet-control-attribution\s*\{[\s\S]*?color: #333 !important;/,
+    "署名文字要有实底深色（WCAG AA）",
+  );
+  assert.match(
+    map,
+    /\.leaflet-control-attribution a\s*\{[\s\S]*?color: #1a5f30 !important;/,
+    "署名链接也要够对比度",
+  );
+});

@@ -22,6 +22,10 @@ interface Props {
 }
 
 const { points } = Astro.props;
+// 和 GpxMap 对齐（第 245 轮）：地图容器要有一个可读名字，否则读屏只念「区域」；
+// 关掉 JS 时也要说明地图去哪了 —— 静态站点最容易忘的就是「交互挂了还剩什么」。
+const label = "照片拍摄位置地图";
+const noscriptHint = "地图需要 JavaScript；照片本身在下方相册里可以正常查看。";
 const valid = points.filter((point) => Number.isFinite(point.lat) && Number.isFinite(point.lng));
 const payload = valid.map((point) => ({
   lat: Number(point.lat.toFixed(5)),
@@ -40,8 +44,11 @@ const payload = valid.map((point) => ({
       </div>
       <div
         data-photo-map
+        role="region"
+        aria-label={label}
         style="height:360px;width:100%;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:var(--surface-muted,#f4f4f5)"
       />
+      <noscript><p class="mt-2 text-[12px] text-[var(--text-tertiary)]">{noscriptHint}</p></noscript>
       <script type="application/json" data-photo-points set:html={JSON.stringify(payload)} />
     </div>
   )
@@ -52,3 +59,18 @@ const payload = valid.map((point) => ({
 
   for (const root of document.querySelectorAll<HTMLElement>("[data-photo-map-root]")) mountPhotoMap(root);
 </script>
+
+<style is:global>
+  /* Leaflet 默认的版权署名是 50% 灰字压在瓦片上，浅色瓦片时对比度不到 4.5:1。
+     与 GpxMap 保持同一套覆盖（第 245 轮补齐：第 239 轮搬组件时漏了这一段）。 */
+  .leaflet-control-attribution {
+    background: rgba(255, 255, 255, 0.92) !important;
+    color: #333 !important;
+    font-size: 11px !important;
+    padding: 1px 6px !important;
+  }
+  .leaflet-control-attribution a {
+    color: #1a5f30 !important;
+    text-decoration: underline;
+  }
+</style>
