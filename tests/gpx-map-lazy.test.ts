@@ -13,6 +13,7 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
 import { trackPreview } from "../src/lib/gpx-preview";
+import { stripComments } from "./lib/source-text";
 
 const POINTS = [
   { lat: 40.5, lng: 115.8 },
@@ -46,14 +47,31 @@ test("点不够或非法坐标返回 null（没轨迹就不画）", () => {
   assert.equal(trackPreview([{ lat: Number.NaN, lng: 1 }, { lat: 1, lng: 2 }]), null);
 });
 
-test("组件默认走静态预览，Leaflet 只在点击后加载", async () => {
-  const src = await readFile(new URL("../src/components/GpxMap.tsx", import.meta.url), "utf8");
-  assert.match(src, /useState\(false\)/, "应当有一个「未激活」状态");
-  assert.match(src, /加载交互地图/, "缺少切换按钮文案");
-  assert.match(src, /data-gpx-map="preview"/);
-  assert.match(src, /data-gpx-map="leaflet"/);
-  // tileLayer 必须在 active 之后（effect 依赖里带 active），不能无条件执行
-  assert.match(src, /\[active, points\]/, "effect 没有依赖 active，地图会一进视口就加载");
+test("组件默认走静态预览，Leaflet 只在点击后加载（第 234 轮改成 .astro + 原生模块）", async () => {
+  const shell = await readFile(new URL("../src/components/GpxMap.astro", import.meta.url), "utf8");
+  const client = stripComments(await readFile(new URL("../src/entrypoints/gpx-map.ts", import.meta.url), "utf8"));
+
+  // 预览由构建时算好的 SVG 承担，按钮是唯一入口
+  assert.match(shell, /trackPreview\(points/, "预览应当在构建时算好");
+  assert.match(shell, /data-gpx-map="preview"/);
+  assert.match(shell, /data-gpx-map="leaflet"/);
+  assert.match(shell, /data-gpx-load/, "缺少加载按钮的钩子");
+  assert.match(shell, /加载交互地图/, "缺少切换按钮文案");
+
+  // 动态 import 必须发生在点击回调里：模块顶层出现 import("leaflet") 就等于一进页面就下载
+  const topLevel = client.split("export function mountGpxMap")[0];
+  assert.doesNotMatch(topLevel, /import\("leaflet"\)/, "Leaflet 不许在模块顶层 import");
+  // 不按行号排（load() 定义在监听器之前，行号顺序说明不了任何事）：
+  // 只认「Leaflet 全文件只 import 一次，且那一次在 load() 里，load() 只被点击回调调用」
+  assert.equal(client.split('import("leaflet")').length - 1, 1, "Leaflet 应当只动态 import 一次");
+  assert.match(client, /const load = async \(\): Promise<void> => \{[\s\S]*?await import\("leaflet"\)/, "Leaflet 的 import 要在 load() 里");
+  assert.match(client, /const onClick = \(\): void => \{\s*void load\(\);/, "点击回调应当调用 load()");
+  assert.match(client, /button\.addEventListener\("click", onClick\)/, "按钮没有绑到 onClick");
+
+  // 样式必须先于 L.map() 完成，否则地图容器未定位会错位
+  const cssIdx = client.indexOf("loadStylesheet(leafletCssUrl)");
+  const mapIdx = client.indexOf("L.map(");
+  assert.ok(cssIdx !== -1 && mapIdx !== -1 && cssIdx < mapIdx, "Leaflet CSS 要在建图之前加载完");
 });
 
 test("探针要先点按钮再看地图（否则永远找不到 .leaflet-container）", async () => {
@@ -62,4 +80,18 @@ test("探针要先点按钮再看地图（否则永远找不到 .leaflet-contain
   const mapIdx = probe.indexOf('.leaflet-container');
   assert.ok(clickIdx !== -1 && mapIdx !== -1, "探针缺少点击或地图定位");
   assert.ok(clickIdx < mapIdx, "要点按钮在前，找地图在后");
+});
+
+test("海拔曲线改成纯 SSR：组件里不许有 <script>，页面里不许有 client:*（第 234 轮）", async () => {
+  const chart = await readFile(new URL("../src/components/ElevationChart.astro", import.meta.url), "utf8");
+  assert.doesNotMatch(chart, /<script/, "海拔曲线是纯函数渲染，不该带客户端脚本");
+  assert.match(chart, /Math\.min\(\.\.\.samples\)/, "低/高点标签要在构建时算出来");
+  for (const page of ["../src/pages/hike/[slug].astro", "../src/pages/en/hike/[slug].astro"]) {
+    const src = stripComments(await readFile(new URL(page, import.meta.url), "utf8"));
+    assert.doesNotMatch(src, /client:(load|idle|visible|only)/, `${page} 还有 hydration 指令`);
+    assert.match(src, /<GpxMap[^>]*points=\{stats\.points\}/, `${page} 的 GpxMap 调用变了`);
+  }
+  // 地图页是 LCP 预算页：默认（未点按钮）一个瓦片请求都不该发出去 —— 这条靠原生模块的懒加载保证
+  const client = stripComments(await readFile(new URL("../src/entrypoints/gpx-map.ts", import.meta.url), "utf8"));
+  assert.match(client, /loadStylesheet\(leafletCssUrl\)/, "Leaflet CSS 仍要走懒加载");
 });

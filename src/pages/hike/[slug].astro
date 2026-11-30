@@ -6,8 +6,8 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import FeedbackButtons from "@/components/FeedbackButtons.astro";
-import GpxMap from "@/components/GpxMap";
-import ElevationChart from "@/components/ElevationChart";
+import GpxMap from "@/components/GpxMap.astro";
+import ElevationChart from "@/components/ElevationChart.astro";
 import PostFooter from "@/components/PostFooter.astro";
 import { parseGpx } from "@/lib/gpx";
 import { getAdjacentPosts, getRelatedPosts } from "@/lib/related-posts";
@@ -80,13 +80,13 @@ const diffLabel = { easy: "轻松", moderate: "中等", hard: "困难", expert: 
 
     {stats && stats.points.length > 1 && (
       <>
-        {/* client:visible 而不是 client:only：组件本身不碰 window（Leaflet 只在 useEffect 里动态
-            import），所以能先输出占位 DOM；用户滚到地图附近才下载 React + Leaflet 并挂载。
-            顺带让下方内容的高度在首屏就确定，不会因为地图晚到而跳动。 */}
-        <GpxMap points={stats.points} client:visible />
+        {/* 第 234 轮：地图与海拔曲线都改成 Astro 外壳，不再需要 client:* 指令。
+            预览是构建时画好的内联 SVG（不联网、无 JS），点「加载交互地图」才由
+            原生模块动态 import Leaflet。高度在首屏就确定，不会因为地图晚到而跳动。 */}
+        <GpxMap points={stats.points} />
         <div class="mt-4 rounded-xl border border-[var(--border)] p-3">
           <h2 class="text-sm font-semibold mb-2 text-[var(--text-secondary)]">海拔曲线</h2>
-          <ElevationChart points={stats.points} client:visible />
+          <ElevationChart points={stats.points} />
         </div>
       </>
     )}

@@ -1,0 +1,60 @@
+---
+/**
+ * 海拔剖面（徒步详情页，第 234 轮）。
+ *
+ * 原来是一个只做 `useMemo` 计算、然后画一段 SVG 的 React 组件（54 行、零状态、零交互）。
+ * 这种"纯函数渲染"改成 Astro 之后**客户端一行 JS 都不用发**：曲线在构建时就画好了。
+ *
+ * 下采样到 ~200 个点：GPX 动辄几千个点，全画进 `d` 属性里既浪费字节又看不出区别。
+ */
+interface Props {
+  points: { lat: number; lng: number; ele?: number }[];
+  height?: number;
+}
+
+const { points, height = 120 } = Astro.props;
+
+const withEle = points.filter((p) => p.ele != null);
+let samples: number[] = [];
+if (withEle.length >= 2) {
+  const N = Math.min(200, withEle.length);
+  const step = Math.max(1, Math.floor(withEle.length / N));
+  samples = withEle.filter((_, index) => index % step === 0).map((p) => p.ele as number);
+}
+
+const min = samples.length ? Math.min(...samples) : 0;
+const max = samples.length ? Math.max(...samples) : 0;
+const range = Math.max(1, max - min);
+const W = 800;
+const H = height;
+const pad = 8;
+const stepX = samples.length > 1 ? (W - pad * 2) / (samples.length - 1) : 0;
+const coords = samples.map((ele, index) => [pad + index * stepX, pad + ((max - ele) / range) * (H - pad * 2)] as const);
+const path = coords.map(([x, y], index) => `${index === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+const area = coords.length
+  ? `${path} L${(pad + (samples.length - 1) * stepX).toFixed(1)},${H - pad} L${pad},${H - pad} Z`
+  : "";
+---
+
+{
+  samples.length < 2 ? (
+    <div class="text-sm text-[var(--text-tertiary)] py-6 text-center">无海拔数据</div>
+  ) : (
+    <div class="w-full">
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" class="w-full h-auto" role="img" aria-label="elevation profile">
+        <defs>
+          <linearGradient id="ele-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#16a34a" stop-opacity="0.45" />
+            <stop offset="100%" stop-color="#16a34a" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        <path d={area} fill="url(#ele-grad)" stroke="none" />
+        <path d={path} fill="none" stroke="#16a34a" stroke-width="2" stroke-linejoin="round" />
+      </svg>
+      <div class="mt-1 flex items-center justify-between text-xs text-[var(--text-tertiary)]">
+        <span>低点 {Math.round(min)}m</span>
+        <span>高点 {Math.round(max)}m</span>
+      </div>
+    </div>
+  )
+}

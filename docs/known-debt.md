@@ -1059,3 +1059,25 @@
   `/hike/sample-route/` 与 `/en/`（GpxMap + ElevationChart）。
 - **仍未解（需你/服务器）**：云主机不可达、nginx 三项、39 期摘要（LLM key）、giscus App、
   `/opt/wind-recap` 副本、留言时区、搜索面板要不要换 Preact。
+
+## 第 234 轮
+
+- **改（性能/结构）**：`/hike/sample-route/` 与 `/en/hike/sample-route/` 的两个岛全部清零。
+  `ElevationChart.tsx`（54 行，纯 SVG）→ `ElevationChart.astro`（构建时算完，**零客户端 JS**）；
+  `GpxMap.tsx`（111 行）→ `GpxMap.astro`（SSR 轨迹预览 + attribution 样式）+
+  `src/entrypoints/gpx-map.ts`（点击后才 `import("leaflet")` + `loadStylesheet`）。
+  岛 2 → 0（每页），首屏 JS ≈215 KB → **13.3 KB / 10 chunk**，点开地图后 ≈360 KB → **158.4 KB**，
+  React 请求 0；HTML 140 → 128.3 KB（en 142 → 130.1 KB），gzip 27.8 / 27.7 KB。
+- **验过的行为**（Playwright）：未点按钮时 `.leaflet-container` 数量 0、瓦片请求 0；
+  点击后地图容器出现、12 块瓦片、1 条 polyline + 2 个起终点圆点、预览隐藏；
+  英文页按钮与 tooltip 走英文（`Load interactive map` / `Start`，原来英文页显示中文）；
+  海拔曲线 SSR 路径 300 字符 + 低点/高点标签；两页 island 0、React 请求 0。
+- **踩坑（自伤，已修）**：守卫断言"Leaflet 不许在模块顶层 import"，被注释里的说明文字扫红
+  （第 230/232/233 之后的第四次）→ 收敛出 `tests/lib/source-text.ts` 的 `stripComments()`。
+- **踩坑（自伤，已修）**：`client:visible` 的替换脚本在第一处注释里就匹配失败、且注释描述的
+  是 React 时代的行为 → 连同注释一起改写，脚本改成先把注释块也替换掉再断言。
+- **线上仍不可达**（第 232 轮起），本轮验证仍全部在本地 dist + Playwright。
+- **仍未解**：`/invest/`（6 个岛）、`/en/invest/`（8 个岛）、`/invest/us-market/`（1 个岛，
+  实测 260.5 KB，下一步）、`/search/` + `/en/search/`（全站浮层共用）。
+- **仍未解（需你/服务器）**：云主机、nginx 三项、39 期摘要（LLM key）、giscus App、
+  `/opt/wind-recap` 副本、留言时区、搜索面板要不要换 Preact。

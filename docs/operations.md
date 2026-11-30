@@ -114,6 +114,19 @@
 - **文案陷阱**：`check:ssr-clock` 的黑名单里包括「刷新中…」「（回退缓存）」「（未开盘）」
   「（已收盘）」等词，**不许**出现在 SSR HTML 里 —— 留空 span，运行时再写。
 
+## 徒步页地图：SSR 预览 + 点击才加载 Leaflet（第 234 轮）
+
+- 结构：`src/components/GpxMap.astro`（轨迹预览 SVG、按钮、Leaflet 挂载点、attribution 样式）
+  + `src/entrypoints/gpx-map.ts`（点击后 `import("leaflet")` → `loadStylesheet(leafletCssUrl)` → 建图）。
+- **LCP 红线**：`import("leaflet")` 必须留在点击回调里。挪到模块顶层 = 一进页面就下载 Leaflet，
+  `/hike/sample-route/` 会重回 LCP 3.8 s 时代。守卫在 `tests/gpx-map-lazy.test.ts`。
+- 轨迹点通过 `<script type="application/json" data-gpx-points>` 交给客户端（超过 400 点自动抽稀）；
+  改 GPX 后不需要动组件，重新 `npm run build` 即可。
+- 海拔曲线 `src/components/ElevationChart.astro` 是**纯 SSR**：没有 `<script>`，改样式/下采样
+  只改这个文件（`Math.min(...samples)` 那几行就是低/高点标签）。
+- 英文页的地图按钮与起终点 tooltip 走英文；新加语言时改 `GpxMap.astro` 里的 `PREVIEW_LABEL`
+  与 `gpx-map.ts` 里的 `startLabel` / `endLabel`。
+
 ## 留言板：Astro 外壳 + 原生模块（第 233 轮）
 
 - 结构：`src/components/GuestbookBoard.astro`（表单与列表容器 SSR）+ `src/entrypoints/guestbook.ts`

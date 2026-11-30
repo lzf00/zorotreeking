@@ -1,0 +1,101 @@
+---
+/**
+ * GPX 轨迹地图（徒步详情页）。
+ *
+ * 第 126 轮的设计保留不动：**默认不加载 Leaflet**。`/hike/sample-route/` 的 LCP 曾是
+ * 3.82 s（预算 3.5 s），LCP 元素就是 Leaflet 瓦片 —— 地图一进视口就水合、拉 12 块瓦片，
+ * 首屏最大的图变成第三方图片。绝大多数访客只想看轨迹形状，不需要拖拽缩放。
+ * 所以先画内联 SVG（不联网、无 JS 依赖），点「加载交互地图」才去拉 Leaflet。
+ *
+ * 第 234 轮：从 React 岛改成 Astro 外壳 + 原生模块（`src/entrypoints/gpx-map.ts`）。
+ * 预览本身是纯函数（`trackPreview`），本来就该在构建时画完；React 在这两页只剩
+ * 「按钮点一下、动态 import 一次 Leaflet」这一件事，不值得 202 KB 运行时。
+ */
+import { trackPreview } from "@/lib/gpx-preview";
+
+interface Props {
+  points: { lat: number; lng: number; ele?: number }[];
+  height?: number;
+  /** 第 168 轮：英文页的 aria-label 与 tooltip 不能是中文 */
+  lang?: "zh" | "en";
+}
+
+const { points, height = 360, lang = "zh" } = Astro.props;
+
+const PREVIEW_LABEL = {
+  zh: "GPX 轨迹形状预览（静态），点击下方按钮加载可交互地图",
+  en: "Static preview of the GPX track shape; use the button below to load the interactive map",
+} as const;
+
+const preview = trackPreview(points, { width: 640, height, padding: 24 });
+// 点位数很少（示例路线 25 个），整条轨迹直接交给客户端；大轨迹就抽稀一下，
+// 折叠地图上根本看不出 400 点以上的差别。
+const MAX_CLIENT_POINTS = 400;
+const stride = Math.max(1, Math.ceil(points.length / MAX_CLIENT_POINTS));
+const clientPoints = points
+  .filter((p, index) => index % stride === 0 || index === points.length - 1)
+  .map((p) => [Number(p.lat.toFixed(5)), Number(p.lng.toFixed(5))]);
+---
+
+<div class="relative w-full" style={`height:${height}px`} data-gpx-root data-lang={lang}>
+  <div class="relative h-full w-full overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-muted,#f4f4f5)] dark:bg-zinc-900" data-gpx-map="preview">
+    {
+      preview && (
+        <svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMid meet" class="h-full w-full" role="img" aria-label={PREVIEW_LABEL[lang]}>
+          <path d={preview.path} fill="none" stroke="#16a34a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity="0.85" />
+          <circle cx={preview.start.x} cy={preview.start.y} r="6" fill="#fff" stroke="#16a34a" stroke-width="3" />
+          <circle cx={preview.end.x} cy={preview.end.y} r="6" fill="#fff" stroke="#dc2626" stroke-width="3" />
+        </svg>
+      )
+    }
+    {
+      lang === "en" ? (
+        <button
+          type="button"
+          data-gpx-load
+          class="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full border border-[var(--border)] bg-[var(--surface-0,#fff)] px-4 py-2 text-xs font-medium text-[var(--text-primary)] shadow-sm transition hover:border-blue-400 hover:text-blue-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:bg-zinc-800 dark:text-zinc-100"
+        >
+          Load interactive map<span class="ml-1.5 font-normal opacity-70">(drag & zoom, needs network)</span>
+        </button>
+      ) : (
+        <button
+          type="button"
+          data-gpx-load
+          class="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full border border-[var(--border)] bg-[var(--surface-0,#fff)] px-4 py-2 text-xs font-medium text-[var(--text-primary)] shadow-sm transition hover:border-blue-400 hover:text-blue-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:bg-zinc-800 dark:text-zinc-100"
+        >
+          加载交互地图<span class="ml-1.5 font-normal opacity-70">（拖拽缩放，需联网）</span>
+        </button>
+      )
+    }
+  </div>
+  <div class="h-full w-full rounded-xl overflow-hidden border border-[var(--border)]" data-gpx-map="leaflet" hidden></div>
+  <script type="application/json" data-gpx-points set:html={JSON.stringify(clientPoints)}></script>
+</div>
+
+<style is:global>
+  /* Leaflet 默认的版权署名是 50% 灰字压在瓦片上，瓦片浅色时对比度不到 4.5:1。
+     加实底 + 深色文字，既满足 WCAG AA，也不受瓦片内容影响（审计数值更稳）。 */
+  .leaflet-control-attribution {
+    background: rgba(255, 255, 255, 0.92) !important;
+    color: #333 !important;
+    font-size: 11px !important;
+    padding: 1px 6px !important;
+  }
+  .leaflet-control-attribution a {
+    color: #1a5f30 !important;
+    text-decoration: underline;
+  }
+  .dark .leaflet-control-attribution {
+    background: rgba(24, 24, 27, 0.92) !important;
+    color: #e4e4e7 !important;
+  }
+  .dark .leaflet-control-attribution a {
+    color: #86efac !important;
+  }
+</style>
+
+<script>
+  import { mountGpxMap } from "@/entrypoints/gpx-map";
+
+  for (const root of document.querySelectorAll<HTMLElement>("[data-gpx-root]")) mountGpxMap(root);
+</script>

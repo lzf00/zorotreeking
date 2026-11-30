@@ -4,15 +4,17 @@ import test from "node:test";
 
 const readProjectFile = (path: string) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 
-test("地图页先占高度，避免 client:only 地图晚到把下方内容顶下去", async () => {
-  const component = await readProjectFile("src/components/GpxMap.tsx");
+test("地图页先占高度，避免地图晚到把下方内容顶下去（第 234 轮：.astro 外壳）", async () => {
+  const component = await readProjectFile("src/components/GpxMap.astro");
   // 外层带显式高度，内层才是 Leaflet 的挂载点
-  assert.match(component, /className="relative w-full" style=\{\{ height \}\}/);
-  assert.match(component, /ref=\{ref\}/);
+  assert.match(component, /class="relative w-full" style=\{`height:\$\{height\}px`\}/);
+  assert.match(component, /data-gpx-map="leaflet"/);
+  // 预览区块在 SSR 里就画好（不是等 JS 才填）
+  assert.match(component, /<svg viewBox="0 0 640 360"/);
 });
 
 test("Leaflet 版权署名的对比度被覆盖（默认 50% 灰字不达标）", async () => {
-  const component = await readProjectFile("src/components/GpxMap.tsx");
+  const component = await readProjectFile("src/components/GpxMap.astro");
   assert.match(component, /\.leaflet-control-attribution\s*\{[^}]*background:[^}]*!important/);
   assert.match(component, /\.leaflet-control-attribution\s*\{[^}]*color:\s*#333\s*!important/);
 });
