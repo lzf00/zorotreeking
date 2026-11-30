@@ -994,8 +994,13 @@
 - **踩坑（自伤，已修）**：`live-market.test.ts` 原来只读组件的 `.tsx`，改造后
   `baseline_date` / 「基准待补采」搬到了原生模块 → 改为外壳与模块一起读。
 - **线上事故（不属于本轮改动，需你处理）**：`www.zorotreeking.online` 自 2026-11-28
-  01:29Z 起不可达 —— DNS 正常解析到 `110.40.142.199`，但 **22/80/443 全部不通**
-  （curl 和 TCP 探测都超时）。同一时段 `Content freshness watch` / `Lighthouse CI` /
+  01:29Z 起不可达。~~DNS 正常解析到 `110.40.142.199`，但 22/80/443 全部不通~~
+  **（第 252 轮更正）** 真实原因有两层：① **域名 2026-11-26 到期**，DNSPod 把 NS 换成
+  `expire01/expire02.dnspod.net`、CNAME 指向 `domainexpired.domain-expired.com`（停放页），
+  2026-11-30 已自动续费但 NS 尚未改回 `f1g1ns1/f1g1ns2.dnspod.net`；② 旧服务器
+  `110.40.142.199` 的 22/80/443 全闭，实例大概率已关机或释放。排查用
+  `node scripts/diag-prod.mjs`（四层分级），恢复步骤见 `docs/operations.md`
+  的「站点不可达怎么查」——**改 NS 与开机/核对 IP 两件事都要做**。同一时段 `Content freshness watch` / `Lighthouse CI` /
   `Weekly roundup` 全红，`Daily digest` 的 deploy job 在「Unit and guard tests」这一步
   失败（日志接口要 admin 权限，拿不到，已改用本地复现排查）。处置建议见
   `docs/operations.md` 的「站点不可达怎么查」。
@@ -1293,3 +1298,13 @@
 | 无脚本时仍然"死的"控件 | 未处理 | 导航里的「搜索」「切换主题」「AI 助手」按钮、相册的「喜欢/不喜欢」在不运行脚本时点了没反应；本轮只处理了「区域空白」，没做按钮隐藏 |
 | 相册地图提示 | 备好未用 | 本地构建没有带 GPS 的图片，`data-photo-map` 不出现在产出物里 |
 | 第三方评论 | 观察 | Giscus 需要 GitHub Discussions + 两个 env ID，线上未配置前不渲染（含提示） |
+
+## 第 252 轮（事故根因更正）遗留
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| 「线上 000」的定性 | **已更正** | 不是"SSL/主机层"，是域名过期停放 + 旧实例端口全闭两层叠加 |
+| 域名续费 | 已自动续费 | 新到期 2027-11-26；NS 仍是 `expire*.dnspod.net`，需人工改回 |
+| 服务器实例 | 需人工确认 | `110.40.142.199` 的 22/80/443 全闭，云控制台看实例状态/公网 IP |
+| 诊断工具 | 已加 `scripts/diag-prod.mjs` | 四层探测 + 一句结论；7 条单测覆盖判读分支 |
+| 前 20 轮的错误结论 | 已更正 | 都记成"主机不可达"，因为只看了合并后的 `000` |

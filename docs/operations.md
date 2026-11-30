@@ -183,25 +183,60 @@
 - 蜜罐字段 `data-gb-website` / `data-gb-homepage` 必须保留（tabindex=-1、aria-hidden、
   视觉隐藏），后端靠它丢机器人提交。
 
-## 站点不可达怎么查（第 232 轮）
+## 站点不可达怎么查（第 232 轮；第 252 轮补上「域名过期」这一层）
 
-2026-11-28 起的一次完整事故复盘，按这个顺序查，5 分钟能定性到「谁来修」：
+2026-11-28 起的一次完整事故复盘。**先把 `000` 拆开**——它把 DNS / TCP / TLS / HTTP 四层的
+错误合并成了一个数字，只盯它会得出错误的结论（我们的结论就错了 20 轮）：
 
 ```bash
-dig +short www.zorotreeking.online          # 1. DNS 有没有解析出 IP
+node scripts/diag-prod.mjs          # 一条命令跑完四层，并直接给下一步
+```
+
+它按 DNS → TCP(443/80/22/2222/8443) → TLS → HTTP 逐段探测，最后打印一句「该看哪」。
+手动版等价命令：
+
+```bash
+dig +short CNAME www.zorotreeking.online     # 1. 是否被指向停放页
+dig +short www.zorotreeking.online           # 2. 解析出哪些 IP
+whois zorotreeking.online | grep -iE 'status|expiry'   # 3. 域名状态/到期
 curl -s -o /dev/null -m 20 -w '%{http_code}\n' https://www.zorotreeking.online/
 for p in 22 80 443; do timeout 6 bash -c "</dev/tcp/<IP>/$p" && echo "$p 通" || echo "$p 不通"; done
-curl -s -m 20 'https://api.github.com/repos/lzf00/zorotreeking/actions/runs?per_page=20'
 ```
 
 判读：
 
 | 现象 | 含义 | 谁来修 |
 |---|---|---|
+| **CNAME 指向 `domainexpired.domain-expired.com` / NS 是 `expire*.dnspod.net`** | **域名到期停放（本次真实原因）** | DNSPod：确认已续费 → 把 NS 改回 `f1g1ns1.dnspod.net` / `f1g1ns2.dnspod.net` → 恢复 A 记录 |
 | DNS 无记录 | 域名解析丢了 | 域名/DNS 面板 |
 | IP 能 ping、80/443 通但 5xx | nginx/后端挂了 | 服务器面板（重启 nginx、看站点日志） |
 | IP 解析正常但 **22 也一起不通** | 整台机器不可达（关机/欠费/换 IP） | 云控制台（开机、看实例状态、核对公网 IP 是否变了） |
 | 站点不通同时 `Content freshness watch` 红、`Daily digest` 的 deploy job 红 | 不是内容问题，是基础设施 | 先修机器，再重跑 deploy |
+
+### 本次事故的实测结论（2026-11-30）
+
+| 层 | 实测 | 结论 |
+|---|---|---|
+| 域名 | 2026-11-26 到期 → 停放；**2026-11-30 已自动续费**（新到期 2027-11-26） | 续费成功，但 NS 仍在 `expire01/expire02.dnspod.net` |
+| DNS | CNAME → `domainexpired.domain-expired.com`，A 记录是停放页 IP（43.153.x / 101.33.x / 124.156.x） | 与实际服务器无关 |
+| TCP 443/80 | 通（通的是停放页） | **不能据此判断"服务器活着"** |
+| TLS | 可握手，证书剩 35 天，但域名不匹配 → `ERR_TLS_CERT_ALTNAME_INVALID` | 停放页证书 |
+| 旧服务器 `110.40.142.199` | 22/80/443 全闭，直连超时 | 实例很可能已关机/释放，需云控制台确认 |
+
+**因此恢复要分两步，缺一不可**：① DNSPod 把 NS 改回 `f1g1ns1/f1g1ns2.dnspod.net` 并核对 A 记录；
+② 云控制台确认实例在运行、公网 IP 与 A 记录一致（IP 变了就改 A 记录）。
+
+### 恢复后的验收清单
+
+```bash
+node scripts/diag-prod.mjs                     # 期望「链路正常（HTTP 200）」
+node scripts/check-prod-urls.mjs --limit=50    # 抽样 50 条线上 URL，全 200
+curl -s https://www.zorotreeking.online/deploy-meta.json   # commit 与本地 HEAD 对齐
+```
+
+然后重跑 `Build & Deploy`（第 30 步 `Reconcile AMap CSP allowlist` 就是第一个真 SSH 动作），
+再依次确认：行情快照自愈（债条 #3 会自动刷新）、`Lighthouse Mobile` 不再 skipped、
+nginx 三项加固（`docs/nginx-hardening.md`）。
 
 配套事实：`deploy-meta.json` 是判断「线上跑到哪个 commit」的唯一可靠信号（GitHub Actions
 API 未认证只有 60 次/小时，实测很容易被限流打成空列表）；`scripts/check-deploy-freshness.mjs`
