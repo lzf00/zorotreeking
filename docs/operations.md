@@ -58,6 +58,24 @@
 | `check:hydration` | 每个岛在浏览器里真的水合 |
 | `check:hydration-drift` | 把浏览器时钟拨后 10 天、再换成纽约时区+英文，各扫一遍抽样页面；任何 pageerror 即失败（第 217 轮） |
 | `check:degraded` | 把 `/api/**` 全拦成 500，6 个关键模板仍须可读（不许白屏 / undefined / 未捕获异常，第 166 轮） |
+### 清理过期派生图：`clean:derived --stale`（第 256 轮）
+
+照片删掉/改名后，它的派生变体（`.thumb.webp` / `.hero.webp` / `.og.jpg` / `.og.w960.jpg`）
+会留在 `public/photos` 里，跟着每次部署一起发出去。老的 `clean:derived` 只删**未跟踪**文件，
+对这些 git 已跟踪的过期件没用，所以会慢性膨胀。
+
+```bash
+npm run clean:derived -- --stale                    # 只列清单（默认不删）
+npm run clean:derived -- --stale --write            # 真删未跟踪的过期件
+npm run clean:derived -- --stale --write --include-tracked   # 连 git 已跟踪的一起删
+```
+
+判据**故意窄**：只有"同目录下原图已经不在了，而且没有任何 manifest / 页面引用它"才算过期。
+宽判据会假阳性 —— `xxx.og.w960.jpg` 这类派生-of-派生在 HTML 里不出现，只被 `cover-variants.mjs`
+的清单引用，误删会让日报列表页封面 404。
+
+删已跟踪文件等于改动仓库，所以默认跳过，必须显式 `--include-tracked`。
+
 ### 旧地址跳转：`_redirects` 不是生效的那一份（第 259 轮）
 
 仓库里有两处写「`/photography` → `/photo`」：

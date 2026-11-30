@@ -1397,3 +1397,13 @@ PLAYWRIGHT_BROWSERS_PATH=/tmp/pw-browsers node <探针>   # 每次现写现删
 
 后续若要瘦身，正确顺序是：先给 `scripts/build-photo-manifests.ts` 加 `--prune-stale`（只删
 "原图已不存在且未被任何 manifest 引用"的派生件，带 `--dry-run`），跑一遍看清单，再决定是否 `git rm`。
+
+## 第 256 轮（过期派生图清理）遗留
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| `clean:derived --stale` | 已上线 | 默认只列清单，`--write` 才删，已跟踪文件需 `--include-tracked` |
+| 当前孤儿派生件 | 0 个 | 重建后实测：没有"原图已丢失"的派生件 |
+| 未引用但原图还在的变体 | 未处理 | 判据故意不收（会误伤日报封面变体）；要处理需先定义"照片被下架"的语义 |
+| git 已跟踪的过期件 | 未清理 | 需人工确认后 `--write --include-tracked`（会改动仓库） |
+| import 即执行 | 已修 | 加 main guard；新测试 import 纯函数后，既有守卫会自动覆盖本脚本 |
