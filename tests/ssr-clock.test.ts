@@ -59,15 +59,22 @@ test("「（非今日）」进了 SSR 黑名单，而且有跨天动态场景兜
 });
 
 test("美股页也不在渲染里读时钟（第 216 轮：它当时每次跨天访问都抛 #418）", async () => {
-  const src = await readFile(new URL("../src/components/UsMarketDashboard.tsx", import.meta.url), "utf8");
-  // 只允许在挂载时取一次 now；渲染路径里出现 Date.now() 就会 SSR/client 不一致
-  const clockReads = src.match(/Date\.now\(\)/g) ?? [];
-  assert.equal(clockReads.length, 1, `Date.now() 只该出现一次（挂载时），现在 ${clockReads.length} 次`);
-  assert.match(src, /useEffect\(\(\) => setNowMs\(Date\.now\(\)\), \[\]\)/, "要在挂载后取一次当前时间");
-  assert.match(src, /nowMs === null/, "首帧要走与时钟无关的分支");
-  // 相对时间函数必须能接受外部 now（不再自己取时钟）
-  assert.match(src, /function formatQuoteTime\([\s\S]{0,120}nowMs: number \| null\)/, "formatQuoteTime 要接 now");
-  assert.ok(!/describeSnapshot\([^)]*\)\.text/.test(src.replace(/nowMs === null \?[\s\S]{0,120}?\n/g, "")), "不要在渲染里直接调 describeSnapshot 不传 now");
+  // 第 235 轮：markup 搬到共享渲染器 —— 渲染器必须**完全不读时钟**，now 由调用方注入
+  const view = await readFile(new URL("../src/lib/us-market-view.ts", import.meta.url), "utf8");
+  const { stripComments } = await import("./lib/source-text");
+  const viewCode = stripComments(view);
+  assert.equal((viewCode.match(/Date\.now\(\)/g) ?? []).length, 0, "渲染器不许读时钟");
+  assert.equal((viewCode.match(/new Date\(/g) ?? []).length, 0, "渲染器不许构造 Date");
+  assert.match(viewCode, /nowMs: number \| null/, "now 要由调用方传入");
+  assert.match(viewCode, /nowMs === null[\s\S]{0,200}absoluteStamp/, "构建时（nowMs=null）只写绝对日期");
+  assert.match(viewCode, /function formatQuoteTime\([\s\S]{0,160}nowMs: number \| null\)/, "formatQuoteTime 要接 now");
+
+  // 客户端入口只在一处取 now（首屏渲染与每次重绘），且不在模块顶层
+  const entry = stripComments(await readFile(new URL("../src/entrypoints/us-market.ts", import.meta.url), "utf8"));
+  const entryClockReads = entry.match(/Date\.now\(\)/g) ?? [];
+  assert.equal(entryClockReads.length, 1, `入口里 Date.now() 只该出现一次，现在 ${entryClockReads.length} 次`);
+  const paintAt = entry.indexOf("const paint = ");
+  assert.ok(paintAt > 0 && entry.indexOf("Date.now()") > paintAt, "取 now 要在绘制函数里，不能进模块顶层");
 });
 
 test("黑名单的例外是「静态文档正文」，不是「让渲染读时钟」（第 216 轮）", async () => {

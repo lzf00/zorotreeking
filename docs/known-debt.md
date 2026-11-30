@@ -1081,3 +1081,34 @@
   实测 260.5 KB，下一步）、`/search/` + `/en/search/`（全站浮层共用）。
 - **仍未解（需你/服务器）**：云主机、nginx 三项、39 期摘要（LLM key）、giscus App、
   `/opt/wind-recap` 副本、留言时区、搜索面板要不要换 Preact。
+
+## 第 235 轮
+
+- **改（性能/结构）**：`/invest/us-market/` 的 `UsMarketDashboard.tsx`（470 行）→
+  `src/lib/us-market-view.ts`（纯函数渲染器，构建时与轮询后共用）+ `src/entrypoints/us-market.ts`
+  （60 秒轮询、`mergeUsMarketDashboardData` 合并、读时钟文案）。
+  岛 1 → 0（全站还剩 16 个岛、4 个页面），页面 JS 260.5 KB / 12 chunk → **43.3 KB / 6 chunk**，
+  React 请求 0；HTML 159.0 KB / gzip 30.3（含 10.5 KB 快照 JSON 当合并基线）。
+- **验过的行为**（Playwright + 路由桩）：SSR 就有温度计/趋势图/板块/公司；接口给更新数据 →
+  页面换成新数字（`9,999.99` / `2.7%`）；接口给**更旧**数据 → 页面数字不动（第 139 轮回归）；
+  接口 500 且带 Python 原文 → 页面只显示人话「行情源暂时连不上」，无原文泄漏；
+  接口直接 abort → 同一句人话 + 页面不塌；`visibilitychange` → 触发一次刷新；
+  关掉 JS：温度计、板块、公司都在，且不出现「N 天前」这种客户端才有的文案。
+- **改了三条旧守卫**（它们钉在已删除的 TSX 上）：`market-data-age`、`snapshot-age`、
+  `ssr-clock` 现在读共享渲染器；`ssr-clock` 的语义更强了 —— **渲染器零 `Date.now()`/`new Date(`**，
+  时钟只能由入口在 `paint()` 里注入一次。
+- **踩坑（自伤，已修）**：替换页面的脚本用 `'UsMarketDashboard' in page` 当残留检查，
+  被 `UsMarketDashboardData` 这个类型名误判 → 脚本提前退出，白跑一步（改成检查 `<` 前缀与 import 路径）。
+- **踩坑（自伤，已修）**：`tests/lib/` 目录原本不存在，第一次 `cat > tests/lib/source-text.ts` 直接失败
+  （上一轮新建的目录其实已提交，这只是 shell 冒烟时的顺序问题）—— 现在目录里有文件，不再复现。
+- **踩坑（自伤，已修）**：`snapshot-age` 的新断言写成「`macro?.stale` 之后 80 字符内出现
+  `macroStaleNote`」，而实际上 `const macroStaleNote = macro?.stale ? …`，名字在前 → 改成直接断言声明。
+- **踩坑（探针，不是产品）**：两处探针断言写错（拿未格式化的数字去 `innerText()` 里找、
+  `isHidden()` 撞到多元素严格模式）→ 误报"页面没保留旧数字 / 指示器没隐藏"；
+  用 dist HTML 与重新定位的 locator 复核后确认产品行为正确。
+- **设计变更**：交易时段指示器（「纽约常规交易时段 / 休市」）在 SSR 里**整块隐藏**、客户端算好再显示。
+  理由：构建机时钟与访客时钟无关，构建时写死一个状态是误导；代价是关 JS 时看不到这一行（已记录）。
+- **线上仍不可达**（第 232 轮起），本轮验证仍全部在本地 dist + Playwright。
+- **仍未解**：`/invest/`（6 个岛）、`/en/invest/`（8 个岛）、`/search/` + `/en/search/`（全站浮层共用）。
+- **仍未解（需你/服务器）**：云主机、nginx 三项、39 期摘要（LLM key）、giscus App、
+  `/opt/wind-recap` 副本、留言时区、搜索面板要不要换 Preact。

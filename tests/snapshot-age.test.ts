@@ -102,14 +102,17 @@ test("absoluteStamp：只给绝对日期，永远不带“N 天前”", async ()
 
 test("美股首屏必须自曝宏观数据陈旧（不能只在页脚写小字）", async () => {
   const { readFile } = await import("node:fs/promises");
-  const component = await readFile(new URL("../src/components/UsMarketDashboard.tsx", import.meta.url), "utf8");
-  assert.match(component, /macro\?\.stale && \(/, "必须有 macro?.stale 分支");
-  // 首屏 = 温度计标题之后、第一张 MacroCard 之前（注意 `<MacroCard` 的首次出现是函数定义）
+  // 第 235 轮：面板 markup 搬到共享渲染器（src/lib/us-market-view.ts）
+  const component = await readFile(new URL("../src/lib/us-market-view.ts", import.meta.url), "utf8");
+  assert.match(component, /const macroStaleNote = macro\?\.stale/, "必须有 macro?.stale 分支");
+  // 首屏 = 温度计标题之后、三张宏观卡插槽之前
   const titleAt = component.indexOf('id="us-thermometer-title"');
-  const firstCardAt = component.indexOf("<MacroCard", titleAt);
-  assert.ok(titleAt > 0 && firstCardAt > titleAt, "组件结构变了，测试要同步");
-  const hero = component.slice(titleAt, firstCardAt);
-  assert.match(hero, /宏观数据停在/, "提示要在首屏卡片里");
-  assert.match(hero, /absoluteStamp\(macro\.fetched_at\)/, "用绝对日期，避免水合不一致");
-  assert.doesNotMatch(hero, /describeSnapshot\(macro\.fetched_at\)/, "首屏不要用相对时间");
+  const cardsAt = component.indexOf("${macroCards}", titleAt);
+  assert.ok(titleAt > 0 && cardsAt > titleAt, "渲染器结构变了，测试要同步");
+  const hero = component.slice(titleAt, cardsAt);
+  assert.match(hero, /\$\{macroStaleNote\}/, "提示要在首屏卡片里");
+  // macroStaleNote 本身必须用绝对日期（SSR 与客户端首帧一致）
+  const note = component.slice(component.indexOf("const macroStaleNote"), component.indexOf("const macroCards"));
+  assert.match(note, /absoluteStamp\(macro\.fetched_at\)/, "用绝对日期，避免首帧不一致");
+  assert.doesNotMatch(note, /describeSnapshot\(macro\.fetched_at\)/, "首屏不要用相对时间");
 });

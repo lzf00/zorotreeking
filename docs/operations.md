@@ -114,6 +114,20 @@
 - **文案陷阱**：`check:ssr-clock` 的黑名单里包括「刷新中…」「（回退缓存）」「（未开盘）」
   「（已收盘）」等词，**不许**出现在 SSR HTML 里 —— 留空 span，运行时再写。
 
+## 美股温度计：共享渲染器 + 60 秒轮询（第 235 轮）
+
+- 结构：`src/lib/us-market-view.ts`（纯函数 → HTML 字符串）、`src/pages/invest/us-market.astro`
+  （SSR 用 `set:html` 灌快照）、`src/entrypoints/us-market.ts`（轮询 + 合并 + 重绘）。
+- **改 markup 只改渲染器**：构建时和客户端用的是同一个函数，不存在两份模板。
+- **时钟规则**：渲染器不许出现 `Date.now()` / `new Date(`（`tests/ssr-clock.test.ts` 会红）。
+  构建传 `nowMs: null` → 绝对日期；客户端传 `Date.now()` → 相对时间。
+- **合并策略别动**：`mergeUsMarketDashboardData` 是「哪个更新用哪个」。页面把快照 JSON 嵌在
+  `<script type="application/json" data-us-initial>` 里当基线；去掉它，接口的旧数据会覆盖页面新数字
+  （第 139 轮事故）。
+- 刷新触发：60 秒定时（纽约常规交易时段且标签页可见）+ `visibilitychange`。
+- 部署侧依赖：仓库里的 `src/data/us-market-latest.json` 由 `Refresh US market data` 工作流刷新，
+  改渲染器不会影响那份数据。
+
 ## 徒步页地图：SSR 预览 + 点击才加载 Leaflet（第 234 轮）
 
 - 结构：`src/components/GpxMap.astro`（轨迹预览 SVG、按钮、Leaflet 挂载点、attribution 样式）

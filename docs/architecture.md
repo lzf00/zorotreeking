@@ -807,6 +807,43 @@ Lighthouse 不吃这一套 —— 同样的假红会从别的审计工具反复�
 同样在检查内容文件，同样会红。这一轮把两条都改成 `--non-blocking`：检查照跑、`::warning`
 注解照发、失败项照列，只是不返回非零。CI 侧本来就是 `continue-on-error`，两边终于一致。
 
+### 一个渲染器，两处调用（第 235 轮）
+
+`/invest/us-market/` 是全站最后一个**单页单岛、但结构最重**的面板：1 张温度计 + 3 张宏观卡 +
+4 张趋势图 + 4 个指数 + 11 个板块 + 8 家公司。它的特殊性在于：
+
+- SSR 必须直接出内容（`src/data/us-market-latest.json` 是构建时的快照，部署流水线里
+  `Refresh US market data` 每天刷它），否则首屏就是一片骨架；
+- 客户端必须每 60 秒把整块数字换一遍，而且**合并策略是"哪个更新用哪个"**
+  —— 接口比页面旧时不能覆盖（第 139 轮：页面先显示新数字、眨眼退回三个月前）；
+- 换数字的地方几乎是全部。如果 SSR 用 Astro 模板、客户端用模板克隆重建，
+  同一套 markup 就有两份，改一处忘一处是必然的（第 232 轮为此红了三天 CI）。
+
+所以这轮没有做"外壳 + 克隆"，改成**一个纯函数渲染器**：
+
+```
+src/lib/us-market-view.ts   renderUsMarketDashboard(data, { nowMs, error, loading, session })  → HTML 字符串
+src/pages/invest/us-market.astro   set:html={renderUsMarketDashboard(snapshot, { nowMs: null })}
+src/entrypoints/us-market.ts       outlet.innerHTML = renderUsMarketDashboard(state, { nowMs: Date.now(), … })
+```
+
+| 指标（390×844） | 改前 | 改后 |
+|---|---|---|
+| 岛数量 | 1 | **0** |
+| 页面 JS | 260.5 KB / 12 chunk | **43.3 KB / 6 chunk** |
+| React 请求 | 有 | **0** |
+| 指数 / 板块 / 公司 / 趋势图 | 水合后才有交互意义 | **SSR 全是真内容**（关 JS 也看得完） |
+| HTML | — | 159.0 KB（gzip 30.3）：多了 10.5 KB 快照 JSON 当合并基线 |
+
+三个关键决定：
+
+1. **字符串 + 转义，而不是 DOM 克隆**。所有外部文本（公司名、板块名来自行情接口）都过 `esc()`；
+   数字统一走 `formatPercent / formatPayroll / formatPrice`，SSR 与客户端不可能显示成两种样子。
+2. **时钟是参数，不是全局**。`nowMs: null` → 只写绝对日期（`absoluteStamp`）；客户端传 `Date.now()`
+   → 写「N 天前」。交易时段指示器在 SSR 里整块 `hidden`，客户端算好再显示 ——
+   构建机时钟与访客时钟无关，构建时写死"休市"是误导。
+3. **快照 JSON 当合并基线**。10.5 KB 换掉 202 KB 运行时；没有它，接口的旧数据会覆盖页面新数字。
+
 ### 一张静态曲线图，一个按钮，两页 React（第 234 轮）
 
 `/hike/sample-route/` 与 `/en/hike/sample-route/` 上还剩两个岛，加起来 165 行：

@@ -1,12 +1,15 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
-import UsMarketDashboard from "@/components/UsMarketDashboard";
+import { renderUsMarketDashboard } from "@/lib/us-market-view";
 import fallback from "@/data/us-market-latest.json";
 import { useTranslations, pathWithLang } from "@/i18n/ui";
 import type { UsMarketDashboardData } from "@/lib/us-market";
 
 const lang = "zh" as const;
 const t = useTranslations(lang);
+const snapshot = fallback as unknown as UsMarketDashboardData;
+// 构建时不能读时钟：只输出与时间无关的绝对日期（「N 天前」交给客户端写）
+const html = renderUsMarketDashboard(snapshot, { nowMs: null });
 ---
 
 <BaseLayout
@@ -25,6 +28,17 @@ const t = useTranslations(lang);
       </p>
     </header>
 
-    <UsMarketDashboard initialData={fallback as UsMarketDashboardData} client:load />
+<div data-us-dashboard>
+      <div data-us-root set:html={html}></div>
+      {/* 合并策略要「页面数据」当基线：接口比页面旧时不能覆盖（第 139 轮的真实事故）。
+          10 KB 的快照 JSON 换掉 202 KB 的 React 运行时，划算。 */}
+      <script type="application/json" data-us-initial set:html={JSON.stringify(snapshot)}></script>
+    </div>
   </div>
 </BaseLayout>
+
+<script>
+  import { mountUsMarketDashboard } from "@/entrypoints/us-market";
+
+  for (const root of document.querySelectorAll<HTMLElement>("[data-us-dashboard]")) mountUsMarketDashboard(root);
+</script>

@@ -104,8 +104,9 @@ test("凡是被全站审计点名的页面，都必须进 check:a11y:fast 的规
 });
 
 test("着色卡片里的次要文字不能再用 tertiary（薄色底上对比度不够）", async () => {
-  const tsx = await read("src/components/UsMarketDashboard.tsx");
-  const combinedRead = tsx.slice(tsx.indexOf("Combined Read") - 400, tsx.indexOf("Combined Read") + 120);
+  // 第 235 轮：面板的 markup 从 TSX 搬到共享渲染器（构建时与轮询后用同一份）
+  const view = await read("src/lib/us-market-view.ts");
+  const combinedRead = view.slice(view.indexOf("Combined Read") - 400, view.indexOf("Combined Read") + 120);
   assert.match(combinedRead, /text-\[var\(--text-secondary\)\]/, "眼睛文案要用 secondary");
   assert.doesNotMatch(combinedRead, /text-\[var\(--text-tertiary\)\]/);
 });

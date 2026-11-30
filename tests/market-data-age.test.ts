@@ -137,8 +137,9 @@ test("ageRows 把 severity 透传出来，默认是 fail", () => {
 });
 
 test("界面上必须写出一致预期的时间（106 天的数据不能和 BLS 实际值并排装新）", async () => {
+  // 第 235 轮：面板 markup 搬到共享渲染器（构建时与轮询后用同一份）
   const dashboard = await readFile(
-    new URL("../src/components/UsMarketDashboard.tsx", import.meta.url),
+    new URL("../src/lib/us-market-view.ts", import.meta.url),
     "utf8",
   );
   assert.match(dashboard, /describeIsoSnapshot\(macro\?\.consensus\?\.updated_at/, "要算一致预期的年龄");
