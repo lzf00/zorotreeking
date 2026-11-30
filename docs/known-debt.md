@@ -1407,3 +1407,10 @@ PLAYWRIGHT_BROWSERS_PATH=/tmp/pw-browsers node <探针>   # 每次现写现删
 | 未引用但原图还在的变体 | 未处理 | 判据故意不收（会误伤日报封面变体）；要处理需先定义"照片被下架"的语义 |
 | git 已跟踪的过期件 | 未清理 | 需人工确认后 `--write --include-tracked`（会改动仓库） |
 | import 即执行 | 已修 | 加 main guard；新测试 import 纯函数后，既有守卫会自动覆盖本脚本 |
+
+## 第 256 轮（收尾卫生）遗留
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| 两个探针脚本入库两轮 | 已清 | `scripts/.probe254*.mjs` 已 `git rm`；`.gitignore` 加 `scripts/.probe*` / `scripts/.audit*`；测试断言守住 |
+| 其他临时产物模式 | 未覆盖 | 例如 `*.log`、`/tmp` 之外的手写脚本；如需更严可把 `scripts/.*` 全忽略（但要先确认没有正经隐藏脚本） |

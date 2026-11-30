@@ -126,3 +126,22 @@ test("被测试 import 的 scripts/*.mjs 都有 main guard", async () => {
     `这些脚本被测试 import 却在顶层执行：${unguarded.join(", ")} —— 加、if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();、`,
   );
 });
+
+/**
+ * 临时探针脚本不许入库（第 256 轮）。
+ *
+ * 每轮排查都会现写 `scripts/.probeNNN.mjs`（Playwright 量页面），约定是**用完就删**。
+ * 但 `git add -A` 会把它们带走：第 254 轮两个探针就这么进了仓库，还一路跟着部署。
+ * 所以这里同时钉两件事：仓库里没有它们、`.gitignore` 覆盖这个模式（防止下一次误加）。
+ */
+test("临时探针/审计脚本没有入库，且被 .gitignore 挡住", async () => {
+  const { execFileSync } = await import("node:child_process");
+  const tracked = execFileSync("git", ["ls-files", "scripts"], { encoding: "utf8" })
+    .split("\n")
+    .filter((line) => /^scripts\/\.(probe|audit|tmp)/.test(line));
+  assert.deepEqual(tracked, [], `这些临时脚本不该入库：${tracked.join(", ")}`);
+
+  const ignore = await read(".gitignore");
+  assert.match(ignore, /^scripts\/\.probe\*$/m, "`.gitignore` 必须忽略 scripts/.probe*");
+  assert.match(ignore, /^scripts\/\.audit\*$/m, "`.gitignore` 必须忽略 scripts/.audit*");
+});

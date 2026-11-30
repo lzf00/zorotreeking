@@ -5035,6 +5035,24 @@ main guard"）。我这次绕过的原因很具体：**新写的纯函数还没�
 所以这个工具有两个副作用值得记住：它先把"清理"变成了"可核对的清单"，也顺手证明了
 当前 `public/photos` 里没有原图已丢失的孤儿派生件。
 
+### 两个探针脚本在仓库里躺了两轮（第 256 轮）
+
+收尾核对 `git status` 时发现 `scripts/.probe254.mjs`、`scripts/.probe254b.mjs` 是**已跟踪**的
+—— 第 254 轮排查「后台传图失败」时现写的 Playwright 探针，被 `git add -A` 一起带进了提交
+`1116eefc`，之后每次部署都跟着发布。约定本来就是"用完就删"，只是没人检查。
+
+修法两层：
+
+| 层 | 动作 |
+|---|---|
+| 清 | `git rm --cached` 两个探针 + 本地删除 |
+| 挡 | `.gitignore` 加 `scripts/.probe*`、`scripts/.audit*` |
+| 守 | `tests/script-index.test.ts` 新增断言：`git ls-files scripts` 里不许有 `scripts/.(probe|audit|tmp)*`，且 `.gitignore` 必须覆盖这两个模式 |
+
+这和同一轮 `clean-derived-images.mjs` 的事故是**同一个根因的两种表现**：
+日常动作（`git add -A`、`import` 一个脚本）默认把"临时产物"当成"正式产物"。
+前者靠 gitignore + 断言挡住，后者靠 main guard + 既有守卫挡住。
+
 ## 顺带做的两件事
 
 | 改动 | 效果 |
