@@ -1,0 +1,141 @@
+---
+/**
+ * 宽基 ETF 盘中实时成交监测（/invest/etf/ 页顶部）。
+ *
+ * 第 232 轮：从 React 岛（`client:load`）改成 Astro 外壳 + 原生模块
+ * （`src/entrypoints/etf-turnover.ts`）。这个组件原本是 258 行 React，但状态只有
+ * 「一次 fetch 的返回值」和一个 60s 定时器 —— 表格是 12 行固定 registry，没有
+ * 虚拟滚动、没有交互状态机，却让这一页必须下载 202 KB 的 React 运行时。
+ *
+ * 改成原生之后：首屏 JS 从 ~215 KB 降到 ~6 KB，SSR 表格照旧一次画全（不交白卷）。
+ *
+ * 保留下来的行为（每一条都是之前轮次踩出来的，别删）：
+ *   · 不能「没拿到行情就交白卷」：12 只宽基 ETF 的代码/名字构建时就有，
+ *     以前先画 360px 骨架屏再塌缩，实测 /invest/etf/ CLS 0.066（第 69 轮）
+ *   · 行序钉死 registry 顺序，不跟接口返回的排行走（否则每 60s 重排，CLS 0.077）
+ *   · 交易时段 60s 轮询；页面隐藏时停；回到前台立刻拉一次
+ *   · 「今天还没成交」（全 0 + 接口说不在交易时段）与「昨日基准丢了」分开显示
+ *   · 时钟文案（未开盘/午间休市/已收盘）只在客户端出现，SSR 不写 —— 见 check:ssr-clock
+ */
+import registryJson from "@/data/etf-registry.json";
+
+const rows = (registryJson as { etfs: { code: string; name: string }[] }).etfs;
+---
+
+<section data-etf-turnover>
+  <div class="flex items-baseline justify-between mb-3">
+    <p class="text-sm text-[var(--text-secondary)]">
+      <span data-summary-over hidden class="font-semibold"></span>
+      <span data-summary-partial hidden class="ml-2"></span>
+    </p>
+    <p class="text-[11px] text-[var(--text-tertiary)] font-mono">
+      实时：东方财富 · 昨日基准：腾讯财经<span data-baseline></span> · <span data-updated>—</span><span data-stale hidden class="ml-2"></span><span data-market-note></span>{/* 文案留空、由客户端写：check:ssr-clock 把「刷新中…」也算进时间派生文案（第 232 轮）。 */}
+      <span data-refreshing hidden class="ml-2"></span>
+    </p>
+  </div>
+
+  <div data-error-banner role="status" hidden>
+    <span data-error-prefix></span><span data-error-message></span>。<button type="button" data-retry class="underline ml-1">重试</button>
+  </div>
+
+  <div class="overflow-x-auto min-w-0 max-w-full rounded-xl border border-[var(--border)]" tabindex="0" role="group">
+    <table class="w-full text-sm min-w-[640px]">
+      <thead>
+        <tr class="text-[11px] uppercase tracking-[0.1em] text-[var(--text-tertiary)] font-mono border-b border-[var(--border)]">
+          <th scope="col" class="text-left px-3 py-2 font-medium">ETF</th>
+          <th scope="col" class="text-right px-3 py-2 font-medium">现价</th>
+          <th scope="col" class="text-right px-3 py-2 font-medium">涨跌</th>
+          <th scope="col" class="text-right px-3 py-2 font-medium">今日成交</th>
+          <th scope="col" class="text-left px-3 py-2 font-medium w-[220px]">vs 昨日全天</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((item) => (
+          <tr data-etf-row={item.code} class="border-b border-[var(--border-soft,var(--border))] last:border-0">
+            <td class="px-3 py-2">
+              <span data-etf-name class="font-medium">{item.name}</span>
+              <span data-etf-code class="ml-2 text-[11px] text-[var(--text-tertiary)] font-mono">{item.code}</span>
+            </td>
+            <td data-cell="price" class="px-3 py-2 text-right tabular-nums">—</td>
+            <td data-cell="change" class="px-3 py-2 text-right tabular-nums font-medium">—</td>
+            <td data-cell="turnover" class="px-3 py-2 text-right tabular-nums font-semibold">—</td>
+            <td data-cell="ratio" class="px-3 py-2">
+              <span data-ratio-pending class="text-[11px] text-[var(--text-tertiary)]">—</span>
+              <div data-ratio-bar hidden class="flex items-center gap-2">
+                <div class="flex-1 h-1.5 rounded-full bg-[var(--bg-soft)] overflow-hidden">
+                  <div data-bar class="h-full rounded-full etf-bar" style="width:0%"></div>
+                </div>
+                <span data-ratio-text class="text-[11px] tabular-nums font-mono w-14 text-right text-[var(--text-tertiary)]"></span>
+                <span data-ratio-check class="text-[11px]" hidden>✓</span>
+              </div>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<style is:global>
+  /* 这几个状态类是原生模块在运行时切换的，写死在这里（不依赖 Tailwind 扫描动态字符串）。 */
+  .etf-up {
+    color: rgb(220 38 38);
+  }
+  .etf-down {
+    color: rgb(22 101 52);
+  }
+  .dark .etf-up {
+    color: rgb(248 113 113);
+  }
+  .dark .etf-down {
+    color: rgb(74 222 128);
+  }
+  .etf-over {
+    color: rgb(220 38 38);
+    font-weight: 600;
+  }
+  .dark .etf-over {
+    color: rgb(248 113 113);
+  }
+  .etf-bar {
+    background: rgb(161 161 170);
+  }
+  .dark .etf-bar {
+    background: rgb(113 113 122);
+  }
+  .etf-bar.etf-bar-over {
+    background: rgb(239 68 68);
+  }
+  .etf-summary-over {
+    color: rgb(220 38 38);
+  }
+  .dark .etf-summary-over {
+    color: rgb(248 113 113);
+  }
+  .etf-summary-partial,
+  .etf-warn {
+    color: rgb(180 83 9);
+  }
+  .dark .etf-summary-partial,
+  .dark .etf-warn {
+    color: rgb(251 191 36);
+  }
+  .etf-error-box {
+    border: 1px solid rgb(253 230 138);
+    background: rgb(255 251 235);
+    color: rgb(146 64 14);
+  }
+  .dark .etf-error-box {
+    border-color: rgb(120 53 15);
+    background: rgb(69 26 3 / 0.4);
+    color: rgb(252 211 77);
+  }
+</style>
+
+<script>
+  import { mountEtfTurnover } from "@/entrypoints/etf-turnover";
+
+  for (const section of document.querySelectorAll<HTMLElement>("[data-etf-turnover]")) {
+    mountEtfTurnover(section);
+  }
+</script>

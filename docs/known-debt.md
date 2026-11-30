@@ -977,3 +977,30 @@
   120 KB 预算线附近，属于页面自身内容，暂不动。
 - **仍未解（需你/服务器）**：nginx 三项、39 期摘要（需 LLM key）、giscus App、
   `/opt/wind-recap` 副本、留言时区、`/invest/` 系列与搜索面板的 202 KB React 运行时。
+
+## 第 232 轮
+
+- **改（性能/结构）**：`/invest/etf/` 的成交表从 React 岛改成 Astro 外壳
+  （`src/components/EtfLiveTurnover.astro`）+ 原生模块（`src/entrypoints/etf-turnover.ts`）。
+  岛数量 1 → 0，页面 JS ≈215 KB → **29 KB**，React 请求 0。SSR 直接出 12 行，
+  行序 = DOM 顺序 = registry 顺序；接口多返回的代码按模板追加到末尾，不插队。
+  验过的行为：成功态（价格/涨跌色/成交额/进度条 120% 截断 + ✓）、失败→点重试恢复、
+  盘前（全 0 成交 + trading=false → 「开盘后更新」）、基准缺失（「基准待补采」）、
+  未知代码追加行。`check:interactions` 23/23、`check:hydration` 7 页 6 岛全干净。
+- **踩坑（自伤，已修）**：SSR 里写死「刷新中…」「（回退缓存）」，被 `check:ssr-clock`
+  黑名单扫红。这两个词与时钟无关，但黑名单就是黑名单 —— 改成 SSR 空 span、客户端写文案。
+- **踩坑（自伤，已修）**：改 `scripts/check-ssr-clock.mjs` 的提示文案时把换行塞进了
+  字符串字面量，`tsc` 直接 `TS1002 Unterminated string literal`；拆成两段拼接后正常。
+- **踩坑（自伤，已修）**：`live-market.test.ts` 原来只读组件的 `.tsx`，改造后
+  `baseline_date` / 「基准待补采」搬到了原生模块 → 改为外壳与模块一起读。
+- **线上事故（不属于本轮改动，需你处理）**：`www.zorotreeking.online` 自 2026-11-28
+  01:29Z 起不可达 —— DNS 正常解析到 `110.40.142.199`，但 **22/80/443 全部不通**
+  （curl 和 TCP 探测都超时）。同一时段 `Content freshness watch` / `Lighthouse CI` /
+  `Weekly roundup` 全红，`Daily digest` 的 deploy job 在「Unit and guard tests」这一步
+  失败（日志接口要 admin 权限，拿不到，已改用本地复现排查）。处置建议见
+  `docs/operations.md` 的「站点不可达怎么查」。
+- **仍未解**：`Daily digest` 的 deploy job 在单元测试这一步失败（怀疑是内容相关用例
+  在 CI 环境下的差异，正在本地复现）；`/invest/` 主页（6 个岛）与 `/en/invest/`（8 个岛）
+  仍是 React，下一个候选是 `UsMarketDashboard` 或 `LiveHoldings`。
+- **仍未解（需你/服务器）**：nginx 三项、39 期摘要（需 LLM key）、giscus App、
+  `/opt/wind-recap` 副本、留言时区、搜索面板的 React 运行时要不要换 Preact。

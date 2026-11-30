@@ -18,12 +18,20 @@ test(" hydrated 与 SSR 用同一份表格结构", async () => {
 });
 
 test("ETF 成交表也不能交白卷（曾有 360px 骨架屏，CLS 0.066）", async () => {
-  const src = await readFile(new URL("../src/components/EtfLiveTurnover.tsx", import.meta.url), "utf8");
-  assert.ok(!src.includes("h-[360px]"), "骨架屏会在水合后塌缩");
-  assert.ok(!/if \(!data\) \{\s*return/.test(src), "没数据也要把表格画出来");
-  assert.match(src, /REGISTRY_ROWS/, "SSR 的表格行来自 etf-registry.json");
-  assert.match(src, /const rows = data \?/, "SSR 行来自 registry，水合后仍然是稳定顺序");
-  assert.match(src, /registryIndex\(a\.code\) - registryIndex\(b\.code\)/, "行序不能跟接口返回顺序走（否则每 60s 重排一次）");
+  // 第 232 轮：从 React 岛改成 Astro 外壳（SSR 12 行）+ 原生模块填格子。
+  const shell = await readFile(new URL("../src/components/EtfLiveTurnover.astro", import.meta.url), "utf8");
+  const client = await readFile(new URL("../src/entrypoints/etf-turnover.ts", import.meta.url), "utf8");
+  assert.ok(!shell.includes("h-[360px]"), "骨架屏会在拿到数据后塌缩");
+  assert.match(shell, /import registryJson from "@\/data\/etf-registry\.json"/, "SSR 的表格行来自 etf-registry.json");
+  assert.match(shell, /<tr data-etf-row=\{item\.code\}/, "12 行必须由构建时数据无条件渲染出来");
+  assert.match(shell, /data-cell="price" class="[^"]*">—</, "缺的格子先显示破折号，不是空白行");
+  // 原生模块只按 code 回填，永不重排 DOM —— 行序就是 SSR 顺序。
+  // 按 code 找行：registry 里有的直接回填，没有的按模板追加到末尾（不插队）。
+  assert.match(client, /ensureRow\(item\.code, item\.name\)/, "回填前先按 code 定位行");
+  assert.match(client, /const known = rows\.get\(code\)/, "已有的行按 code 查表命中");
+  assert.match(client, /tbody\.append\(tr\)/, "未知代码只能追加到表尾");
+  assert.doesNotMatch(client, /\.sort\(/, "行序不能跟接口排行走（否则每 60s 重排一次，CLS 0.077）");
+  assert.doesNotMatch(client, /innerHTML\s*=/, "整块重写 innerHTML 会把行的身份和焦点一起丢掉");
 });
 
 test("行情岛卡片/说明恒高，名字长度不再影响行高（/en/invest/ 位移 0.074 的修法）", async () => {

@@ -68,7 +68,10 @@ if (hits.length) {
   console.error("✗ SSR 里出现了依赖当前时间的文案（跨时段访问会 hydration mismatch）：");
   for (const hit of hits.slice(0, 20)) console.error(`    ${hit.file} ← 「${hit.needle}」`);
   if (hits.length > 20) console.error(`    …… 共 ${hits.length} 处`);
-  console.error("    改法：这些文案用 mounted 状态包起来，挂载后再渲染（见 LiveHoldings / EtfLiveTurnover）。");
+  console.error(
+    "    改法：React 组件用 mounted 状态包起来、挂载后再渲染（见 LiveHoldings）；" +
+      "原生模块则留一个空 span，运行时分派（见 src/entrypoints/etf-turnover.ts 的 data-market-note）。",
+  );
   process.exit(1);
 }
 

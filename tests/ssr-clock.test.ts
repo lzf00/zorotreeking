@@ -4,7 +4,8 @@ import test from "node:test";
 
 const SCRIPT = new URL("../scripts/check-ssr-clock.mjs", import.meta.url);
 const HOLDINGS = new URL("../src/components/LiveHoldings.tsx", import.meta.url);
-const ETF = new URL("../src/components/EtfLiveTurnover.tsx", import.meta.url);
+const ETF_SHELL = new URL("../src/components/EtfLiveTurnover.astro", import.meta.url);
+const ETF_CLIENT = new URL("../src/entrypoints/etf-turnover.ts", import.meta.url);
 const PKG = new URL("../package.json", import.meta.url);
 
 test("SSR 时钟文案检查收的是「时钟推导」的文案，并给出改法", async () => {
@@ -15,16 +16,24 @@ test("SSR 时钟文案检查收的是「时钟推导」的文案，并给出改�
   assert.match(src, /process\.exit\(1\)/);
 });
 
-test("两个实时组件都把时钟文案挡在挂载之后", async () => {
-  for (const [name, url] of [
-    ["LiveHoldings", HOLDINGS],
-    ["EtfLiveTurnover", ETF],
-  ] as const) {
-    const src = await readFile(url, "utf8");
-    assert.match(src, /const \[mounted, setMounted\] = useState\(false\)/, `${name} 要有 mounted 状态`);
-    assert.match(src, /useEffect\(\(\) => setMounted\(true\), \[\]\)/, `${name} 要在挂载后 setMounted`);
-    assert.match(src, /mounted &&/, `${name} 的时钟文案要用 mounted 包住`);
+test("React 版的实时组件把时钟文案挡在挂载之后", async () => {
+  const src = await readFile(HOLDINGS, "utf8");
+  assert.match(src, /const \[mounted, setMounted\] = useState\(false\)/, "LiveHoldings 要有 mounted 状态");
+  assert.match(src, /useEffect\(\(\) => setMounted\(true\), \[\]\)/, "LiveHoldings 要在挂载后 setMounted");
+  assert.match(src, /mounted &&/, "LiveHoldings 的时钟文案要用 mounted 包住");
+});
+
+test("原生版的 ETF 表：SSR 不写任何时钟文案，全部在运行时填（第 232 轮）", async () => {
+  const shell = await readFile(ETF_SHELL, "utf8");
+  const client = await readFile(ETF_CLIENT, "utf8");
+  // 外壳里不许调用时钟：SSR 出来的 HTML 必须与「现在几点」无关。
+  for (const banned of ["chinaMarketPhase", "isChinaATradingHours", "new Date(", "Date.now("]) {
+    assert.ok(!shell.includes(banned), `外壳里出现了 ${banned}，SSR 文案会随构建时刻漂移`);
   }
+  // 原生模块没有 SSR/水合之分，但仍要在运行时才读时钟（并写进 data-market-note）。
+  assert.match(client, /chinaMarketPhase\(\)/);
+  assert.match(client, /noteSlot\.textContent/, "时段文案要写进 data-market-note，而不是在 SSR 里渲染");
+  assert.match(shell, /<span data-market-note><\/span>/, "SSR 里这个 span 必须是空的");
 });
 
 test("门禁里有 check:ssr-clock（静态扫描，跑在 build 之后）", async () => {

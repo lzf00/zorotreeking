@@ -103,6 +103,41 @@
 | `npm run gate` | 带 `--non-blocking`，只警告不拦 |
 | `deploy.yml` | `continue-on-error: true` + annotation |
 
+## `/invest/etf/` 成交表：SSR 外壳 + 原生模块（第 232 轮）
+
+- 表格行由 `src/components/EtfLiveTurnover.astro` 用 `etf-registry.json` SSR 出来，
+  数据由 `src/entrypoints/etf-turnover.ts` 按 `[data-etf-row="<code>"]` 回填。
+- 新增/下线 ETF 只改 `src/data/etf-registry.json`（外壳与 `/api/market/etf` 同源）；
+  接口多返回的代码会自动按模板追加到表尾，不会重排已有行。
+- 修「格子不更新」时先看 `data-etf-*` 钩子还在不在：`data-cell="price|change|turnover|ratio"`、
+  `data-ratio-bar`、`data-bar`、`data-ratio-text`、`data-summary-over`、`data-market-note`。
+- **文案陷阱**：`check:ssr-clock` 的黑名单里包括「刷新中…」「（回退缓存）」「（未开盘）」
+  「（已收盘）」等词，**不许**出现在 SSR HTML 里 —— 留空 span，运行时再写。
+
+## 站点不可达怎么查（第 232 轮）
+
+2026-11-28 起的一次完整事故复盘，按这个顺序查，5 分钟能定性到「谁来修」：
+
+```bash
+dig +short www.zorotreeking.online          # 1. DNS 有没有解析出 IP
+curl -s -o /dev/null -m 20 -w '%{http_code}\n' https://www.zorotreeking.online/
+for p in 22 80 443; do timeout 6 bash -c "</dev/tcp/<IP>/$p" && echo "$p 通" || echo "$p 不通"; done
+curl -s -m 20 'https://api.github.com/repos/lzf00/zorotreeking/actions/runs?per_page=20'
+```
+
+判读：
+
+| 现象 | 含义 | 谁来修 |
+|---|---|---|
+| DNS 无记录 | 域名解析丢了 | 域名/DNS 面板 |
+| IP 能 ping、80/443 通但 5xx | nginx/后端挂了 | 服务器面板（重启 nginx、看站点日志） |
+| IP 解析正常但 **22 也一起不通** | 整台机器不可达（关机/欠费/换 IP） | 云控制台（开机、看实例状态、核对公网 IP 是否变了） |
+| 站点不通同时 `Content freshness watch` 红、`Daily digest` 的 deploy job 红 | 不是内容问题，是基础设施 | 先修机器，再重跑 deploy |
+
+配套事实：`deploy-meta.json` 是判断「线上跑到哪个 commit」的唯一可靠信号（GitHub Actions
+API 未认证只有 60 次/小时，实测很容易被限流打成空列表）；`scripts/check-deploy-freshness.mjs`
+读的就是它。
+
 ## 交互后才用的 CSS：`src/lib/lazy-css.ts`（第 231 轮）
 
 判据很简单：**这段样式在用户没有交互之前有没有用？** 没有就不要静态 import。

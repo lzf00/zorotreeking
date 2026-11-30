@@ -73,7 +73,7 @@ test("6 个行情组件里不再有直接回显 d.error 的写法", async () => 
     "src/components/MarketSentiment.tsx",
     "src/components/SectorRanking.tsx",
     "src/components/LiveHoldings.tsx",
-    "src/components/EtfLiveTurnover.tsx",
+    "src/entrypoints/etf-turnover.ts",
     "src/components/StockSpotlight.tsx",
   ];
   for (const rel of files) {

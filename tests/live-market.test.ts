@@ -295,13 +295,17 @@ test("sector decline ranking excludes non-declining entries", () => {
 });
 
 test("live ETF data hydrates immediately and the public security filing stays complete", async () => {
-  const [etfPage, etfLive, footer] = await Promise.all([
+  const [etfPage, etfShell, etfClient, footer] = await Promise.all([
     readFile(new URL("../src/pages/invest/etf.astro", import.meta.url), "utf8"),
-    readFile(new URL("../src/components/EtfLiveTurnover.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/components/EtfLiveTurnover.astro", import.meta.url), "utf8"),
+    readFile(new URL("../src/entrypoints/etf-turnover.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/components/Footer.astro", import.meta.url), "utf8"),
   ]);
+  const etfLive = `${etfShell}\n${etfClient}`;
 
-  assert.match(etfPage, /<EtfLiveTurnover client:load\s*\/>/);
+  // 第 232 轮：这张表改成 Astro 外壳 + 原生模块，页面上不再有任何 client:* 指令。
+  assert.match(etfPage, /<EtfLiveTurnover \/>/);
+  assert.doesNotMatch(etfPage, /<EtfLiveTurnover[^>]*client:/);
   assert.match(etfPage, /fmtPct\(r\.delta_pct\)/);
   assert.doesNotMatch(etfPage, /fmtPct\(r\.delta_pct \* 100\)/);
   assert.match(etfPage, /份额 \{shareCoverage\}\/\{rows\.length\}/);
