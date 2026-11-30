@@ -12,53 +12,19 @@
  * 退出码恒为 0：这是「报告」不是「判定」。要不要红由 workflow 里的 check-freshness 决定，
  * 免得报告失败本身被误当成内容停更。
  */
-import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { summarizeFreshness } from "./check-freshness.mjs";
+import { api } from "./lib/github-issues.mjs";
 import { ISSUE_LABEL, ISSUE_TITLE, buildIssue, decide, pickIssue } from "./lib/freshness-issue.mjs";
+
+// 第 256 轮：这两个函数挪到 scripts/lib/github-issues.mjs 共享给「站点健康」那条报警线；
+// 这里保留再导出，避免既有测试/调用方改 import 路径。
+export { isMissingLabel, splitCurlOutput } from "./lib/github-issues.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-/**
- * 一次 API 调用 → { status, body }。
- *
- * 第 178 轮：原来是「curl -sS 然后 JSON.parse」。HTTP 4xx/5xx 时 curl 仍然退出 0，
- * 于是错误响应被当成正常结果继续用（`created.number` 变成 undefined）；而一旦响应不是
- * JSON（网关返回 HTML、连接被掐），`JSON.parse` 直接抛异常 —— 整个 job 变红，
- * 排在后面的「内容到底停没停更」那一步根本没跑。**报警器自己坏了，把警报也一起吞了。**
- * 现在显式读状态码，4xx/5xx 走各自的处理，不再有"猜"的空间。
- */
-function api(method, url, body, token) {
-  const args = ["-sS", "-w", "\n%{http_code}", "-X", method, "-H", `Authorization: Bearer ${token}`, "-H", "Accept: application/vnd.github+json"];
-  if (body) args.push("-H", "Content-Type: application/json", "-d", JSON.stringify(body));
-  args.push(url);
-  const out = execFileSync("curl", args, { encoding: "utf8" });
-  return splitCurlOutput(out);
-}
-
-/** `-w "\n%{http_code}"` 的产物 → { status, body }。响应体里可能有换行，所以从**最后**一个换行切。 */
-export function splitCurlOutput(out) {
-  const cut = out.lastIndexOf("\n");
-  const raw = cut === -1 ? "" : out.slice(0, cut);
-  const status = Number((cut === -1 ? out : out.slice(cut + 1)).trim());
-  let parsed = null;
-  try {
-    parsed = raw.trim() ? JSON.parse(raw) : null;
-  } catch {
-    parsed = { message: raw.trim().slice(0, 200) };
-  }
-  return { status, body: parsed };
-}
-
-/** 仓库里没有这个 label 时，POST /issues 会 422 且 errors[].code === "missing_field"? 不是 —— 是 "invalid"。
- * 这里只判断「是不是 label 引起的 422」，与具体文案解耦。 */
-export function isMissingLabel(response) {
-  if (response?.status !== 422) return false;
-  const text = JSON.stringify(response.body ?? "");
-  return /label/i.test(text);
-}
 
 export async function main(argv = process.argv.slice(2)) {
   const summary = summarizeFreshness({ root: ROOT });

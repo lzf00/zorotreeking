@@ -4833,6 +4833,39 @@ console error / 失败请求，可作为"当前产物干净"的一个快照证�
 **教训**：内容 schema（构建期校验）和 CMS schema（编辑期写回）是两套独立事实，
 只校验前者会让后者悄悄漂移。凡是「两处都描述同一份数据」的地方，都该有一次对账。
 
+### 「站点打不开」居然没有任何报警（第 256 轮）
+
+回顾 2026-11-26 → 11-30 那次事故，真正该记的不是"域名过期"，而是**我们所有看门狗都绿着**：
+
+| 看门狗 | 它看的是什么 | 站点打不开时 |
+|---|---|---|
+| `Content freshness watch` | 仓库里有没有今天的稿子 | ✅ 绿 |
+| `check-deploy-freshness` | `deploy-meta.json` 的 commit 时间 | ✅ 绿（它读的是仓库里的文件） |
+| `Lighthouse CI` / `Lighthouse Mobile` | 线上 URL | ⏭ **skipped**（上游 deploy 失败时 `due=false`） |
+| `Build & Deploy` | 构建 + SSH | ❌ 红（但消息只说"SSH 失败"） |
+
+也就是说：**唯一能说明"用户打不开网站"的信号，是一个别人都不看的红叉**。这就是 20 轮
+之后才靠人肉分层探测发现的原因 —— 缺的不是诊断能力，是**这条报警线本身**。
+
+补法：
+
+| 件 | 作用 |
+|---|---|
+| `scripts/check-site-health.mjs` | DNS（含停放信号）/ 端口 / HTTP 三层体检，纯函数 `summarizeHealth()` 给结论；CLI 不健康 exit 1 |
+| `scripts/lib/site-health-issue.mjs` | issue 文案（含"怎么处理"三步）与动作，纯逻辑 |
+| `scripts/publish-site-health-issue.mjs` | 同步成一条 issue（label `ops/site-health`），恢复后自动关；退出码恒 0（报告不是判定） |
+| `freshness-watch.yml` 新步骤 | 每个工作日跑一次；`continue-on-error`，永不让报警器自己弄红 job |
+| `scripts/lib/github-issues.mjs` | 把第 178 轮练出来的发送容错（显式读状态码 / label 不存在先建 / 失败只 warning）抽成共享实现，两条报警线复用 |
+
+顺手做了件减法：`publish-freshness-issue.mjs` 里那份 `api` / `splitCurlOutput` / `isMissingLabel`
+挪进共享模块后从头导出，既有测试与调用方一行不用改。
+
+口径细节（都有单测钉住）：**SSH 22 不通只记 warn 不判死** —— 站点还能看，但下次部署会失败；
+域名停放（CNAME → `domainexpired` 或 NS → `expire*.dnspod.net`）判 fail 并直接给出 DNSPod 修法。
+
+**教训**：报警体系要按"用户能感知的失败"建，而不是按"我们自己的流水线状态"建。
+仓库绿 ≠ 站能开。
+
 ## 顺带做的两件事
 
 | 改动 | 效果 |

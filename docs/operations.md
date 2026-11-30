@@ -58,6 +58,22 @@
 | `check:hydration` | 每个岛在浏览器里真的水合 |
 | `check:hydration-drift` | 把浏览器时钟拨后 10 天、再换成纽约时区+英文，各扫一遍抽样页面；任何 pageerror 即失败（第 217 轮） |
 | `check:degraded` | 把 `/api/**` 全拦成 500，6 个关键模板仍须可读（不许白屏 / undefined / 未捕获异常，第 166 轮） |
+### 站点健康报警（第 256 轮）
+
+`freshness-watch` 每个工作日跑一次，其中一步会执行
+`node scripts/publish-site-health-issue.mjs`：把 DNS / 端口 / HTTP 的体检结果同步成一条
+GitHub Issue（label `ops/site-health`）。打不开时自动开、恢复后自动关，不挂 commit status。
+
+手动跑：
+
+```bash
+node scripts/check-site-health.mjs            # 体检并打印表格（不健康 exit 1）
+node scripts/publish-site-health-issue.mjs --dry-run   # 看会开/关哪条 issue，不动 GitHub
+```
+
+为什么要有它：2026-11-26 域名到期那次，内容新鲜度和 deploy freshness 都是绿的（它们看仓库），
+Lighthouse 因上游失败被 skip，站点打不开 **20 轮没人知道**。
+
 | `check:nojs` | 扫产出物：有路书地图 / 相册地图 / 留言表单 / Giscus 的页面，必须有提到「需要 JavaScript」的 `<noscript>`（第 251 轮） |
 | `check:search:dist` | 本地起服务跑 Pagefind 搜索探针；断言索引是最新的（最新日报排进前 3）、命中不是死链 |
 | `check:i18n-leaks` | 英文内容里不许新增未翻译的中文正文（存量在 `scripts/i18n-leaks-baseline.json`）；第 227 轮起 gate 里带 `--non-blocking`（内容问题只警告） |

@@ -1326,3 +1326,13 @@
 | 内容 schema 与 CMS schema 漂移 | 已加守卫 | `tests/admin-schema-coverage.test.ts`：每个前置字段都要被后台认识 |
 | 声明了但从未使用的字段 | 观察 | `invest.portfolio` 648/650 为空、`invest.period` 394 空；不是 bug，但说明这两块功能基本没启用 |
 | 后台真机验证 | 待主机恢复 | 需要浏览器 + GitHub 登录才能实测保存不丢字段 |
+
+## 第 256 轮（站点健康报警）遗留
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| 「站点打不开」无自动报警 | 已补 | `freshness-watch` 每工作日跑 `publish-site-health-issue.mjs`（label `ops/site-health`） |
+| 报警文案 | 已写 | 含结论 + 三步处理（diag-prod → DNSPod/云控制台 → 恢复后抽查） |
+| 真机验证 | 待推送后跑一次 | 推送后可用 `gh workflow run "Content freshness watch"` 触发；当前状态应开 issue |
+| 站点仍不可达 | 阻塞 | 域名停放 + 22 不通，两件都要你在控制台处理 |
+| gh 日志权限 | 未解决 | 读不到 Actions job 日志（`Must have admin rights`），只能靠本地复现 |
