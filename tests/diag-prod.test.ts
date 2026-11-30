@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { verdict } from "../scripts/diag-prod.mjs";
+import { preflightVerdict } from "../scripts/preflight-deploy.mjs";
 
 const tcp = (...open: number[]) =>
   [443, 80, 22].map((port) => ({ port, ok: open.includes(port) }));
@@ -60,4 +61,37 @@ test("TLS 握手失败与 HTTP 失败要分开说", () => {
 
 test("全绿时明确说正常", () => {
   assert.match(verdict({ ...base, tcp: tcp(443, 80, 22) }), /链路正常/);
+});
+
+test("部署前置：SSH 连不上 → 直接拦（后面的 rsync 必然全挂）", () => {
+  const { block, lines } = preflightVerdict({ ssh: { ok: false, host: "1.2.3.4", port: 22 }, dns: null });
+  assert.equal(block, true);
+  assert.match(lines.join(" "), /连不上/);
+  assert.match(lines.join(" "), /diag-prod/);
+});
+
+test("部署前置：SSH 通 + 域名停放 → 不拦只告警（rsync 走 IP 仍能部署）", () => {
+  const { block, lines } = preflightVerdict({
+    ssh: { ok: true, host: "1.2.3.4", port: 22 },
+    dns: { parked: true, ips: ["43.153.249.96"], cname: ["domainexpired.domain-expired.com"] },
+  });
+  assert.equal(block, false);
+  assert.match(lines.join(" "), /过期停放/);
+  assert.match(lines.join(" "), /f1g1ns1/);
+});
+
+test("部署前置：--fail-on=none 时连不上也不拦（手动调试用）", () => {
+  const { block } = preflightVerdict(
+    { ssh: { ok: false, host: "1.2.3.4", port: 22 }, dns: null },
+    "none",
+  );
+  assert.equal(block, false);
+});
+
+test("部署前置：解析不到 A 记录也要说一句", () => {
+  const { lines } = preflightVerdict({
+    ssh: { ok: true, host: "1.2.3.4", port: 22 },
+    dns: { parked: false, ips: [], cname: [] },
+  });
+  assert.match(lines.join(" "), /解析不到 A 记录/);
 });

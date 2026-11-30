@@ -238,6 +238,10 @@ curl -s https://www.zorotreeking.online/deploy-meta.json   # commit 与本地 HE
 再依次确认：行情快照自愈（债条 #3 会自动刷新）、`Lighthouse Mobile` 不再 skipped、
 nginx 三项加固（`docs/nginx-hardening.md`）。
 
+部署流水线的第一道门是 `scripts/preflight-deploy.mjs`（第 253 轮，手动工具，不进 gate）：
+它先连一下 `SSH_HOST:22`，连不上就直接失败并说清原因，**省掉每次白烧的 ~8 分钟构建**；
+域名被停放时只告警不拦（rsync 走 IP 仍能部署，修好 NS 就上线）。
+
 配套事实：`deploy-meta.json` 是判断「线上跑到哪个 commit」的唯一可靠信号（GitHub Actions
 API 未认证只有 60 次/小时，实测很容易被限流打成空列表）；`scripts/check-deploy-freshness.mjs`
 读的就是它。

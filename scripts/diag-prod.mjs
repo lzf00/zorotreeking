@@ -54,8 +54,8 @@ export function verdict({ dns: dnsResult, tcp, tls: tlsResult, http }) {
   return `链路正常（HTTP ${http.status}）。`;
 }
 
-/** 逐个端口试 TCP 连接（不握手应用层，只看能不能连上）。 */
-function probePort(host, port, timeoutMs) {
+/** 逐个端口试 TCP 连接（不握手应用层，只看能不能连上）。导出给部署前置检查复用。 */
+export function probePort(host, port, timeoutMs) {
   return new Promise((resolve) => {
     const socket = net.connect({ host, port });
     const done = (ok) => {

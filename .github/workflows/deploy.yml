@@ -61,6 +61,18 @@ jobs:
           node-version: "22"
           cache: "npm"
 
+      # 第 253 轮：把「目标还在不在」提到构建之前。
+      # 之前几十次都是前 29 步全绿、第 30 步 SSH 失败（真实原因可能是域名过期/实例关机），
+      # 每次白烧 ~8 分钟构建。这里先连一下 SSH 端口：连不上就直接失败并说清原因。
+      # 域名被停放只告警不拦：rsync 走 IP 仍能部署，修好 NS 就上线。
+      - name: Deploy target preflight
+        run: |
+          if [ -z "$SSH_HOST" ]; then
+            echo "⏭ 没配 SSH_HOST，跳过前置检查（后面 Verify required secrets 会报）"
+            exit 0
+          fi
+          node scripts/preflight-deploy.mjs --host="$SSH_HOST" --domain=www.zorotreeking.online
+
       - name: Install dependencies
         id: install
         run: npm ci
