@@ -1336,3 +1336,14 @@
 | 真机验证 | 待推送后跑一次 | 推送后可用 `gh workflow run "Content freshness watch"` 触发；当前状态应开 issue |
 | 站点仍不可达 | 阻塞 | 域名停放 + 22 不通，两件都要你在控制台处理 |
 | gh 日志权限 | 未解决 | 读不到 Actions job 日志（`Must have admin rights`），只能靠本地复现 |
+
+## 第 257 轮（报警发送端测试）遗留
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| Issue 发送链路无测试 | 已补 | `tests/github-issues-sync.test.ts` 6 条，子进程假 API 跑真实 curl 路径 |
+| 同进程假服务死锁 | 已修 | `execFileSync` 堵事件循环；假服务挪到 `tests/lib/fake-github-api.mjs` |
+| GHES / 自定义 API 域名 | 顺手修 | `apiBase()` 读 `GITHUB_API_URL`（Actions 会注入） |
+| 全站 a11y | 已达基线 | 本轮 `--all` 跑满 1313 页，0 违规 |
+| 中英内容配对 | 无缺口 | 222/325/3/1 组全部成对；18 个纯中文页面（changelog/explore/now/uses/路线页等）是按设计的单语页，无语言切换、无 hreflang |
+| 报警真机触发 | 待推送 | `gh` token 失效无法 dispatch，等下一次定时 `freshness-watch` |

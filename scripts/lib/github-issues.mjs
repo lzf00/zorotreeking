@@ -8,6 +8,14 @@
 import { execFileSync } from "node:child_process";
 
 /**
+ * API 根地址。GitHub Actions 里本来就会注入 `GITHUB_API_URL`（GHES 是另一个域名），
+ * 本地测试时指向 http://127.0.0.1:PORT 就能把整条发送链路跑一遍（第 257 轮）。
+ */
+export function apiBase() {
+  return (process.env.GITHUB_API_URL ?? "https://api.github.com").replace(/\/$/, "");
+}
+
+/**
  * 一次 API 调用 → { status, body }。
  *
  * 用 curl 而不是 fetch：这个脚本要在「不装依赖」的 workflow 里跑（见 freshness-watch.yml）。
@@ -62,8 +70,9 @@ export function isMissingLabel(response) {
  * }} options
  */
 export async function syncIssue({ desired, label, token, repo, pickIssue, decide, log = console.log }) {
+  const base = apiBase();
   const listed = await Promise.resolve(
-    api("GET", `https://api.github.com/repos/${repo}/issues?state=all&labels=${encodeURIComponent(label.name)}&per_page=20`, null, token),
+    api("GET", `${base}/repos/${repo}/issues?state=all&labels=${encodeURIComponent(label.name)}&per_page=20`, null, token),
   ).catch(() => null);
   if (listed && listed.status !== 200) {
     log(`::warning::读取 issue 列表失败（HTTP ${listed.status}）：${listed.body?.message ?? ""}`);
@@ -76,16 +85,16 @@ export async function syncIssue({ desired, label, token, repo, pickIssue, decide
 
   const payload = { title: desired.title, body: desired.body, labels: [label.name] };
   if (plan.method === "POST") {
-    let created = api("POST", `https://api.github.com/repos/${repo}/issues`, payload, token);
+    let created = api("POST", `${base}/repos/${repo}/issues`, payload, token);
     if (isMissingLabel(created)) {
       log(`label「${label.name}」不存在，先创建它`);
-      const made = api("POST", `https://api.github.com/repos/${repo}/labels`, label, token);
+      const made = api("POST", `${base}/repos/${repo}/labels`, label, token);
       if (made.status >= 300) {
         log(`::warning::创建 label 失败（HTTP ${made.status}）：${made.body?.message ?? ""}，改为不带 label 建 issue`);
         const { labels: _labels, ...noLabel } = payload;
-        created = api("POST", `https://api.github.com/repos/${repo}/issues`, noLabel, token);
+        created = api("POST", `${base}/repos/${repo}/issues`, noLabel, token);
       } else {
-        created = api("POST", `https://api.github.com/repos/${repo}/issues`, payload, token);
+        created = api("POST", `${base}/repos/${repo}/issues`, payload, token);
       }
     }
     if (created.status >= 300) {
@@ -97,7 +106,7 @@ export async function syncIssue({ desired, label, token, repo, pickIssue, decide
   }
   const patched = api(
     "PATCH",
-    `https://api.github.com/repos/${repo}/issues/${existing.number}`,
+    `${base}/repos/${repo}/issues/${existing.number}`,
     desired.action === "close" ? { state: "closed", state_reason: "completed" } : { ...payload, state: "open" },
     token,
   );
