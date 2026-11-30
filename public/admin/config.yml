@@ -26,7 +26,10 @@ site_url: https://www.zorotreeking.online
 display_url: https://www.zorotreeking.online
 logo_url: /favicon.svg
 
-# 全局默认 media 目录（被 photo collection 自定义覆盖到 /uploads/{slug}）
+# 全局默认 media 目录；各 collection 会覆盖它（文章用 public/uploads，相册用
+# public/photos/uploads/<相册编号>）。注意 media_folder 是**仓库相对路径**，
+# 不能写前导斜杠 —— 写 `/public/uploads` 时 GitHub 的 contents API 会拿到一个
+# 以 / 开头的 path，上传直接失败（第 254 轮修）。
 media_folder: public/photos/uploads
 public_folder: /photos/uploads
 
@@ -53,7 +56,7 @@ collections:
     label_singular: "AI 文章"
     folder: src/content/ai
     # 文章配图走自己的目录，别和相册图混在一起
-    media_folder: "/public/uploads"
+    media_folder: "public/uploads"
     public_folder: "/uploads"
     create: true
     i18n: true
@@ -92,7 +95,7 @@ collections:
     label: "个人投资"
     label_singular: "投资文章"
     folder: src/content/invest
-    media_folder: "/public/uploads"
+    media_folder: "public/uploads"
     public_folder: "/uploads"
     create: true
     i18n: true
@@ -141,7 +144,7 @@ collections:
     sortable_fields: [date, title]
     # 上传的图片落到 public/photos/uploads/<相册编号>/，部署期由
     # scripts/build-photo-manifests.ts 扫一遍自动生成 manifest（EXIF + 尺寸）
-    media_folder: "/public/photos/uploads/{{fields.translationKey}}"
+    media_folder: "public/photos/uploads/{{fields.translationKey}}"
     public_folder: "/photos/uploads/{{fields.translationKey}}"
     fields:
       - label: 标题

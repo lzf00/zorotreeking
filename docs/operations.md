@@ -70,6 +70,17 @@
 | `check:feeds` | RSS/JSON Feed 结构与条数 |
 | `check:seo` | canonical / 单一 h1 / JSON-LD |
 | `check:admin` | Decap 后台的 `config.yml` schema（无头浏览器实测） |
+
+### 后台传图不上去？先看 `media_folder` 有没有前导斜杠（第 254 轮）
+
+`public/admin/config.yml` 里的 `media_folder` 是**仓库相对路径**（`public/uploads`），
+不是站点路径。写成 `/public/uploads` 时交给 GitHub contents API 的 path 会以 `/` 开头，
+上传报错，看起来就像「后台坏了」。对应的 `public_folder` 才是站点绝对路径（`/uploads`），
+两者必须指向同一棵子树：`public/uploads` ↔ `/uploads`、`public/photos/uploads/<编号>` ↔
+`/photos/uploads/<编号>`。
+
+`tests/admin-media-paths.test.ts` 钉住三条：media_folder 不带前导斜杠、public_folder 以 `/`
+开头且与 media_folder 同源、落地目录在仓库里真实存在。
 | `check:focus` | 键盘焦点可见性（真按 Tab，明暗两主题；axe 测不到这一项） |
 | `check:text-zoom` | 200% 文字缩放下不得横向溢出（预算只许降不许升） |
 | `check:legible` | 移动端（412×823）≥12px 的文字要占全页 60% 以上 —— Lighthouse `font-size` 的同口径本地版；基线只许升不许降 |

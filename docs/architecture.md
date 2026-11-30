@@ -4773,6 +4773,34 @@ not ok 1 - tests/nojs-hints.test.ts
 **教训（与 252 同源）**：流水线的失败位置本身就是信息 —— 如果失败总是出现在第 30 步，说明
 第 1–29 步的工作有 90% 是浪费。把"最可能失败的前提"提到最前面，是让 CI 时间花在能出结果的地方。
 
+### 后台传图失败的另一半：`media_folder` 写成了绝对路径（第 254 轮）
+
+用户最早的报障是「无法发布图片」。第 65fb8ae 那一轮修掉的是另一个缺陷（左侧那条 87×912 的
+固定定位黑条，它同时是一块**看不见的点击遮罩**，把上传按钮挡住了）—— 但配置里还有一处硬伤：
+
+| 位置 | 改前 | 改后 | 依据 |
+|---|---|---|---|
+| AI 文章 collection | `media_folder: "/public/uploads"` | `public/uploads` | media_folder 是仓库相对路径 |
+| 投资文章 collection | `media_folder: "/public/uploads"` | `public/uploads` | 同上 |
+| 相册 collection | `media_folder: "/public/photos/uploads/{{...}}"` | 去掉前导 `/` | 同上 |
+| 全局注释 | 「被 photo collection 覆盖到 /uploads/{slug}」 | 改成实际的 `public/photos/uploads/<编号>` | 文档与配置对不上 |
+
+带前导 `/` 的路径会被原样拼进 GitHub contents API 的 path，上传直接失败；而
+`media_folder` 与 `public_folder` 不同源（例如上传进 `public/uploads`、正文却写
+`/photos/uploads/...`）则是更隐蔽的一类：**上传成功、页面 404**。
+
+守卫 `tests/admin-media-paths.test.ts`（4 条）：前导斜杠、public_folder 以 `/` 开头、
+两者同源、落地目录真实存在。用旧配置回滚验证过：改回 `"/public/uploads"` 立刻红 2 条。
+
+诚实说明：Decap 是否在某些版本里自行 strip 前导斜杠，本地无法验证（CMS 走 GitHub 上传，
+没有可用凭据复现）。这条改动的依据是「media_folder 按文档就该是相对路径」，即使某个版本
+容忍了斜杠，规范化也没有副作用；真正长期有效的是那三条**同源性**断言。
+
+另外记一次自我否定：这轮先写了一个 100 页的「运行时错误全站抽样」探针（0 问题），
+查完才发现 `scripts/audit-site.mjs` + `site-audit.yml` 早就在做全量巡检（每周一次，
+带 `stubApi`）。探针是重复造轮子，用完即删；但它顺带确认了 100 页在 JS 开启时没有
+console error / 失败请求，可作为"当前产物干净"的一个快照证据。
+
 ## 顺带做的两件事
 
 | 改动 | 效果 |
