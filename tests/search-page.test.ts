@@ -77,3 +77,18 @@ test("中英两版搜索页互链（check:lang-switch 要求成对）", async ()
   assert.match(zh, /href="\/en\/search\/"[^>]*>English</, "中文页要有 English 切换");
   assert.match(en, /href="\/search\/"[^>]*>中文</, "英文页要有 中文 切换");
 });
+
+test("「加载更多」不能把上一个查询的结果混进新查询（第 242 轮）", async () => {
+  const entry = await read("src/entrypoints/search.ts");
+  const start = entry.indexOf("async function loadMore");
+  const end = entry.indexOf("function setActive");
+  assert.ok(start > 0 && end > start, "找不到 loadMore");
+  const block = entry.slice(start, end);
+
+  // 事故：点「加载更多」（按钮要等几十上百毫秒）→ 用户改关键词 → 新结果先落地
+  // → 旧的一批追加进来，页面出现两种查询的结果，状态栏却只报新的条数。
+  assert.match(block, /const token = seq;/, "loadMore 要记住发起时的查询令牌");
+  assert.match(block, /if \(token !== seq \|\| destroyed\) return;/, "令牌变了就必须丢弃这批结果");
+  // 新查询开始时要清掉挂起标记，否则后续「加载更多」会被 pendingMore 永远挡住
+  assert.match(entry, /loading = true;\s*pendingMore = false;/, "run() 开始时要重置 pendingMore");
+});

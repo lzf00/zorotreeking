@@ -4363,6 +4363,33 @@ LCP > 3.5 s / CLS > 0.1 / a11y < 0.9 是硬拦、配置改了断言跟着变。
 守卫：两条静态断言（模型到达的 handler 里不许出现 `buildPanel()`；“外部数据不许拼进
 markup”只允许 `textContent` / DOM 构造），都在 `tests/ai-chat-a11y.test.ts`。
 
+### 搜索：慢「加载更多」把上一个查询的结果混进新查询（第 242 轮）
+
+第 238 轮把搜索从 React 换成原生模块时，`run()` 带了 `seq` 令牌（防止乱序响应覆盖新结果），
+但 **`loadMore()` 没带**。于是有一条真实的错乱路径：
+
+| 步骤 | 状态 |
+|---|---|
+| 搜「a」→ 25 条，第一页渲染 20 条 | `handles` = a 的 25 条 |
+| 点「加载更多」→ 5 条 `handle.data()` 还没回来 | `pendingMore = true` |
+| 用户改成「b」→ 2 条结果很快落地 | `results` = b 的 2 条 |
+| 旧的 5 条终于回来 → `results = [...results, ...items]` | **7 行：2 行 b + 5 行 a，状态栏只写「2 条结果」** |
+
+实测（pagefind 桩：a 的 21–25 条 `data()` 延迟 900 ms，b 只有 2 条）：修复前 `after = 7`，
+标题里混着 `A 20…A 24`；修复后 `after = 2`，全是 b。
+
+| 改动 | 内容 |
+|---|---|
+| 令牌 | `loadMore()` 开始时 `const token = seq`；`await` 之后 `if (token !== seq || destroyed) return;` 丢弃旧批次，`finally` 里也只有令牌匹配才清 `pendingMore` 并重绘 |
+| 挂起标记 | `run()` 开始时 `pendingMore = false` —— 否则旧批次卡住的标记会让新查询的「加载更多」按钮永久失效 |
+
+守卫：`tests/search-page.test.ts` 里三条断言（loadMore 必须取令牌、必须比较令牌、
+run 开始时必须重置 `pendingMore`），失败信息写明这条事故的形态。
+
+**同类问题的检查口径**（本轮形成的规则）：凡是在 `await` 之后写共享状态的函数，都要先记住
+发起时的令牌/版本，落地前比对一次。`run`、`loadMore`、聊天的 SSE 流、相册地图的
+`IntersectionObserver` 回调都适用。
+
 ## 顺带做的两件事
 
 | 改动 | 效果 |

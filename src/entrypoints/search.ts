@@ -117,6 +117,7 @@ function createController(root: HTMLElement, { mode, lang }: { mode: SearchMode;
       return;
     }
     loading = true;
+    pendingMore = false;
     paint();
     try {
       const pagefind = await loadPagefind();
@@ -145,18 +146,23 @@ function createController(root: HTMLElement, { mode, lang }: { mode: SearchMode;
 
   async function loadMore(): Promise<void> {
     if (pendingMore) return;
+    const token = seq;
     const next = handles.slice(results.length, results.length + PAGE_SIZE);
     if (next.length === 0) return;
     pendingMore = true;
     paint();
     try {
       const items = await Promise.all(next.map((handle) => handle.data()));
+      // 中途改了关键词：这批属于上一个查询，追加进去会把两种结果混在一页里
+      if (token !== seq || destroyed) return;
       results = [...results, ...items.map((item) => ({ ...item, excerptHtml: sanitizeExcerpt(item.excerpt) }))];
     } catch (error) {
       console.warn("[search] load more failed", error);
     } finally {
-      pendingMore = false;
-      paint();
+      if (token === seq && !destroyed) {
+        pendingMore = false;
+        paint();
+      }
     }
   }
 
