@@ -270,9 +270,9 @@ export const CHAT_STYLES = `
 .zc-text pre{overflow-x:auto;padding:8px 10px;border-radius:8px;background:var(--bg-soft,#f7f8fa);font-size:12px}
 .zc-text code{font-family:var(--font-mono,ui-monospace,monospace);font-size:12.5px}
 .zc-text ul,.zc-text ol{margin:.4em 0;padding-left:1.3em}
-.zc-text a{color:var(--accent,#1d4ed8);text-decoration:underline}
+.zc-text a{color:var(--focus-ring,#1d4ed8);text-decoration:underline}
 .zc-intent{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;background:rgba(37,99,235,.08);
-  border:1px solid rgba(37,99,235,.2);color:#1d4ed8;border-radius:10px;font-size:11px;font-weight:500;
+  border:1px solid rgba(37,99,235,.2);color:var(--focus-ring,#1d4ed8);border-radius:10px;font-size:11px;font-weight:500;
   margin-bottom:6px;align-self:flex-start}
 .zc-reasoning{margin-bottom:6px;font-size:12px;color:var(--text-tertiary,#9ca3af);
   border-left:2px solid var(--border,#e5e7eb);padding-left:8px}
@@ -284,7 +284,7 @@ export const CHAT_STYLES = `
 .zc-source{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border:1px solid var(--border,#e5e7eb);
   border-radius:8px;font-size:11.5px;color:var(--text-secondary,#6b7280);text-decoration:none;max-width:240px}
 .zc-source-num{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;
-  background:var(--text,#111827);color:#fff;font-size:10px;font-weight:600}
+  background:var(--text,#111827);color:var(--bg,#fff);font-size:10px;font-weight:600}
 .zc-source-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
 .zc-msg--pending .zc-text::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;
   background:var(--text-tertiary,#9ca3af);animation:zc-pulse 1.4s ease-in-out infinite}
@@ -309,5 +309,5 @@ export const CHAT_STYLES = `
   max-height:120px;line-height:1.5}
 .zc-form button{width:38px;height:38px;border-radius:8px;background:#111827;color:#fff;border:none;cursor:pointer;
   display:grid;place-items:center;flex-shrink:0}
-.zc-form button:disabled{background:#d1d5db;cursor:not-allowed}
+.zc-form button:disabled{background:var(--bg-soft-2,#e5e7eb);color:var(--text-tertiary,#6b7280);cursor:not-allowed}
 `;

@@ -85,3 +85,13 @@ test("流式进行中清空会话：必须中止并作废这一路（第 244 轮
   assert.match(entry, /if \(token !== streamToken\) return;/, "过期的流不许再写状态");
   assert.match(entry, /AbortError/, "用户主动中止不该显示成「请求失败」");
 });
+test("聊天面板配色走主题 token（第 246 轮：暗色主题对比度）", async () => {
+  const view = await read("src/lib/chat-view.ts");
+  // 暗底上 #1d4ed8 只有 2.95:1；--focus-ring 在暗色主题里是 #93b4ff（9.6:1）
+  assert.match(view, /\.zc-text a\{color:var\(--focus-ring/, "回复里的链接不能写死浅色主题的蓝");
+  assert.match(view, /\.zc-intent\{[\s\S]{0,220}?color:var\(--focus-ring/, "意图徽章同理");
+  // 序号底色是 var(--text)（暗色下变成近白），字色必须跟着反转成 var(--bg)，否则 1.09:1
+  assert.match(view, /\.zc-source-num\{[\s\S]{0,220}?color:var\(--bg/, "来源序号的字色要跟底色一起反转");
+  // 禁用态原来是白图标压 #d1d5db（1.47:1），虽然不受 WCAG 约束但不该看不见
+  assert.match(view, /\.zc-form button:disabled\{background:var\(--bg-soft-2/, "禁用态要用主题 token");
+});
