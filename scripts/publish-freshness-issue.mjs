@@ -61,7 +61,7 @@ export function isMissingLabel(response) {
 }
 
 export async function main(argv = process.argv.slice(2)) {
-  const summary = await summarizeFreshness({ root: ROOT });
+  const summary = summarizeFreshness({ root: ROOT });
   const desired = buildIssue(summary);
   const dryRun = argv.includes("--dry-run");
 
@@ -91,13 +91,13 @@ export async function main(argv = process.argv.slice(2)) {
 
   const payload = { title: desired.title, body: desired.body, labels: [ISSUE_LABEL] };
   if (plan.method === "POST") {
-    let created = await api("POST", `https://api.github.com/repos/${repo}/issues`, payload, token);
+    let created = api("POST", `https://api.github.com/repos/${repo}/issues`, payload, token);
     // 仓库里从没建过 `content/freshness` 这个 label 时，GitHub 会直接 422 拒掉，
     // 而不是"自动带上一个新 label"。第 178 轮实测：仓库里 issue 数为 0、label 也没有，
     // 于是第一次真要报警时根本发不出去 —— 报警器只在最需要的时刻坏了。
     if (isMissingLabel(created)) {
       console.log(`label「${ISSUE_LABEL}」不存在，先创建它`);
-      const label = await api("POST", `https://api.github.com/repos/${repo}/labels`, {
+      const label = api("POST", `https://api.github.com/repos/${repo}/labels`, {
         name: ISSUE_LABEL,
         color: "d93f0b",
         description: "内容流水线停更（freshness-watch 自动维护）",
@@ -105,9 +105,9 @@ export async function main(argv = process.argv.slice(2)) {
       if (label.status >= 300) {
         console.log(`::warning::创建 label 失败（HTTP ${label.status}）：${label.body?.message ?? ""}，改为不带 label 建 issue`);
         const { labels: _labels, ...noLabel } = payload;
-        created = await api("POST", `https://api.github.com/repos/${repo}/issues`, noLabel, token);
+        created = api("POST", `https://api.github.com/repos/${repo}/issues`, noLabel, token);
       } else {
-        created = await api("POST", `https://api.github.com/repos/${repo}/issues`, payload, token);
+        created = api("POST", `https://api.github.com/repos/${repo}/issues`, payload, token);
       }
     }
     if (created.status >= 300) {
@@ -117,7 +117,7 @@ export async function main(argv = process.argv.slice(2)) {
     console.log(`已新建 issue #${created.body?.number}`);
     return;
   }
-  const patched = await api(
+  const patched = api(
     "PATCH",
     `https://api.github.com/repos/${repo}/issues/${existing.number}`,
     desired.action === "close"

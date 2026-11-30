@@ -21,7 +21,7 @@ import {
   valueFundPosition,
   type PublishedFundQuote,
 } from "./portfolio-valuation";
-import { marketLabels, type MarketLang, type MarketLabels } from "./market-i18n";
+import { marketLabels, type MarketLabels } from "./market-i18n";
 import { escapeHtml as esc } from "./html";
 import type { RenderOptions } from "./invest-widgets-view";
 

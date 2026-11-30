@@ -20,7 +20,7 @@
     "check:debt": "node scripts/sync-known-debt.mjs --check",
     "fix:recap-names": "python3 scripts/wind/backfill_en_names.py --headlines",
     "check:content-quality": "node scripts/check-content-quality.mjs",
-    "check": "astro check",
+    "check": "node scripts/check-astro-hints.mjs",
     "validate:etf": "tsx scripts/validate-etf-snapshot.ts",
     "verify": "npm run validate:etf && npm run check && npm test && npm run build",
     "astro": "astro",

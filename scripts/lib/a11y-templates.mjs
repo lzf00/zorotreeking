@@ -82,7 +82,7 @@ export function pickTemplateSamples(paths, { perTemplate = 2 } = {}) {
     else groups.set(key, [path]);
   }
   const picked = [];
-  for (const [key, list] of [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+  for (const [, list] of [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
     const sorted = list.slice().sort((a, b) => {
       const page = (p) => {
         const m = p.replace(/\/+$/, "").match(/\/([1-9]\d*)$/);

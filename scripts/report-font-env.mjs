@@ -57,7 +57,6 @@ const report = await page.evaluate(
     const cssNumbers = (webFamily, family, text) => {
       const web = box(webFamily, text);
       const adjust = webWidthOf(webFamily, text) / webWidthOf(family, text);
-      const fb = box(family, text);
       return {
         sizeAdjust: +(adjust * 100).toFixed(1),
         ascent: +((web.ascent / adjust) * 100).toFixed(1),

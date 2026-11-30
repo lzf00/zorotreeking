@@ -15,8 +15,7 @@
 import { chromium } from "playwright";
 import { chromePath, serveDist } from "./lib/serve-dist.mjs";
 import { readdirSync } from "node:fs";
-import path from "node:path";
-import { evaluatePage, evaluateRendered } from "./lib/degraded.mjs";
+import { evaluateRendered } from "./lib/degraded.mjs";
 
 const TARGETS = [
   "/",

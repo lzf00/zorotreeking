@@ -15,8 +15,6 @@
  */
 const REPO = "lzf00/zorotreeking";
 const API = `https://api.github.com/repos/${REPO}`;
-const METRIC_KEYS = ["Performance", "Accessibility", "Best Practices", "SEO"];
-
 export function parseScores(description) {
   const scores = {};
   for (const [, key, value] of String(description).matchAll(/(Performance|Accessibility|Best Practices|SEO):\s*(\d+)/g)) {

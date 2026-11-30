@@ -241,7 +241,7 @@ const SCENARIOS = [
     name: "反馈 GET 422 时点击仍能投票（降级不阻塞）",
     url: "/photo/baokemeng/",
     api: {
-      "/api/feedback": (call, request) =>
+      "/api/feedback": (_call, request) =>
         request.method() === "GET"
           ? { status: 422, body: { detail: "unprocessable" } }
           : { status: 200, body: { likes: 1, dislikes: 0, my_vote: "like" } },
@@ -265,7 +265,7 @@ const SCENARIOS = [
     name: "评分：GET 422 时点星仍能评分且不显示错误徽标",
     url: "/ai/digest-2026-08-27/",
     api: {
-      "/api/feedback": (call, request) =>
+      "/api/feedback": (_call, request) =>
         request.method() === "GET"
           ? { status: 422, body: { detail: "unprocessable" } }
           : { status: 200, body: { likes: 2, dislikes: 0, my_vote: "like" } },

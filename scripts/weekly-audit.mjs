@@ -27,8 +27,6 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const AUDIT_BASELINE = path.join(ROOT, "src", "data", "audit-site-baseline.json");
 const STAMP = path.join(ROOT, "src", "data", "weekly-audit.json");
 const REPORT_DIR = path.join(ROOT, "reports");
-const SITE = "https://www.zorotreeking.online";
-
 const argv = process.argv.slice(2);
 const valueOf = (name) => argv.find((arg) => arg.startsWith(`--${name}=`))?.split("=").slice(1).join("=");
 const MAX_AGE_DAYS = Number(valueOf("max-age-days") ?? 7);

@@ -41,8 +41,6 @@ const digests = (await getCollection("ai", (p) => p.data.lang === lang && !p.dat
 
 // 分组与「最新 N 期大卡片 / 更早紧凑行」的渲染在 DigestArchiveGrid 里（第 133 轮）
 const FEATURED_COUNT = 6;
-// 最新一期那张封面就是首屏 LCP 元素（1200×630 的图，弱网下 lazy 会晚 400 ms+）
-const firstCardId = digests[0]?.id;
 
 // 一次渲染全部期数 → 220 KB/DOM 几百行。按 48 期分页，第一页保留"最新 6 期大卡片"。
 const { page } = Astro.props as { page: PaginatedPage<(typeof digests)[number]> };

@@ -35,10 +35,6 @@ const fail = (feed, msg) => problems.push(`[${feed}] ${msg}`);
 function tags(xml, name) {
   return [...xml.matchAll(new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`, "g"))].map((m) => m[1].trim());
 }
-function attrOf(xml, tagPattern, attr) {
-  const m = xml.match(tagPattern);
-  return m ? (m[0].match(new RegExp(`${attr}="([^"]*)"`))?.[1] ?? null) : null;
-}
 const unescape = (s) =>
   s.replace(/&(?:amp|lt|gt|quot|apos|#39);/g, (m) =>
     ({ "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&apos;": "'", "&#39;": "'" })[m],

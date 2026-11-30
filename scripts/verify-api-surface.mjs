@@ -109,16 +109,17 @@ export const UNPROBED = [
   { path: "/api/feedback", reason: "读侧已单独探（GET ?slug=）；POST 投票会写数据，不探" },
 ];
 
-/** 鉴权守卫校验：必须被拒（不能被公开读到）。 */
+/** 鉴权守卫校验：必须被拒（不能被公开读到）。`endpoint.path` 只进诊断信息，方便定位是哪一条。 */
 export function validateAuthGuard(endpoint, status, payload) {
+  const path = endpoint?.path ?? "(未知接口)";
   const problems = [];
   if (status !== 200 && status !== 401 && status !== 403) {
-    problems.push(`HTTP ${status}`);
+    problems.push(`${path} · HTTP ${status}`);
     return problems;
   }
   const error = payload && typeof payload === "object" ? String(payload.error ?? "") : "";
   if (!error.match(AUTH_REJECTION)) {
-    problems.push(`没有被拒绝（返回了 ${JSON.stringify(payload).slice(0, 80)}）—— 后台数据可能在裸奔`);
+    problems.push(`${path} · 没有被拒绝（返回了 ${JSON.stringify(payload).slice(0, 80)}）—— 后台数据可能在裸奔`);
   }
   return problems;
 }

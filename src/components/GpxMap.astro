@@ -33,7 +33,7 @@ const preview = trackPreview(points, { width: 640, height, padding: 24 });
 const MAX_CLIENT_POINTS = 400;
 const stride = Math.max(1, Math.ceil(points.length / MAX_CLIENT_POINTS));
 const clientPoints = points
-  .filter((p, index) => index % stride === 0 || index === points.length - 1)
+  .filter((_point, index) => index % stride === 0 || index === points.length - 1)
   .map((p) => [Number(p.lat.toFixed(5)), Number(p.lng.toFixed(5))]);
 ---
 

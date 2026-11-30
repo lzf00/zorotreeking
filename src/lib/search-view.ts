@@ -101,7 +101,7 @@ function inputWrap(lang: SearchLang, variant: SearchMode, closeButton: boolean):
 }
 
 /** 结果区（含状态播报与 listbox）——运行时只重绘这一段 */
-function listRegion(lang: SearchLang, initialBody: string): string {
+function listRegion(initialBody: string): string {
   return `<div data-search-list class="flex-1 overflow-y-auto py-2">
       <div role="status" aria-live="polite" data-search-status class="sr-only"></div>
       <div data-search-body>${initialBody}</div>
@@ -119,7 +119,7 @@ export function searchModalMarkup(lang: SearchLang): string {
   return `<div data-search-overlay class="fixed inset-0 z-[9999] bg-black/40 backdrop-blur-sm flex items-start justify-center pt-[10vh] px-4">
       <div data-search-dialog role="dialog" aria-modal="true" aria-label="${esc(copy.dialog)}" class="w-[min(640px,100%)] bg-[var(--bg)] border border-[var(--border)] rounded-2xl shadow-2xl flex flex-col max-h-[75vh] overflow-hidden">
         ${inputWrap(lang, "modal", true)}
-        ${listRegion(lang, searchInitialBody(lang, "modal"))}
+        ${listRegion(searchInitialBody(lang, "modal"))}
       </div>
     </div>`;
 }
@@ -129,7 +129,7 @@ export function searchPageMarkup(lang: SearchLang): string {
   const copy = searchCopy(lang);
   return `<div data-search-page role="search" aria-label="${esc(copy.dialog)}" class="w-full bg-[var(--bg)] border border-[var(--border)] rounded-2xl flex flex-col overflow-hidden">
       ${inputWrap(lang, "page", false)}
-      ${listRegion(lang, searchInitialBody(lang, "page"))}
+      ${listRegion(searchInitialBody(lang, "page"))}
     </div>`;
 }
 

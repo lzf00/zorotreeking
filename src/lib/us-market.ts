@@ -112,7 +112,6 @@ export function mergeUsMarketDashboardData(
 ): UsMarketDashboardData {
   const macro = fresherByKey(current?.macro ?? null, incoming.macro ?? null, (value) => value?.fetched_at ?? 0);
   const market = fresherByKey(current?.market ?? null, incoming.market ?? null, (value) => value?.quote_ts ?? 0);
-  const retainedSnapshot = (!incoming.macro && Boolean(macro)) || (!incoming.market && Boolean(market));
   return {
     ...incoming,
     ts: Math.max(incoming.ts ?? 0, current?.ts ?? 0),

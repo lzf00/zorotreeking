@@ -22,7 +22,7 @@
  *   node scripts/check-image-budget.mjs --warn         # 只告警不失败
  */
 import { existsSync } from "node:fs";
-import { readFile, readdir, stat } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 

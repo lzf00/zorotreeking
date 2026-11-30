@@ -15,7 +15,6 @@
  *   npm run a11y:audit -- --viewport 390x844                      # 手机宽度（默认 1280x900）
  */
 import { createServer } from "node:http";
-import { createReadStream } from "node:fs";
 import { readdir, readFile, stat } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { extname, join, normalize, resolve } from "node:path";

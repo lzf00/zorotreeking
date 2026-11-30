@@ -18,15 +18,22 @@ interface Props {
   /** 路线数据地址，由 `src/pages/data/ali-route/[key].json.ts` 在构建期生成 */
   dataUrl: string;
   mapAriaLabel?: string;
+  /**
+   * 只在地图上画这几天（第 247 轮）。
+   * 不传 = 全画。调用方过滤出的「驾驶日」以前被静默丢弃，地图因此多画了返程/休整日。
+   */
+  mapDays?: number[];
 }
 
 const {
   dataUrl,
   mapAriaLabel = "旅行路线真实底图，包含道路拟合线、公路编号、每日路线、途经城市、景点、补给点与住宿点",
+  mapDays,
 } = Astro.props;
+const mapDaysAttribute = mapDays && mapDays.length > 0 ? JSON.stringify(mapDays) : undefined;
 ---
 
-<div class="ali-route-map-shell" data-map-provider="loading" data-route-map data-data-url={dataUrl}>
+<div class="ali-route-map-shell" data-map-provider="loading" data-route-map data-data-url={dataUrl} data-map-days={mapDaysAttribute}>
   <div class="ali-route-map" role="region" aria-label={mapAriaLabel}></div>
   {/* 只有真正用上高德底图时才显示（原生脚本会把 hidden 摘掉）；OSM 用自己的图层控件。 */}
   <details class="ali-amap-layer-control" hidden>

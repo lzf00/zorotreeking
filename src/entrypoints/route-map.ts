@@ -5,6 +5,7 @@ import { loadStylesheet } from "../lib/lazy-css";
 import type { AliRoadLabel } from "../data/ali-road-geometry";
 import type { AliRouteDay, AliRoutePoint, AliRoutePointKind } from "../data/ali-route";
 import { toAmapPosition } from "../utils/amap-coordinate";
+import { filterRoadLabels, filterRouteDays, parseMapDays } from "../lib/route-days";
 
 interface RouteData {
   points: AliRoutePoint[];
@@ -12,8 +13,6 @@ interface RouteData {
   roadLabels: AliRoadLabel[];
   routedDayGeometry: Record<number, [number, number][]>;
 }
-
-const EMPTY_ROUTE: RouteData = { points: [], days: [], roadLabels: [], routedDayGeometry: {} };
 
 function parseRouteData(raw: string): RouteData {
   try {
@@ -521,7 +520,13 @@ export function mountRouteMap(shell: HTMLElement): () => void {
       return;
     }
     if (disposed) return;
-    const { points, days, roadLabels, routedDayGeometry } = route;
+    // 只画页面指定的那几天（第 247 轮）：多画出来的日子不是「少一条线」，
+    // 而是有拟合几何的错内容 —— 详见 src/lib/route-days.ts 顶部。
+    const { points, routedDayGeometry } = route;
+    const allowedDays = parseMapDays(shell.dataset.mapDays);
+    const days = filterRouteDays(route.days, allowedDays);
+    // 公路牌/航线牌跟着天数一起过滤，否则会留下「页面上说这天不画、图上却还挂着牌子」
+    const roadLabels = filterRoadLabels(route.roadLabels, allowedDays);
 
     try {
       if (!AMAP_JS_KEY || !AMAP_SECURITY_CODE) throw new Error("高德地图配置未提供");

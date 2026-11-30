@@ -30,8 +30,6 @@ import { fileURLToPath } from "node:url";
 
 import { isThirdPartyConsoleNoise } from "./lib/console-noise.mjs";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-
 /** 一组模板用同一个抽样器：`/ai/digest-2026-11-25/` 与 `/ai/digest-2026-06-05/` 同类。 */
 export function templateSignature(pathname) {
   return pathname

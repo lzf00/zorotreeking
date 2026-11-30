@@ -53,7 +53,6 @@ const result = await page.evaluate(async ({ sample, targets }) => {
       const installed = Math.abs(width_ - sentinel) > 0.5;
       const adjust = webWidth / width_;
       // override 是「网页字体的度量 ÷ size-adjust」，这样乘回 size-adjust 后正好等于网页字体的行盒
-      const box = boxMetrics(family);
       out.push({
         webfont,
         family,

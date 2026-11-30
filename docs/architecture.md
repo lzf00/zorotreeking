@@ -4520,6 +4520,60 @@ run 开始时必须重置 `pendingMore`），失败信息写明这条事故的�
 ——颜色对比度、字号、命中面积都能从 `getComputedStyle` 算出来。这轮之后，颜色类的视觉回归
 也能被机器拦住。
 
+### 路书地图：`mapDays` 被静默丢弃，多画了两天（第 247 轮）
+
+第 229 轮把路线几何从 props 挪到静态 JSON，第 230 轮把地图从 React 岛改成原生模块。
+两步之间掉了一个东西：`AliRouteOverview` 收到的 `mapDays`（调用方过滤出的「只画这几天」）
+再也没人读过 —— 它是那两条重构里唯一没有消费者的 prop，所以谁都没注意到。
+
+结果按页不同：
+
+| 页面 | 调用方想画 | 实际画了 |
+|---|---|---|
+| `/hike/travel/ali-grand-loop-lhasa-return-2026/` | D1–D11 | D1–**D12**（拉萨→上海返沪航班） |
+| `/hike/travel/chuanxi-loop-chengdu-2026/` | D2–D10 | **D1**、D2–D10、**D11**（上海往返成都） |
+
+多画的不是「多一条线」：这两天的 `routedDayGeometry` 里有拟合好的公路几何，画出来是
+像模像样的错内容；公路牌 `返沪航班 · D12` 也挂在图上，用户点开会看到一条页面正文里
+明说「不在地图上」的航线。
+
+| 改动 | 内容 |
+|---|---|
+| 名单传递 | `AliRouteOverview` → `<AliRouteMap mapDays={[1..11]}>` → 外壳输出 `data-map-days`（客户端才读得到） |
+| 过滤 | 新增 `src/lib/route-days.ts`：`parseMapDays`（坏值当没写，宁可不画也不画错）、`filterRouteDays`、`filterRoadLabels`（牌子按天数交集过滤） |
+| 客户端 | `route-map.ts` 取 `shell.dataset.mapDays` 后过滤 `days` 与 `roadLabels` |
+
+实测（Playwright，OSM 兜底底图；`曲线画在 canvas 上`，所以用「公路牌数量 + 弹窗日期」取证）：
+
+| 断言 | 过滤生效 | 手动摘掉 `data-map-days` |
+|---|---|---|
+| lhasa-return 的标记数 | 48 | 49（多一个 `返沪航班`） |
+| 含 `返沪航班` 的牌子 | 0 | 1 |
+| chuanxi `成都取车点` 弹窗眉标 | `机场 · `（不含 D01） | `机场 · D01` |
+
+守卫：`tests/route-map-days.test.ts` 4 条（两个纯函数 + 名单从页面到客户端一路都在）。
+
+### `astro check` 从 33 条提示清到 0，并让「新增提示」立刻变红（第 247 轮）
+
+清理前的 33 条提示里混着两类东西：
+
+| 类型 | 数量 | 例子 |
+|---|---|---|
+| ts(6133) 声明了没人用 | 24 | 没用上的 import / 解构、只在注释里用到的常量、删了逻辑没删变量 |
+| ts(80007) 对同步值白 `await` 一次 | 9 | `publish-freshness-issue.mjs` 里的 `await api(...)`（`api` 是 `execFileSync`） |
+
+清完之后 `npm run check` 变成 `node scripts/check-astro-hints.mjs`：照原样打印 `astro check`
+的输出，但**提示不为 0 就退出非零**（只包一层，不额外跑，耗时不变）。验证方式：往
+`src/lib/html.ts` 里加一个没人用的常量 → `npm run check` 退出 1 并打印那条提示；删掉 → 退出 0。
+
+**其中一条提示差点被我改成 bug**（自伤记录）：`await makeContextHermetic(context, base)`
+被报「await 无效」，我按提示删掉 await，`Interaction smoke` 立刻 `TypeError: hermetic.blocked
+is not a function` —— 这个函数是 `async` 的，错的是它 JSDoc 里漏写 `Promise`（`@returns
+{{ blocked }}`）。修法是把 JSDoc 改成 `Promise<{ blocked }>` 并恢复 await，而不是删 await。
+
+沉淀的规则：**ts(80007) 先怀疑类型注解，别先删代码**。提示说「无效」指的是「按类型看没有
+效果」，类型本身可能是错的；先确认运行时是不是真返回 Promise。
+
 ## 顺带做的两件事
 
 | 改动 | 效果 |

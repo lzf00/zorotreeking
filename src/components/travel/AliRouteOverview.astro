@@ -1,10 +1,6 @@
 ---
 import AliRouteMap from "./AliRouteMap.astro";
-import {
-  aliRoadLabels,
-  aliRoutedDayGeometry,
-  type AliRoadLabel,
-} from "../../data/ali-road-geometry";
+import { aliRoadLabels, type AliRoadLabel } from "../../data/ali-road-geometry";
 import {
   aliRouteDays,
   aliRoutePoints,
@@ -39,7 +35,6 @@ const {
   mapPoints = points,
   mapDays = days,
   roadLabels = aliRoadLabels,
-  routedDayGeometry = aliRoutedDayGeometry,
   heading = "把每一天，落到真实地理坐标上。",
   intro = "这张可缩放底图把实际道路拟合、公路编号、机场、住宿城市、途经县城、景点、观景位和补给点放在同一条时间线上。点击公路牌或地点标记，可查看对应日期、参考海拔、节点作用和坐标说明。",
   mapAriaLabel,
@@ -119,7 +114,11 @@ const reservationStatusClass = {
           单页 props 47–84 KB、gzip 后仍占整页 20–25 KB）。地图滚进可视区时才去取
           /data/ali-route/<key>.json，不滚到地图的读者一分钱不付。
           第 230 轮：地图本身也不再是 React 岛 —— 见 AliRouteMap.astro 顶部注释。 */}
-      <AliRouteMap dataUrl={`/data/ali-route/${dataKey}.json`} mapAriaLabel={mapAriaLabel} />
+      <AliRouteMap
+        dataUrl={`/data/ali-route/${dataKey}.json`}
+        mapAriaLabel={mapAriaLabel}
+        mapDays={mapDays.map((day) => day.day)}
+      />
       <div class="ali-route-atlas__legend" aria-label="地图图例">
         <span><i class="ali-route-road-swatch"></i>道路拟合</span>
         <span><i class="ali-route-day-swatch"></i>逐日路线</span>

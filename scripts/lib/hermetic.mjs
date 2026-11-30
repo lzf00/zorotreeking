@@ -27,7 +27,11 @@ export function isHermeticRequest(url, base) {
  * 给 Playwright 的 context 装上「只允许本地」的路由。
  * @param {{ route: (pattern: string, handler: (route: any) => void) => Promise<void> | void }} context
  * @param {string} base
- * @returns {{ blocked: () => string[] }} 被拦下的主机名（去重，供日志用）
+ * @returns {Promise<{ blocked: () => string[] }>} 被拦下的主机名（去重，供日志用）
+ *
+ * 注意返回类型是 **Promise**：这个函数是 async 的。JSDoc 早先漏了 Promise，`tsc` 因此
+ * 认为调用处的 `await` 无效（ts(80007)），第 247 轮清理噪音时按提示删掉 await，
+ * `hermetic.blocked` 立刻炸成 TypeError —— 提示有时是类型注错了，不是代码多写了。
  */
 export async function makeContextHermetic(context, base, { allow = [] } = {}) {
   const blocked = new Set();

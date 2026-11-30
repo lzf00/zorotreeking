@@ -14,7 +14,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-import { classify, hostOf, isBotBlockingHost, summarize, BOT_BLOCKING_HOSTS } from "./lib/external-links.mjs";
+import { classify, hostOf, isBotBlockingHost, summarize } from "./lib/external-links.mjs";
 
 // 缓存文件路径可用 --cache= 覆盖：CI 的每周巡检把缓存提交进仓库（.cache/ 是 gitignore 的），
 // 这样跨次运行能复用，"每次都要重抓 5500 条"才不会把巡检拖成十几分钟。

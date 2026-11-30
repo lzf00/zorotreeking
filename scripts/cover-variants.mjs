@@ -13,7 +13,7 @@
  * 用法：node scripts/cover-variants.mjs [--check]
  *   --check 只检查缺哪些，不写文件（CI 的 prebuild 也能跑，缺 sharp 时跳过不报错）
  */
-import { readdir, readFile, stat, writeFile } from "node:fs/promises";
+import { readdir, readFile, stat } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
