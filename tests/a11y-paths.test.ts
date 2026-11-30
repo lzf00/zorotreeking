@@ -32,7 +32,11 @@ test("页面不许再嵌套 main 地标", async () => {
 });
 
 test("留言板输入框不许只靠边框变色当焦点指示", async () => {
-  const board = await readFile(new URL("../src/components/GuestbookBoard.tsx", import.meta.url), "utf8");
+  // 第 233 轮：React 岛改成 Astro 外壳（.astro）+ 原生模块，样式跟着外壳走
+  const raw = await readFile(new URL("../src/components/GuestbookBoard.astro", import.meta.url), "utf8");
+  // 注释里会写「不许 focus:outline-none」这种说明文字，扫之前先剥掉
+  // （第 230/232 轮已经在这上面栽过两次，统一在这一行剥）
+  const board = raw.replace(/\/\*[\s\S]*?\*\//g, "").replace(/<!--[\s\S]*?-->/g, "");
   const inputs = board.split("\n").filter((line) => line.includes("focus:outline-none"));
   assert.equal(inputs.length, 0, `还有 ${inputs.length} 个控件用 focus:outline-none 抹掉了焦点环`);
   assert.match(board, /focus-visible:outline/, "缺少键盘可见的焦点环");

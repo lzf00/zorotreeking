@@ -1,7 +1,7 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import Giscus from "@/components/Giscus.astro";
-import GuestbookBoard from "@/components/GuestbookBoard";
+import GuestbookBoard from "@/components/GuestbookBoard.astro";
 import { siteContact as contact } from "@/data/contact";
 
 const giscusEnabled = !!(
@@ -37,7 +37,7 @@ const giscusEnabled = !!(
       <div class="text-[11px] uppercase tracking-[0.2em] text-[var(--text-tertiary)] font-mono mb-4 pb-2 border-b border-[var(--border)]">
         方式一 · 访客留言（无需登录）
       </div>
-      <GuestbookBoard lang="zh" client:visible />
+      <GuestbookBoard lang="zh" />
     </section>
 
     {giscusEnabled && (

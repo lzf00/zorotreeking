@@ -114,6 +114,20 @@
 - **文案陷阱**：`check:ssr-clock` 的黑名单里包括「刷新中…」「（回退缓存）」「（未开盘）」
   「（已收盘）」等词，**不许**出现在 SSR HTML 里 —— 留空 span，运行时再写。
 
+## 留言板：Astro 外壳 + 原生模块（第 233 轮）
+
+- 结构：`src/components/GuestbookBoard.astro`（表单与列表容器 SSR）+ `src/entrypoints/guestbook.ts`
+  （拉列表、加载更多、提交、计数）。
+- **改文案只改 `.astro`**：中英文都在那里的 `TX` 对象里，渲染成 `data-t-*` 属性；
+  原生模块用 `text(root, "data-t-sent")` 读。**别在模块里写死面向用户的话**，也别用
+  `dataset[`t${key}`]` 拼属性名（大小写一错就静默 undefined，表现为"提示语是空的"）。
+- 列表项是 `<template data-gb-template>` 克隆出来的，只用 `textContent` 填 ——
+  留言是陌生人写的内容，不许换回 `innerHTML`。
+- 想本地验一次完整交互（没有后端也能测）：用 Playwright `page.route("**/api/guestbook*")`
+  造 `{items, total}` 和 429/200 两种 POST 响应，然后检查 `[data-gb-notice]` 的文案与颜色类。
+- 蜜罐字段 `data-gb-website` / `data-gb-homepage` 必须保留（tabindex=-1、aria-hidden、
+  视觉隐藏），后端靠它丢机器人提交。
+
 ## 站点不可达怎么查（第 232 轮）
 
 2026-11-28 起的一次完整事故复盘，按这个顺序查，5 分钟能定性到「谁来修」：

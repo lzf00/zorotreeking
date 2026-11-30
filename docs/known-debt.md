@@ -1035,3 +1035,27 @@
   新增守卫 `tests/search-freshness.test.ts`「日期探针必须挖到 60 名」。
 - **教训**：语料一长大，原先稳定的探针会因为「分词噪声变多」而假红。探针的判据和取样范围
   要分开看 —— 判据说「新内容要压过旧内容」，取样范围说「你得先看见它」。
+
+## 第 233 轮
+
+- **改（性能/结构）**：`/guestbook/` 与 `/en/guestbook/` 的留言板从 React 岛改成
+  Astro 外壳（`src/components/GuestbookBoard.astro`）+ 原生模块
+  （`src/entrypoints/guestbook.ts`）。岛数量 1 → 0（每页），页面 JS ≈260.5 KB
+  （同类单岛页实测）/ 12 chunk → **11 KB / 5 chunk**，React 请求 0，HTML 130 → 126.1 KB。
+  表单 SSR 即可用，列表在进入视口后填充（等效原来的 `client:visible`）。
+- **验过的行为**（Playwright 拦路由造数据）：20 条首屏 + 总数 25、加载更多 → 25 条并隐藏按钮、
+  正文 <5 字时按钮禁用、字数实时计数、提交 429 → 红色限流文案、提交成功 → 绿色文案 + 清空输入、
+  邮箱格式错 → 提示、英文页文案与时间格式（`2025-11-30 08:00`）。
+- **踩坑（自伤，已修）**：`dataset[`t${key}`]` 拼驼峰属性名大小写错 → 所有界面文案静默变空
+  （提示语空字符串、提交按钮文案被覆盖成空白）。改成显式属性名 + `getAttribute`，
+  并加守卫测试禁止拼接写法。
+- **踩坑（自伤，已修）**：自己的守卫测试里断言了旧的调用形式 `text(root, "sent")`，
+  重构后立即失败；顺带又踩一次"注释里写着禁用词"（`focus:outline-none` 出现在注释里被扫红），
+  两处都改成剥注释后再断言。
+- **线上仍不可达**（第 232 轮起）：`www.zorotreeking.online` 22/80/443 全不通，DNS 正常。
+  本轮所有验证都是本地 dist + Playwright，**线上验证要等机器恢复**。
+- **仍未解**：`/invest/`（6 个岛）、`/en/invest/`（8 个岛）、`/invest/us-market/`（1 个岛，
+  实测 260.5 KB）、`/search/` + `/en/search/`（1 个岛，全站浮层都共用）、
+  `/hike/sample-route/` 与 `/en/`（GpxMap + ElevationChart）。
+- **仍未解（需你/服务器）**：云主机不可达、nginx 三项、39 期摘要（LLM key）、giscus App、
+  `/opt/wind-recap` 副本、留言时区、搜索面板要不要换 Preact。

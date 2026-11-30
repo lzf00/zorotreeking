@@ -1,0 +1,207 @@
+---
+/**
+ * 访客留言板（/guestbook/ 与 /en/guestbook/）。
+ *
+ * 第 233 轮：从 React 岛（`client:visible`）改成 Astro 外壳 + 原生模块
+ * （`src/entrypoints/guestbook.ts`）。这个组件原本 296 行 React，状态全部是
+ * 「表单五个输入框的值 + 一次 fetch 的结果」—— 全是 DOM 自己就存着的东西，
+ * 却让这两页必须下载 202 KB React 运行时才能显示留言表单。
+ *
+ * 改成原生之后：首屏 JS ≈6 KB，SSR 直接把表单画全（表单是可交互前的静态结构，
+ * 读屏和键盘用户不必等 JS），列表区由模块在进入视口后填充。
+ *
+ * 保留下来的行为（每一条都是之前轮次踩出来的，别删）：
+ *   · 三个控件必须 htmlFor/id 连 label（第 145 轮：读屏只听到"输入框"）
+ *   · 提交结果/失败必须 role=status + aria-live 播报
+ *   · 焦点环用 focus-visible:outline（不许 focus:outline-none）
+ *   · 蜜罐字段 website/homepage：视觉隐藏、tabindex=-1、aria-hidden
+ *   · 列表只在进入视口后才拉（原来是 client:visible，等效）
+ *   · 昵称/邮箱/正文都设 maxLength；正文字数计数实时更新
+ *   · 提交按钮在正文 < 5 字时禁用
+ *   · 失败文案分档：429 限流、后端 error、网络错误
+ */
+interface Props {
+  lang?: "zh" | "en";
+}
+
+const { lang = "zh" } = Astro.props;
+
+const TX = {
+  zh: {
+    formTitle: "写留言（无需登录）",
+    nickname: "昵称",
+    nicknamePh: "留空则显示「访客」",
+    content: "留言内容",
+    contentPh: "读了哪篇 · 觉得咋样 · 有啥建议 · 发现了 bug ……",
+    email: "邮箱（可选）",
+    emailPh: "留了我可以回你，不留也 OK",
+    submit: "提交留言",
+    submitting: "提交中……",
+    sent: "已收到！审核通过后会显示在下方。",
+    listTitle: "留言墙",
+    empty: "还没有已通过的留言。做第一个吧。",
+    loadMore: "加载更多",
+    loadingMore: "加载中……",
+    listFail: "留言加载失败，请稍后重试。",
+    countPrefix: "共",
+    countSuffix: "条已通过留言",
+    tooShort: "留言太短了，至少 5 个字。",
+    tooLong: "留言太长了，最多 2000 字。",
+    invalidEmail: "邮箱格式看着不对。",
+    rateLimited: "同一 IP 5 分钟内提交次数上限。喘口气再来。",
+    submitFail: "提交失败：",
+    charCount: "字",
+    tip: "提交后进后台审核，不会立即公开显示。垃圾/骚扰内容会被拒。",
+  },
+  en: {
+    formTitle: "Leave a message (no login)",
+    nickname: "Name",
+    nicknamePh: 'Blank shows as "Guest"',
+    content: "Message",
+    contentPh: "Which post · what you think · a bug · anything…",
+    email: "Email (optional)",
+    emailPh: "Only used to reply — skip if you prefer.",
+    submit: "Send",
+    submitting: "Sending…",
+    sent: "Got it! It'll show up here once I approve it.",
+    listTitle: "Wall",
+    empty: "No approved messages yet. Be the first.",
+    loadMore: "Load more",
+    loadingMore: "Loading…",
+    listFail: "Messages could not be loaded. Please try again later.",
+    countPrefix: "",
+    countSuffix: "approved message(s)",
+    tooShort: "Too short — at least 5 characters.",
+    tooLong: "Too long — max 2000 characters.",
+    invalidEmail: "That email doesn't look right.",
+    rateLimited: "Too many submissions from your IP. Give it 5 minutes.",
+    submitFail: "Submit failed: ",
+    charCount: "chars",
+    tip: "All submissions go through moderation before public display. Spam / abuse gets rejected.",
+  },
+} as const;
+
+const t = TX[lang];
+const inputClass =
+  "w-full rounded border border-[var(--border)] bg-[var(--surface-0,transparent)] px-3 py-2 text-sm focus:border-blue-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500";
+---
+
+<section
+  data-guestbook
+  data-lang={lang}
+  data-t-submit={t.submit}
+  data-t-submitting={t.submitting}
+  data-t-sent={t.sent}
+  data-t-load-more={t.loadMore}
+  data-t-loading-more={t.loadingMore}
+  data-t-list-fail={t.listFail}
+  data-t-too-short={t.tooShort}
+  data-t-too-long={t.tooLong}
+  data-t-invalid-email={t.invalidEmail}
+  data-t-rate-limited={t.rateLimited}
+  data-t-submit-fail={t.submitFail}
+>
+  <form data-gb-form novalidate class="rounded-lg border border-[var(--border)] p-5 bg-[var(--surface-1)] mb-6">
+    <div class="text-[11px] uppercase tracking-[0.2em] text-[var(--text-tertiary)] font-mono mb-4">
+      {t.formTitle}
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+      <div>
+        <label for="guestbook-nickname" class="block text-xs text-[var(--text-secondary)] mb-1">{t.nickname}</label>
+        <input
+          id="guestbook-nickname"
+          data-gb-nickname
+          type="text"
+          maxlength="32"
+          placeholder={t.nicknamePh}
+          class={inputClass}
+        />
+      </div>
+      <div>
+        <label for="guestbook-email" class="block text-xs text-[var(--text-secondary)] mb-1">{t.email}</label>
+        <input
+          id="guestbook-email"
+          data-gb-email
+          type="email"
+          maxlength="128"
+          placeholder={t.emailPh}
+          class={inputClass}
+        />
+      </div>
+    </div>
+
+    <div class="mb-3">
+      <label for="guestbook-content" class="block text-xs text-[var(--text-secondary)] mb-1">
+        {t.content}
+        <span class="ml-2 text-[10px] text-[var(--text-tertiary)] font-mono">
+          <span data-gb-count>0</span> / 2000 {t.charCount}
+        </span>
+      </label>
+      <textarea
+        id="guestbook-content"
+        data-gb-content
+        rows="5"
+        maxlength="2000"
+        placeholder={t.contentPh}
+        class={`${inputClass} leading-relaxed`}></textarea>
+    </div>
+
+    {/* 蜜罐字段：正常用户看不到，机器人会填 → 后端静默丢弃 */}
+    <div aria-hidden="true" class="absolute left-[-9999px] w-px h-px overflow-hidden">
+      <label>Website<input type="text" data-gb-website tabindex="-1" autocomplete="off" /></label>
+      <label>Homepage<input type="text" data-gb-homepage tabindex="-1" autocomplete="off" /></label>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <p class="text-[11px] text-[var(--text-tertiary)] leading-relaxed max-w-md">{t.tip}</p>
+      <button
+        type="submit"
+        data-gb-submit
+        disabled
+        class="rounded-md bg-blue-600 hover:bg-blue-700 disabled:bg-zinc-400 disabled:cursor-not-allowed text-white text-sm font-semibold px-5 py-2 transition-colors"
+      >{t.submit}</button>
+    </div>
+
+    {/* 空着等客户端写：文案是「提交结果」，SSR 里没有结果可写 */}
+    <div data-gb-notice role="status" aria-live="polite" hidden class="mt-4 rounded p-3 text-sm"></div>
+  </form>
+
+  <div class="flex items-center justify-between mb-3">
+    <div class="text-[11px] uppercase tracking-[0.2em] text-[var(--text-tertiary)] font-mono">
+      {t.listTitle}
+    </div>
+    <div class="text-[11px] text-[var(--text-tertiary)] font-mono">
+      {t.countPrefix}<span data-gb-total>0</span> {t.countSuffix}
+    </div>
+  </div>
+
+  <p data-gb-loading class="text-sm text-[var(--text-tertiary)] italic">…</p>
+  <p data-gb-empty hidden class="text-sm text-[var(--text-tertiary)] italic border border-dashed border-[var(--border)] rounded p-6 text-center">
+    {t.empty}
+  </p>
+  <ul data-gb-items class="space-y-3" hidden></ul>
+  <div data-gb-more class="mt-4 text-center" hidden>
+    <button
+      type="button"
+      data-gb-loadmore
+      class="text-sm text-[var(--text-secondary)] hover:text-[var(--text)] border border-[var(--border)] rounded px-4 py-1.5"
+    >{t.loadMore}</button>
+  </div>
+
+  <template data-gb-template>
+    <li class="rounded-lg border border-[var(--border)] p-4">
+      <div class="flex items-baseline justify-between gap-3 mb-1">
+        <span data-gb-name class="text-sm font-semibold"></span>
+        <time data-gb-time class="text-[11px] text-[var(--text-tertiary)] font-mono"></time>
+      </div>
+      <p data-gb-text class="text-sm text-[var(--text-secondary)] leading-relaxed whitespace-pre-wrap break-words"></p>
+    </li>
+  </template>
+</section>
+
+<script>
+  import { mountGuestbook } from "@/entrypoints/guestbook";
+
+  for (const root of document.querySelectorAll<HTMLElement>("[data-guestbook]")) mountGuestbook(root);
+</script>
