@@ -57,16 +57,35 @@
         });
     }
 
+    /**
+     * `/search/` 页上已经有页面版搜索框时，`/` 与放大镜只把焦点放进去。
+     *
+     * 以前这里会再挂一层浮层：两棵树都带 `id="search-results"` 与 `search-result-N`，
+     * `aria-controls` / `aria-activedescendant` 会解析到另一棵树，读屏念错结果；
+     * 而且同一份 pagefind 结果被渲染两遍。第 243 轮起页面版优先。
+     */
+    function focusPageSearch(): boolean {
+      const input = document.querySelector<HTMLInputElement>("[data-search-page] [data-search-input]");
+      if (!input) return false;
+      input.focus();
+      input.scrollIntoView({ block: "center", behavior: "smooth" });
+      return true;
+    }
+
     function onSlash(event: KeyboardEvent) {
       if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
       const el = document.activeElement as HTMLElement | null;
       const tag = (el?.tagName || "").toLowerCase();
       if (tag === "input" || tag === "textarea" || el?.isContentEditable) return;
       event.preventDefault();
+      if (focusPageSearch()) return;
       loadSearch(true);
     }
 
-    (window as any).__openSearch = () => loadSearch(true);
+    (window as any).__openSearch = () => {
+      if (focusPageSearch()) return;
+      loadSearch(true);
+    };
     window.addEventListener("keydown", onSlash);
 
     // 意图预取：搜索面板要动态 import React + DOMPurify + pagefind 胶水（都是独立 chunk），

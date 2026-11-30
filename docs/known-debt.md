@@ -1223,3 +1223,11 @@
 | 其他 `await` 后写状态的函数 | 已抽查 | `run`/`loadMore`/聊天 SSE/相册地图回调都有令牌或 `destroyed` 判断；新增代码按同一口径要求 |
 | 搜索浮层在 `/search/` 页再次唤起 | 未验 | 搜索页自身是页面模式、浮层由 `/` 唤起；两条路径的结果列表互不共享（各自的 controller），本轮未构造交叉场景 |
 | IME 输入 | 未专门处理 | `input` 事件在中文输入法组合期间也会触发，会多打几次 pagefind；功能正确，只是略费 |
+
+## 第 243 轮（搜索实例冲突）遗留
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| `/search/` 页面版与浮层共用 pagefind | 已避免叠层 | 页面版存在时不再挂浮层；若将来要做「页面内快捷浮层」，必须复用同一个 controller |
+| `searchInputAttributes` 签名 | 破坏性变更 | 新增必填 `mode`，当前只有 `entrypoints/search.ts` 一个调用点 |
+| 结果列表 id 的稳定性 | 已固定 | 页面版 `search-page-result-N` 是深链锚点之外的纯 a11y 引用，改名前先看 `tests/search-page.test.ts` |

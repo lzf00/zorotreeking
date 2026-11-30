@@ -92,3 +92,36 @@ test("「加载更多」不能把上一个查询的结果混进新查询（第 2
   // 新查询开始时要清掉挂起标记，否则后续「加载更多」会被 pendingMore 永远挡住
   assert.match(entry, /loading = true;\s*pendingMore = false;/, "run() 开始时要重置 pendingMore");
 });
+
+test("页面版与浮层版的结果 id 不冲突（第 243 轮）", async () => {
+  const { searchPageMarkup, searchModalMarkup, PAGE_RESULT_LIST_ID, RESULT_LIST_ID } = await import(
+    "../src/lib/search-view"
+  );
+  const pageHtml = searchPageMarkup("zh");
+  const modalHtml = searchModalMarkup("zh");
+
+  // 事故：/search/ 页上按 / 会再挂一层浮层，两棵树的 listbox 与每条结果都同名。
+  // 输入框的 aria-controls / aria-activedescendant 会按文档顺序解析到错误的那棵树。
+  assert.match(pageHtml, new RegExp(`id="${PAGE_RESULT_LIST_ID}"`), "页面版要用自己的 listbox id");
+  assert.match(modalHtml, new RegExp(`id="${RESULT_LIST_ID}"`), "浮层保留原来的 id");
+  assert.doesNotMatch(pageHtml, new RegExp(`id="${RESULT_LIST_ID}"`), "页面不许占用浮层的 id");
+  assert.doesNotMatch(modalHtml, /id="search-page-results"/, "浮层不许占用页面版的 id");
+  assert.match(pageHtml, /aria-controls="search-page-results"/, "页面输入框要指向自己的 listbox");
+  assert.match(modalHtml, /aria-controls="search-results"/, "浮层输入框要指向自己的 listbox");
+
+  const ids = [...`${pageHtml}${modalHtml}`.matchAll(/id="([^"]+)"/g)].map((match) => match[1]);
+  assert.equal(new Set(ids).size, ids.length, `两棵树同时存在时 id 不能重复：${ids.join(", ")}`);
+});
+
+test("页面已有搜索框时，/ 与放大镜只聚焦它，不叠一层浮层", async () => {
+  const launcher = await read("src/components/SearchLauncher.astro");
+  assert.match(launcher, /function focusPageSearch\(\): boolean/, "要有「页面版优先」的聚焦函数");
+  assert.match(launcher, /if \(focusPageSearch\(\)\) return;\s*\n\s*loadSearch\(true\);/, "斜杠键先尝试聚焦页面搜索框");
+  assert.match(
+    launcher,
+    /__openSearch = \(\) => \{\s*\n\s*if \(focusPageSearch\(\)\) return;/,
+    "放大镜/页脚入口同理",
+  );
+  // 焦点函数必须是真聚焦，不能只看存在
+  assert.match(launcher, /input\.focus\(\)/, "聚焦页面输入框");
+});

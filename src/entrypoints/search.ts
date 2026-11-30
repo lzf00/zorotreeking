@@ -85,7 +85,7 @@ function createController(root: HTMLElement, { mode, lang }: { mode: SearchMode;
   function paint(): void {
     if (destroyed) return;
     body!.innerHTML = searchBodyMarkup(bodyState());
-    const attributes = searchInputAttributes({ results, activeIndex });
+    const attributes = searchInputAttributes({ mode, results, activeIndex });
     for (const [name, value] of Object.entries(attributes)) input!.setAttribute(name, value);
     if (activeIndex < 0) input!.removeAttribute("aria-activedescendant");
     // 结果变化要让屏幕阅读器知道（视觉上不占位，下面还有可见状态文案）

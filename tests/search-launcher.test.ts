@@ -12,7 +12,8 @@ test("搜索预取只拉 chunk，不能顺手把面板弹出来", async () => {
   assert.match(launcher, /pointerover[\s\S]{0,200}prefetchSearch\(\)/);
   assert.match(launcher, /focusin[\s\S]{0,200}prefetchSearch\(\)/);
   // 打开面板必须是 loadSearch(true)，不能复用预取函数
-  assert.match(launcher, /__openSearch = \(\) => loadSearch\(true\)/);
+  // （第 243 轮起先看页面里有没有搜索框：有就只聚焦它，没有才挂浮层）
+  assert.match(launcher, /__openSearch = \(\) => \{[\s\S]{0,200}?loadSearch\(true\);/);
   assert.doesNotMatch(stripComments(launcher), /isTrigger\(event\.target\)\) loadSearch\(\)/, "预取不能等于打开");
 
   const entry = await read("src/entrypoints/search.ts");

@@ -34,6 +34,23 @@ export const MODAL_SIZE = 10;
 export const PAGE_SIZE = 20;
 
 export const RESULT_LIST_ID = "search-results";
+export const PAGE_RESULT_LIST_ID = "search-page-results";
+
+/**
+ * listbox / option 的 id 必须按实例区分。
+ *
+ * 事故背景（第 243 轮）：`/search/` 页上已经有页面版搜索框，再按 `/` 会再挂一个浮层，
+ * 两边都写 `id="search-results"` 与 `id="search-result-0"` —— 输入框的
+ * `aria-controls` / `aria-activedescendant` 会按文档顺序解析到另一棵树里的节点，
+ * 读屏念的是错误的结果。现在浮层用 `search-results`、页面用 `search-page-results`。
+ */
+export function listboxId(mode: SearchMode): string {
+  return mode === "page" ? PAGE_RESULT_LIST_ID : RESULT_LIST_ID;
+}
+
+export function optionId(mode: SearchMode, index: number): string {
+  return `${mode === "page" ? "search-page-result" : "search-result"}-${index}`;
+}
 
 export const COPY = {
   zh: {
@@ -78,7 +95,7 @@ function inputWrap(lang: SearchLang, variant: SearchMode, closeButton: boolean):
   const copy = searchCopy(lang);
   return `<div class="flex items-center gap-2.5 px-4 py-3.5 border-b border-[var(--border-soft)]">
       ${SEARCH_ICON}
-      <input data-search-input type="${variant === "page" ? "search" : "text"}" placeholder="${esc(copy.placeholder)}" role="combobox" aria-expanded="false" aria-controls="${RESULT_LIST_ID}" aria-autocomplete="list" aria-label="${esc(copy.ariaInput)}" class="flex-1 border-0 outline-none text-[15px] bg-transparent text-[var(--text)] font-[inherit]" autocomplete="off" spellcheck="false">
+      <input data-search-input type="${variant === "page" ? "search" : "text"}" placeholder="${esc(copy.placeholder)}" role="combobox" aria-expanded="false" aria-controls="${listboxId(variant)}" aria-autocomplete="list" aria-label="${esc(copy.ariaInput)}" class="flex-1 border-0 outline-none text-[15px] bg-transparent text-[var(--text)] font-[inherit]" autocomplete="off" spellcheck="false">
       ${closeButton ? `<button type="button" data-search-close aria-label="${esc(copy.close)}" class="px-2 py-0.5 text-[11px] border border-[var(--border)] rounded-md bg-[var(--bg-soft)] text-[var(--text-tertiary)] cursor-pointer font-[inherit]">Esc</button>` : ""}
     </div>`;
 }
@@ -119,9 +136,9 @@ export function searchPageMarkup(lang: SearchLang): string {
 const RESULT_BASE = "block px-4 py-2.5 no-underline text-[var(--text)] border-b border-[var(--border-soft)]";
 const RESULT_ACTIVE = "bg-[var(--bg-soft)] shadow-[inset_2px_0_0_var(--accent)]";
 
-function resultMarkup(result: SearchResult, index: number, active: boolean): string {
+function resultMarkup(result: SearchResult, mode: SearchMode, index: number, active: boolean): string {
   const title = result.meta?.title || result.url;
-  return `<a id="search-result-${index}" data-search-result="${index}" role="option" aria-selected="${active ? "true" : "false"}" href="${esc(result.url)}" class="${RESULT_BASE}${active ? ` ${RESULT_ACTIVE}` : ""}">
+  return `<a id="${optionId(mode, index)}" data-search-result="${index}" role="option" aria-selected="${active ? "true" : "false"}" href="${esc(result.url)}" class="${RESULT_BASE}${active ? ` ${RESULT_ACTIVE}` : ""}">
       ${index >= 0 ? `<div class="text-[10.5px] tracking-[0.08em] uppercase text-[var(--text-tertiary)] mb-0.5 font-mono">${esc(describeResult(result.url).label)}</div>` : ""}
       <div class="text-sm font-semibold mb-1">${esc(title)}</div>
       <div class="text-[12.5px] text-[var(--text-secondary)] leading-relaxed">${result.excerptHtml ?? ""}</div>
@@ -175,8 +192,8 @@ export function searchBodyMarkup(state: SearchBodyState): string {
 
   // 第 219 轮：listbox 里只能放 option（axe 的 aria-required-children），状态文案留在外面
   parts.push(
-    `<div role="listbox" id="${RESULT_LIST_ID}" aria-label="${esc(copy.resultList)}" data-search-listbox style="display:${results.length ? "block" : "none"}">${results
-      .map((result, index) => resultMarkup(result, index, index === state.activeIndex))
+    `<div role="listbox" id="${listboxId(mode)}" aria-label="${esc(copy.resultList)}" data-search-listbox style="display:${results.length ? "block" : "none"}">${results
+      .map((result, index) => resultMarkup(result, state.mode, index, index === state.activeIndex))
       .join("")}</div>`,
   );
 
@@ -197,11 +214,15 @@ export function searchBodyMarkup(state: SearchBodyState): string {
 }
 
 /** aria-activedescendant / aria-expanded 这类随状态变的属性，入口负责同步 */
-export function searchInputAttributes(state: { results: SearchResult[]; activeIndex: number }): Record<string, string> {
+export function searchInputAttributes(state: {
+  mode: SearchMode;
+  results: SearchResult[];
+  activeIndex: number;
+}): Record<string, string> {
   const attributes: Record<string, string> = {
     "aria-expanded": state.results.length > 0 ? "true" : "false",
   };
-  if (state.activeIndex >= 0) attributes["aria-activedescendant"] = `search-result-${state.activeIndex}`;
+  if (state.activeIndex >= 0) attributes["aria-activedescendant"] = optionId(state.mode, state.activeIndex);
   return attributes;
 }
 

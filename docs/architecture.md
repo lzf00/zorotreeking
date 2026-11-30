@@ -4390,6 +4390,34 @@ run 开始时必须重置 `pendingMore`），失败信息写明这条事故的�
 发起时的令牌/版本，落地前比对一次。`run`、`loadMore`、聊天的 SSE 流、相册地图的
 `IntersectionObserver` 回调都适用。
 
+### 搜索：`/search/` 页上再按 `/` 会叠两层搜索框，id 撞车（第 243 轮）
+
+`SearchLauncher` 在**每一页**都注入了 `/` 快捷键与 `window.__openSearch`。而 `/search/`
+页本身已经有一份页面版搜索框（`SearchBox.astro` + `[data-search-page]`）。两者同时存在时：
+
+| 问题 | 后果 |
+|---|---|
+| 两棵树都写 `id="search-results"`、`id="search-result-0"` | 输入框的 `aria-controls` / `aria-activedescendant` 按文档顺序解析到**另一棵树**，读屏念错结果 |
+| 浮层盖在页面版之上 | 同一份 pagefind 查询被渲染两遍，用户看到两份一模一样的结果 |
+| 两个 `role="status"` 都在播报 | 读屏重复播报 |
+
+| 改动 | 内容 |
+|---|---|
+| id 按实例区分 | 新增 `listboxId(mode)` / `optionId(mode, index)`：浮层用 `search-results` / `search-result-N`，页面版用 `search-page-results` / `search-page-result-N`；`searchInputAttributes` 收 `mode` 参数 |
+| 页面版优先 | `SearchLauncher` 新增 `focusPageSearch()`：`/` 与 `window.__openSearch` 先找 `[data-search-page] [data-search-input]`，有就聚焦并滚进视野，**不再挂浮层**；没有才走原来的按需加载 |
+
+实测（Playwright）：
+
+| 场景 | 结果 |
+|---|---|
+| `/search/` 按 `/` | 浮层 0 个、`role=dialog` 0 个、焦点在页面输入框、listbox 1 个、**重复 id 0 个** |
+| `/search/` 输入后 | 结果 id 为 `search-page-result-0/1`，`aria-controls="search-page-results"` |
+| `/search/` 调 `__openSearch()`（放大镜路径） | 仍然 0 个浮层 |
+| 首页按 `/` | 浮层 1 个、焦点在 dialog 内、listbox 为 `search-results`、ArrowDown 后 `aria-activedescendant="search-result-0"` 能在文档里命中、重复 id 0 个、Esc 正常关闭 |
+
+守卫：`tests/search-page.test.ts` 两条 —— ①两棵树同时渲染时 id 必须全不相同、各自的
+`aria-controls` 指向自己的 listbox；②启动器必须先尝试页面版聚焦再决定是否加载浮层。
+
 ## 顺带做的两件事
 
 | 改动 | 效果 |
