@@ -88,3 +88,41 @@ test("门禁里有它（本地硬失败）", async () => {
   assert.match(pkg.scripts["check:script-index"] ?? "", /check-script-index\.mjs/);
   assert.ok(pkg.scripts.gate.includes("npm run check:script-index"));
 });
+
+/**
+ * 被测试 import 的脚本必须自己带 main guard（第 251 轮）。
+ *
+ * 事故：`scripts/check-nojs-hints.mjs` 顶层 `await walk("dist")`，`tests/nojs-hints.test.ts`
+ * import 它来测纯函数 —— 本地有 `dist` 所以绿，CI 里 `npm test` 跑在 `build` 之前没有 dist，
+ * 整个测试文件 ENOENT 崩掉，部署卡在第 11 步。这是最容易漏的一类：**import 带副作用**。
+ */
+test("被测试 import 的 scripts/*.mjs 都有 main guard", async () => {
+  const { readdir, readFile } = await import("node:fs/promises");
+  const { existsSync } = await import("node:fs");
+  const testDir = new URL("../tests/", import.meta.url);
+  const imported = new Set();
+  for (const name of await readdir(testDir)) {
+    if (!name.endsWith(".ts")) continue;
+    const text = await readFile(new URL(name, testDir), "utf8");
+    // 只认真实存在的文件：测试里的示例源码（`from "../scripts/lib.mjs"`）也会被正则扫到
+    for (const m of text.matchAll(/from "\.\.\/scripts\/([\w./-]+\.mjs)"/g)) {
+      if (existsSync(new URL("../scripts/" + m[1], import.meta.url))) imported.add(m[1]);
+    }
+  }
+  const unguarded = [];
+  for (const rel of imported) {
+    const text = await read("scripts/" + rel);
+    // 纯函数模块（scripts/lib/*、只导出 helper 的 check-*）没有副作用，不需要 guard；
+    // 真正危险的是「import 时就跑」的那种：顶层 await / 顶层 process.exit / 顶层 main()。
+    const runsOnImport = /^(?:await |process\.exit\(|main\()/m.test(text);
+    if (!runsOnImport) continue;
+    const guarded =
+      text.includes("fileURLToPath(import.meta.url)") || text.includes("import.meta.url ===") || text.includes("isMain");
+    if (!guarded) unguarded.push(rel);
+  }
+  assert.deepEqual(
+    unguarded,
+    [],
+    `这些脚本被测试 import 却在顶层执行：${unguarded.join(", ")} —— 加、if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();、`,
+  );
+});

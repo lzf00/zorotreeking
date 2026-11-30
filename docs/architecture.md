@@ -4691,6 +4691,32 @@ Playwright 起 `scripts/lib/serve-dist.mjs`，`Network.emulateNetworkConditions`
 顺带确认没有 regression 的两处：相册缩略图本身就是 `<a href>` 指向原图（关脚本也能看大图），
 `photo/baokemeng` 这类页面在本地构建里根本没有 `data-photo-map`（缺带 GPS 的图），所以提示是"备好未用"。
 
+### 我自己的新门禁把部署卡在第 11 步（第 251 轮，自伤记录）
+
+`check-nojs-hints.mjs` 写完后，为了测它的纯函数，我在 `tests/nojs-hints.test.ts` 里
+`import { missingNoJsHints } from "../scripts/check-nojs-hints.mjs"`。这个脚本**顶层就
+`await walk("dist")`** —— 本地有 `dist`（门禁里 build 在 test 之后、但我本地早就构建过），
+测试是绿的；CI 里 `npm test` 跑在 `npm run build` **之前**，没有 `dist`：
+
+```
+# Error: ENOENT: no such file or directory, scandir 'dist'
+not ok 1 - tests/nojs-hints.test.ts
+```
+
+于是这一轮的部署没有卡在第 30 步（SSH），而是卡在**第 11 步 Unit and guard tests** —— 我新加的
+门禁把流水线从"主机不可达"之外又多断了一处。
+
+| 修法 | 内容 |
+|---|---|
+| 加 main guard | `if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();` |
+| 复现方式 | `mv dist /tmp/x && npx tsx --test tests/nojs-hints.test.ts`（本机有 dist 时永远发现不了） |
+| 类级守卫 | `tests/script-index.test.ts` +1：**被测试 import 且 import 即执行**（顶层 `await` / `process.exit` / `main()`）的脚本必须带 main guard；纯函数模块不需要 |
+
+顺带确认另两处 `check-home-featured` / `check-orphans` 只是导出函数，没有副作用，所以不用改。
+
+沉淀的规则：**脚本只要可能被 import，就必须有 main guard**；判定用"import 即执行"，不是"有没有 main 函数"。
+本地验证必须做一次"没有 dist"的跑法，否则这类错误 100% 落到 CI 上。
+
 ## 顺带做的两件事
 
 | 改动 | 效果 |

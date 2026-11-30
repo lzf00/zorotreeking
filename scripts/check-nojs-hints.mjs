@@ -12,6 +12,7 @@
  */
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const DIST = "dist";
 
@@ -45,18 +46,30 @@ async function walk(dir, out = []) {
   return out;
 }
 
-const failures = [];
-const files = await walk(DIST);
-for (const file of files) {
+/**
+ * 只在本文件被直接执行时扫产出物。
+ *
+ * 事故（就在本轮）：这个脚本先被 `tests/nojs-hints.test.ts` import 来测纯函数，
+ * 顶层就 `await walk("dist")` —— 本地有 dist 所以绿，CI 里 `npm test` 跑在 `build` 之前、
+ * 没有 dist，整个测试文件直接 ENOENT 崩掉，部署卡在第 11 步 "Unit and guard tests"。
+ * 教训：**想到可以被 import 的脚本，一律加 main guard**，别让 import 产生副作用。
+ */
+async function main() {
+  const failures = [];
+  const files = await walk(DIST);
+  for (const file of files) {
   const html = await readFile(file, "utf8");
-  for (const { label } of missingNoJsHints(html)) {
-    failures.push(`${file.replace(`${DIST}/`, "/")}：有${label}，但没有提到「需要 JavaScript」的 <noscript>`);
+    for (const { label } of missingNoJsHints(html)) {
+      failures.push(`${file.replace(`${DIST}/`, "/")}：有${label}，但没有提到「需要 JavaScript」的 <noscript>`);
+    }
   }
+
+  if (failures.length) {
+    console.error(`❌ ${failures.length} 个页面在关脚本时没有任何说明：`);
+    for (const failure of failures.slice(0, 15)) console.error(`  ${failure}`);
+    process.exit(1);
+  }
+  console.log(`✅ no-JS 兜底说明齐全（扫描 ${files.length} 个页面）`);
 }
 
-if (failures.length) {
-  console.error(`❌ ${failures.length} 个页面在关脚本时没有任何说明：`);
-  for (const failure of failures.slice(0, 15)) console.error(`  ${failure}`);
-  process.exit(1);
-}
-console.log(`✅ no-JS 兜底说明齐全（扫描 ${files.length} 个页面）`);
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
