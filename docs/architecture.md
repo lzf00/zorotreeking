@@ -4574,6 +4574,37 @@ is not a function` —— 这个函数是 `async` 的，错的是它 JSDoc 里�
 沉淀的规则：**ts(80007) 先怀疑类型注解，别先删代码**。提示说「无效」指的是「按类型看没有
 效果」，类型本身可能是错的；先确认运行时是不是真返回 Promise。
 
+### 内联 CSS 还是外置 CSS：实测之后继续内联（第 248 轮）
+
+债条 #15 一直写着「`/invest/digest/` 227 KB，结构方案需设计决定：分页 / 只渲染最近 N 期」。
+复核发现这条已经过期：第 189 轮就分页了（48 期/页，中英各 5 页），当前首页 **157.9 KB raw /
+28.5 KB gzip**，在 220 KB 预算内。真正占大头的不是列表行，是**内联 CSS 96.6 KB**（内容约 40 KB）。
+
+于是顺手把「96.6 KB × 每页都重内联」这个更本质的问题量了一遍：把
+`build.inlineStylesheets` 从 `always` 改成 `auto`（CSS 变成外置文件、可被缓存），同一套探针
+（Playwright + CDP，412×823、slow4g = 1.6 Mbps / 150 ms RTT / CPU ×4，取两次中位）测两遍：
+
+| 页面 | 内联：HTML gzip | 内联：LCP | 外置：HTML gzip | 外置：CSS | 外置：LCP |
+|---|---|---|---|---|---|
+| `/` | 28.7 KB | **508 ms** | 12.2 KB | +16.4 KB | 788 ms |
+| `/invest/digest/` | 28.9 KB | **808 ms** | 12.4 KB | +16.4 KB | 940 ms |
+| `/photo/baokemeng/` | 30.2 KB | **488 ms** | 13.7 KB | +18 KB | 852 ms |
+| `/hike/travel/ali-grand-loop-lhasa-return-2026/` | 53.4 KB | **584 ms** | 31 KB | +24.5 KB | 940 ms |
+
+结论：外置把 HTML 砍掉一半以上（`/invest/digest/` 157.9 → 61.3 KB raw），但**每次首访都多一个
+渲染阻塞请求**，LCP 一致地慢 130–364 ms。站上现有 LCP 是 0.5–0.8 s，远好于 2.5 s 的好线，
+可用余量大；可「首访」才是绝大多数真实入口（搜索引擎落地页），而省下的 96 KB 解析成本换不回来
+那 130–364 ms 的首次绘制。**维持 `always`**，并把取舍写进这里，免得下一轮又把这件事重新讨论一遍。
+
+顺带确认：`inlineStylesheets: "auto"` 的构建产物里 CSS 变成 192 KB 的多个文件（按组件切分），
+本地探针没有生产环境的 `cache-control`，所以「第二页起缓存命中」这个理论优势在探针里看不到 ——
+这也是不拿它当决策依据的原因之一。
+
+**复现方式**：改 `astro.config.mjs` 的 `inlineStylesheets` → `npm run build` → 用
+Playwright 起 `scripts/lib/serve-dist.mjs`，`Network.emulateNetworkConditions` 节流，
+`largest-contentful-paint` 用 `PerformanceObserver({buffered: true})` 取（`getEntriesByType`
+常常拿不到）。
+
 ## 顺带做的两件事
 
 | 改动 | 效果 |
