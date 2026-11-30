@@ -6,12 +6,16 @@
  *   · 第 232 轮：`focus:outline-none` 出现在注释里，被 a11y 守卫扫红
  *   · 第 233 轮：守卫断言旧的调用形式 + 注释里的禁用写法
  *   · 第 234 轮：断言"Leaflet 不许在顶层 import"，而注释里正写着 `import("leaflet")` 的说明
+ *   · 第 239 轮：注释里写了「不设 aria-modal」，被"不许出现 aria-modal"的守卫扫红（同一类第二次）
  *
  * 注释不是代码：写"不许 X"的注释不该触发"不许 X"的守卫。剥掉再断言，别再各写一份。
+ *
+ * `//` 的判定排除 `:` `/` `"` `'` 四种前缀：`https://` 与协议相对 URL（`src="//cdn…"`）
+ * 都不是注释 —— 早先的版本会把 `"//cdn` 后半行整段删掉，看起来"通过"其实什么也没断言。
  */
 export function stripComments(source: string): string {
   return source
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/(^|[^:\/])\/\/[^\n]*/g, "$1");
+    .replace(/(^|[^:\/"'])\/\/[^\n]*/g, "$1");
 }

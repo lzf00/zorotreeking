@@ -84,7 +84,7 @@ test("探针要先点按钮再看地图（否则永远找不到 .leaflet-contain
 
 test("海拔曲线改成纯 SSR：组件里不许有 <script>，页面里不许有 client:*（第 234 轮）", async () => {
   const chart = await readFile(new URL("../src/components/ElevationChart.astro", import.meta.url), "utf8");
-  assert.doesNotMatch(chart, /<script/, "海拔曲线是纯函数渲染，不该带客户端脚本");
+  assert.doesNotMatch(stripComments(chart), /<script/, "海拔曲线是纯函数渲染，不该带客户端脚本");
   assert.match(chart, /Math\.min\(\.\.\.samples\)/, "低/高点标签要在构建时算出来");
   for (const page of ["../src/pages/hike/[slug].astro", "../src/pages/en/hike/[slug].astro"]) {
     const src = stripComments(await readFile(new URL(page, import.meta.url), "utf8"));

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { stripComments } from "./lib/source-text";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
@@ -31,8 +32,8 @@ test("ETF 成交表也不能交白卷（曾有 360px 骨架屏，CLS 0.066）", 
   assert.match(client, /ensureRow\(item\.code, item\.name\)/, "回填前先按 code 定位行");
   assert.match(client, /const known = rows\.get\(code\)/, "已有的行按 code 查表命中");
   assert.match(client, /tbody\.append\(tr\)/, "未知代码只能追加到表尾");
-  assert.doesNotMatch(client, /\.sort\(/, "行序不能跟接口排行走（否则每 60s 重排一次，CLS 0.077）");
-  assert.doesNotMatch(client, /innerHTML\s*=/, "整块重写 innerHTML 会把行的身份和焦点一起丢掉");
+  assert.doesNotMatch(stripComments(client), /\.sort\(/, "行序不能跟接口排行走（否则每 60s 重排一次，CLS 0.077）");
+  assert.doesNotMatch(stripComments(client), /innerHTML\s*=/, "整块重写 innerHTML 会把行的身份和焦点一起丢掉");
 });
 
 test("行情岛卡片/说明恒高，名字长度不再影响行高（/en/invest/ 位移 0.074 的修法）", async () => {
@@ -51,9 +52,9 @@ test("两个图表（净值线 / 持仓环）是构建时画好的 SVG，不引�
     assert.ok(!/<script/.test(src), `${name} 里不许有客户端脚本，图必须构建时画完`);
     assert.match(src, /role="img"/, `${name} 的 SVG 要有可读名称`);
     assert.match(src, /<title>/, `${name} 用原生 title 做悬停提示（读屏也能读）`);
-    assert.doesNotMatch(src, /from ["']recharts["']/, `${name} 不许再引 recharts`);
+    assert.doesNotMatch(stripComments(src), /from ["']recharts["']/, `${name} 不许再引 recharts`);
   }
   // 全仓库不许再 import recharts：那是 202 KB React 之外最大的一块图表运行时
   const page = await readFile(new URL("../src/pages/en/invest/index.astro", import.meta.url), "utf8");
-  assert.doesNotMatch(page, /client:(load|idle|visible|only)/, "英文投资页不该再有岛");
+  assert.doesNotMatch(stripComments(page), /client:(load|idle|visible|only)/, "英文投资页不该再有岛");
 });

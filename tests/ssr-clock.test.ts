@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { stripComments } from "./lib/source-text";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
@@ -26,7 +27,7 @@ test("持仓块的时钟文案（净值发布窗口）只在运行时输出（�
   assert.match(entry, /inNavWindow: navWindowOpen\(\)/, "入口在运行时算窗口，再交给渲染器");
   assert.match(entry, /windowOpen: navWindowOpen/, "轮询也要用同一个窗口判断");
   // 渲染器里不许出现「读时钟」的写法
-  assert.doesNotMatch(view, /new Date\(\)|Date\.now\(/, "渲染器不许读时钟，否则 SSR 与客户端不一致");
+  assert.doesNotMatch(stripComments(view), /new Date\(\)|Date\.now\(/, "渲染器不许读时钟，否则 SSR 与客户端不一致");
 });
 
 test("原生版的 ETF 表：SSR 不写任何时钟文案，全部在运行时填（第 232 轮）", async () => {
@@ -67,7 +68,6 @@ test("「（非今日）」进了 SSR 黑名单，而且有跨天动态场景兜
 test("美股页也不在渲染里读时钟（第 216 轮：它当时每次跨天访问都抛 #418）", async () => {
   // 第 235 轮：markup 搬到共享渲染器 —— 渲染器必须**完全不读时钟**，now 由调用方注入
   const view = await readFile(new URL("../src/lib/us-market-view.ts", import.meta.url), "utf8");
-  const { stripComments } = await import("./lib/source-text");
   const viewCode = stripComments(view);
   assert.equal((viewCode.match(/Date\.now\(\)/g) ?? []).length, 0, "渲染器不许读时钟");
   assert.equal((viewCode.match(/new Date\(/g) ?? []).length, 0, "渲染器不许构造 Date");

@@ -7,6 +7,7 @@
  * 实测 429/392/386/377 KB → 218/226/221/215 KB。
  */
 import assert from "node:assert/strict";
+import { stripComments } from "./lib/source-text";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
@@ -43,12 +44,12 @@ test("组件默认只给最新 6 期大卡片，更早的走紧凑行", async ()
 test("紧凑行的日期用够对比度的颜色（第 133 轮实测 4.09:1 失败）", async () => {
   const component = await read("src/components/DigestArchiveGrid.astro");
   // 深色底 #0a0a0a 上 zinc-500 (#71717a) 只有 4.09:1，必须用 zinc-400 以上
-  assert.doesNotMatch(component, /dark:text-zinc-500/, "深色模式下 zinc-500 对比度不足 4.5:1");
+  assert.doesNotMatch(stripComments(component), /dark:text-zinc-500/, "深色模式下 zinc-500 对比度不足 4.5:1");
   assert.match(component, /dark:text-zinc-400/);
 });
 
 test("每期链接的 href 由页面传入，组件不自己拼路径", async () => {
   const component = await read("src/components/DigestArchiveGrid.astro");
   assert.match(component, /href=\{card\.href\}/);
-  assert.doesNotMatch(component, /digest-\$\{|translationKey/, "路径拼接留在页面里，组件不该知道板块");
+  assert.doesNotMatch(stripComments(component), /digest-\$\{|translationKey/, "路径拼接留在页面里，组件不该知道板块");
 });

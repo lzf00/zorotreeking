@@ -8,6 +8,7 @@
  * 门禁的表单名检查（第 143 轮加的）正是为这类问题准备的，这轮反过来被它抓到自己。
  */
 import assert from "node:assert/strict";
+import { stripComments } from "./lib/source-text";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
@@ -38,7 +39,7 @@ test("界面文案只从 data-t-* 读，不许用字符串拼 dataset 驼峰名�
   // 页面上"框还在、点击也有反应"，肉眼几乎看不出来。改成显式属性名 + getAttribute。
   const raw = await read("src/entrypoints/guestbook.ts");
   const client = raw.replace(/\/\*[\s\S]*?\*\//g, "");
-  assert.doesNotMatch(client, /dataset\[`t\$\{/, "不许拼接 dataset 驼峰属性名");
+  assert.doesNotMatch(stripComments(client), /dataset\[`t\$\{/, "不许拼接 dataset 驼峰属性名");
   assert.match(client, /root\.getAttribute\(attr\)/, "文案要从完整属性名读");
   const board = await read("src/components/GuestbookBoard.astro");
   for (const attr of ["data-t-submit", "data-t-sent", "data-t-rate-limited", "data-t-list-fail", "data-t-too-short"]) {
@@ -58,8 +59,8 @@ test("留言板不再是 React 岛（第 233 轮）", async () => {
   const { readdir } = await import("node:fs/promises");
   const page = await read("src/pages/guestbook.astro");
   const en = await read("src/pages/en/guestbook.astro");
-  assert.doesNotMatch(page, /<GuestbookBoard[^>]*client:/);
-  assert.doesNotMatch(en, /<GuestbookBoard[^>]*client:/);
+  assert.doesNotMatch(stripComments(page), /<GuestbookBoard[^>]*client:/);
+  assert.doesNotMatch(stripComments(en), /<GuestbookBoard[^>]*client:/);
   await assert.rejects(readdir(new URL("../src/components/", import.meta.url)), /ENOENT/).catch(() => {});
   // .tsx 版本必须已经删掉（留着会被误 import 回来）
   const { access } = await import("node:fs/promises");

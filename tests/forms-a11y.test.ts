@@ -6,6 +6,7 @@
  *  2. 移动端菜单按 Esc 不关、点空白处不关（`<details>` 原生只支持再点一次 summary）。
  */
 import assert from "node:assert/strict";
+import { stripComments } from "./lib/source-text";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
@@ -17,7 +18,7 @@ test("订阅表单：邮箱框有可读名称，占位符本地化", async () =>
   assert.match(zh, /placeholder="你的邮箱"/);
   const en = await read("src/pages/en/subscribe.astro");
   assert.match(en, /aria-label="Email address"/);
-  assert.doesNotMatch(en, /title="buttondown response sink"/, "iframe 标题不该是开发者占位串");
+  assert.doesNotMatch(stripComments(en), /title="buttondown response sink"/, "iframe 标题不该是开发者占位串");
 });
 
 test("全站订阅 CTA：中英各自的标签与 iframe 标题", async () => {

@@ -14,6 +14,7 @@
  *   2. 内容里出现字体没有的新字符 —— 靠「语料 ⊆ 覆盖清单 ∪ 已知缺失」拦住。
  */
 import assert from "node:assert/strict";
+import { stripComments } from "./lib/source-text";
 import { readFile, readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -51,7 +52,7 @@ test("fonts.css 与布局预载指向的正是裁剪后的文件", async () => {
   assert.match(css, /font-weight: 400 700;[\s\S]{0,120}jetbrains-mono-400-700-latin/, "等宽体的声明字重范围要和实际轴一致");
   const layout = await read("src/layouts/BaseLayout.astro");
   assert.match(layout, /inter-300-700-latin\.woff2\?url/, "预载 URL 要跟着改名");
-  assert.doesNotMatch(css, /inter-100-900-latin|jetbrains-mono-100-800-latin/, "还留着完整字体的引用");
+  assert.doesNotMatch(stripComments(css), /inter-100-900-latin|jetbrains-mono-100-800-latin/, "还留着完整字体的引用");
 });
 
 test("字体覆盖清单能覆盖站点里出现的每个实验性字符", async () => {

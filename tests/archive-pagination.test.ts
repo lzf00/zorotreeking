@@ -11,6 +11,7 @@
  *   4. 分页页进 sitemap、带 rel=prev/next、和中英对端同页码互链。
  */
 import assert from "node:assert/strict";
+import { stripComments } from "./lib/source-text";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
@@ -49,7 +50,7 @@ test("getStaticPaths 里不引用页面局部名字", async () => {
 
 test("组件只渲染当页数据，自己不再查 collection", async () => {
   const component = await read("src/components/ArchiveByYear.astro");
-  assert.doesNotMatch(component, /getCollection/, "组件不该自己取数（页数会两处各算一遍）");
+  assert.doesNotMatch(stripComments(component), /getCollection/, "组件不该自己取数（页数会两处各算一遍）");
   assert.match(component, /posts: ArchivePost\[\]/, "要接收当页 posts");
   assert.match(component, /\{total\}/, "总数要来自页面（跨页显示）");
 });

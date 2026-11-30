@@ -12,6 +12,7 @@
  *   4. 深链里的关键词是唯一事实来源（输入时写回地址栏，可分享）。
  */
 import assert from "node:assert/strict";
+import { stripComments } from "./lib/source-text";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
@@ -26,7 +27,7 @@ test("/search/ 是真页面，且 noindex", async () => {
 
 test("/search/ 不在 sitemap 的静态清单里", async () => {
   const sitemap = await read("src/lib/sitemap.ts");
-  assert.doesNotMatch(sitemap, /"\/search"/, "noindex 页面不能出现在 sitemap 里");
+  assert.doesNotMatch(stripComments(sitemap), /"\/search"/, "noindex 页面不能出现在 sitemap 里");
 });
 
 test("搜索支持页面模式和 ?q= 深链", async () => {

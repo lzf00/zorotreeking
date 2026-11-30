@@ -12,6 +12,7 @@
  * 构建、a11y、交互测试全绿（按钮还在，只是没有图形）。所以这里锁住"谁用按钮谁必须带精灵"。
  */
 import assert from "node:assert/strict";
+import { stripComments } from "./lib/source-text";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
@@ -33,8 +34,8 @@ test("图标不再内联在按钮里，而是引用精灵", async () => {
   const buttons = await read("src/components/FeedbackButtons.astro");
   assert.match(buttons, /<use href="#fb-icon-like"/, "喜欢图标要走 <use>");
   assert.match(buttons, /<use href="#fb-icon-dislike"/, "不喜欢图标要走 <use>");
-  assert.doesNotMatch(buttons, /d="M20\.84 4\.61/, "心形 path 不该再出现在按钮里（每页 17 份）");
-  assert.doesNotMatch(buttons, /d="M10 15v4a3 3/, "踩的 path 也不该再出现");
+  assert.doesNotMatch(stripComments(buttons), /d="M20\.84 4\.61/, "心形 path 不该再出现在按钮里（每页 17 份）");
+  assert.doesNotMatch(stripComments(buttons), /d="M10 15v4a3 3/, "踩的 path 也不该再出现");
 
   const sprite = await read("src/components/FeedbackIcons.astro");
   assert.match(sprite, /<symbol id="fb-icon-like"/, "精灵要定义喜欢图标");

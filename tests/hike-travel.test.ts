@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { stripComments } from "./lib/source-text";
 import { access, readFile } from "node:fs/promises";
 import test from "node:test";
 
@@ -104,7 +105,7 @@ test("Ali travel guide is indexed and keeps its complete standalone roadbook", a
   assert.match(section, /\{guides\.map\(\(guide, index\) =>/);
   assert.match(section, /href=\{guide\.href\}/);
   assert.match(section, /data-route-card=\{guide\.slug\}/);
-  assert.doesNotMatch(section, /decisionGuides|featuredGuide|<AliGrandLoopGuide/);
+  assert.doesNotMatch(stripComments(section), /decisionGuides|featuredGuide|<AliGrandLoopGuide/);
 
   const html = await readFile(
     new URL("../src/data/ali-grand-loop-2026-source.html", import.meta.url),
@@ -118,7 +119,7 @@ test("Ali travel guide is indexed and keeps its complete standalone roadbook", a
   assert.match(html, /id="permit"/);
   assert.match(html, /id="budget"/);
   assert.match(html, /沪公网安备31011502406842号/);
-  assert.doesNotMatch(html, /target="_blank" rel="noreferrer"/);
+  assert.doesNotMatch(stripComments(html), /target="_blank" rel="noreferrer"/);
 });
 
 test("travel guide catalog separates complete routes from destination-specific return segments", () => {
@@ -376,8 +377,8 @@ test("the original Ali roadbook stays independent while retaining the complete m
     readFile(new URL("../src/entrypoints/route-map.ts", import.meta.url), "utf8"),
   ]);
 
-  assert.doesNotMatch(section, /<AliGrandLoopGuide \/>/);
-  assert.doesNotMatch(section, /id="travel-guide-ali"/);
+  assert.doesNotMatch(stripComments(section), /<AliGrandLoopGuide \/>/);
+  assert.doesNotMatch(stripComments(section), /id="travel-guide-ali"/);
   assert.match(section, /打开独立路书/);
   assert.match(component, /guideMain/);
   assert.match(component, /ali-grand-loop-2026-source\.html\?raw/);

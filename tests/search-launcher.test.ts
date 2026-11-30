@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { stripComments } from "./lib/source-text";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
@@ -12,7 +13,7 @@ test("搜索预取只拉 chunk，不能顺手把面板弹出来", async () => {
   assert.match(launcher, /focusin[\s\S]{0,200}prefetchSearch\(\)/);
   // 打开面板必须是 loadSearch(true)，不能复用预取函数
   assert.match(launcher, /__openSearch = \(\) => loadSearch\(true\)/);
-  assert.doesNotMatch(launcher, /isTrigger\(event\.target\)\) loadSearch\(\)/, "预取不能等于打开");
+  assert.doesNotMatch(stripComments(launcher), /isTrigger\(event\.target\)\) loadSearch\(\)/, "预取不能等于打开");
 
   const entry = await read("src/entrypoints/search.ts");
   // 挂载入口要能「静默挂载」，否则预取会把面板弹到用户脸上

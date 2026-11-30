@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { stripComments } from "./lib/source-text";
 import { readdir, readFile } from "node:fs/promises";
 import test from "node:test";
 
@@ -31,7 +32,7 @@ test("相册网格用 srcset + sizes 而不是单一路径", async () => {
 
 test("相册页不再是 React 岛：没有任何 client:* 指令（第 228 轮）", async () => {
   const gallery = await readFile(new URL("../src/components/PhotoGallery.astro", import.meta.url), "utf8");
-  assert.doesNotMatch(gallery, /from "react|from 'react/, "相册组件不许再 import React");
+  assert.doesNotMatch(stripComments(gallery), /from "react|from 'react/, "相册组件不许再 import React");
   // 只看代码（注释里提到 client:load 是为了解释历史，不算违规）
   const codeOnly = gallery
     .split("\n")

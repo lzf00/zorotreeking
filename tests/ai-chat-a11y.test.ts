@@ -8,6 +8,7 @@
  * 注意这层是**非模态**浮层：不设 aria-modal、不做焦点陷阱（要能一边聊一边读页面）。
  */
 import assert from "node:assert/strict";
+import { stripComments } from "./lib/source-text";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
@@ -34,9 +35,9 @@ test("对话可播报：role=log + 回复状态 role=status", async () => {
 test("这层是非模态：不能加 aria-modal，也不要焦点陷阱", async () => {
   const view = await read("src/lib/chat-view.ts");
   const entry = await read("src/entrypoints/ai-chat.ts");
-  assert.doesNotMatch(view, /aria-modal/, "非模态浮层设 aria-modal 会误导辅助技术");
-  assert.doesNotMatch(entry, /aria-modal/, "同上：行为层也不许加");
-  assert.doesNotMatch(entry, /handleKeyDown|trapTab/, "做出焦点陷阱会挡住读页面");
+  assert.doesNotMatch(stripComments(view), /aria-modal/, "非模态浮层设 aria-modal 会误导辅助技术");
+  assert.doesNotMatch(stripComments(entry), /aria-modal/, "同上：行为层也不许加");
+  assert.doesNotMatch(stripComments(entry), /handleKeyDown|trapTab/, "做出焦点陷阱会挡住读页面");
 });
 
 test("门禁里真的会验它", async () => {

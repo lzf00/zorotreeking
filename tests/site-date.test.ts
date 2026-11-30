@@ -15,6 +15,7 @@
  * 这道闸门的规则很硬：`src/` 下除了 `site-date.ts` 自己，谁都不许再把 Date 直接切 UTC。
  */
 import assert from "node:assert/strict";
+import { stripComments } from "./lib/source-text";
 import { readdir, readFile } from "node:fs/promises";
 import { test } from "node:test";
 
@@ -69,6 +70,6 @@ test("日历日算术与构建机时区无关（热力图靠它铺格子）", as
 
 test("site-knowledge 的 generated_at 取内容日期，不用构建时间", async () => {
   const src = await read("src/pages/site-knowledge.json.ts");
-  assert.doesNotMatch(src, /generated_at:\s*new Date\(\)\.toISOString\(\)/, "构建时间会让产物每次都变");
+  assert.doesNotMatch(stripComments(src), /generated_at:\s*new Date\(\)\.toISOString\(\)/, "构建时间会让产物每次都变");
   assert.match(src, /generated_at:\s*newestDay/, "应取最新内容日期");
 });

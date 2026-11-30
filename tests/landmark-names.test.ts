@@ -10,6 +10,7 @@
  * 所以钉在源码层：新增 aside/nav 必须给名字，且同一页内不重复。
  */
 import assert from "node:assert/strict";
+import { stripComments } from "./lib/source-text";
 import { readdir, readFile } from "node:fs/promises";
 import { test } from "node:test";
 
@@ -57,5 +58,5 @@ test("订阅 CTA 的 aside 有名，且名字按语言取（它会出现在英�
   // 第 193 轮的真实回归：我最初写死 aria-label="订阅"，结果 536 个英文页带着中文属性上线前被
   // check:i18n-leaks 抓住。属性文案必须走组件里的 t() 或 lang 分支。
   assert.match(src, /aria-label=\{t\(/, "SubscribeCTA 的 aside 名字要按 lang 取值，不能写死中文");
-  assert.doesNotMatch(src, /aria-label="[\u4e00-\u9fa5]/, "不许把中文写进 aria-label 字面量");
+  assert.doesNotMatch(stripComments(src), /aria-label="[\u4e00-\u9fa5]/, "不许把中文写进 aria-label 字面量");
 });
