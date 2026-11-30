@@ -114,6 +114,18 @@
 - **文案陷阱**：`check:ssr-clock` 的黑名单里包括「刷新中…」「（回退缓存）」「（未开盘）」
   「（已收盘）」等词，**不许**出现在 SSR HTML 里 —— 留空 span，运行时再写。
 
+## 投资看板实时区块：一份 mountWidget（第 236 轮）
+
+- 结构：`src/lib/invest-widgets-view.ts`（四个渲染器）、`src/entrypoints/invest-widgets.ts`
+  （`KINDS` 表：接口地址 / 轮询间隔 / 合并逻辑）、`InvestDashboardSections.astro`（SSR + JSON 基线）。
+- **加一个新区块**：渲染器加一个 `renderXxx`，`KINDS` 加一行，Astro 里放
+  `<Fragment set:html={widgetShell("xxx", html, baseline)} />` —— 轮询/可见性/重试不用再写。
+- 快照基线在 `<script type="application/json" data-invest-baseline>` 里，改字段要同步
+  `INDICES_STATE` / `SENTIMENT_STATE` / `SECTORS_STATE` / `SPOTLIGHT_STATE`。
+- 轮询间隔：情绪 120s（接口冷启动 3.5s），其余 60s；只在 A 股交易时段轮询，标签页隐藏时暂停。
+- 找不到 `[data-invest-outlet]` 或 `data-invest-widget` 取值未知时，挂载函数直接返回 ——
+  新加区块忘写钩子会静默不工作，先看这两个属性。
+
 ## 美股温度计：共享渲染器 + 60 秒轮询（第 235 轮）
 
 - 结构：`src/lib/us-market-view.ts`（纯函数 → HTML 字符串）、`src/pages/invest/us-market.astro`

@@ -1112,3 +1112,35 @@
 - **仍未解**：`/invest/`（6 个岛）、`/en/invest/`（8 个岛）、`/search/` + `/en/search/`（全站浮层共用）。
 - **仍未解（需你/服务器）**：云主机、nginx 三项、39 期摘要（LLM key）、giscus App、
   `/opt/wind-recap` 副本、留言时区、搜索面板要不要换 Preact。
+
+## 第 236 轮
+
+- **改（结构）**：`/invest/` 的 5 个岛（`MarketIndicesGrid` / `MarketSentiment` / `SectorRanking` /
+  `StockSpotlight` ×2，共 709 行）→ `src/lib/invest-widgets-view.ts`（共享渲染器）+
+  `src/entrypoints/invest-widgets.ts`（一份 `mountWidget` 覆盖四个区块的轮询/合并/重试）。
+  岛数量：`/invest/` 6 → **1**，`/en/invest/` 8 → **3**（只剩 `LiveHoldings`，以及英文页专属的
+  `NetValueChart` / `HoldingsPie`）。
+- **字节本轮不降（约 267 KB）**，因为 React 运行时是页面级依赖：只要还有一个岛就得下载。
+  这正好印证上一轮的估算 —— 部分转换要到最后一个岛消失才省字节；下一轮 `LiveHoldings` 走后
+  才会掉 202 KB。
+- **验过的行为**（Playwright + 路由桩）：四个区块都换成接口数据（`3,456.78` / `3200` / `涨停 45` /
+  `板块涨0` / `中芯国际 88.88 +1.26%`）；四个接口各拉一次（两个个股聚焦各一次）；
+  关 JS 时指数/情绪/板块/个股表都是 SSR 真内容（指数显示构建快照 `3,606.49`）；
+  岛 1、React 请求 2（只剩持仓块）；错误路径不泄漏 Python 原文。
+- **改了四条旧守卫**（都钉在已删除的 TSX 上）：`snapshot-stamp`（改断言渲染器用
+  `options.nowMs` 注入、不许 `new Date()`）、`market-sector-names`（`sectorName(item.name, lang)`）、
+  `api-error`（错误人话化收敛到 `src/entrypoints/invest-widgets.ts`）、
+  `holdings-ssr`（指数卡截断与 `min-h-[34px]` 改读渲染器）、
+  `site-utils`（「慢接口不抢首屏」改断言四块都有 SSR 产物 + 情绪轮询 120s）。
+- **踩坑（自伤，已修）**：Astro 模板里 `<Fragment set:html>` 的花括号与 Python 字符串替换打架 →
+  第一版替换脚本被"残留检查"误伤（把 `renderStockSpotlight` 当成旧组件名），改用正则按出现顺序替换。
+- **踩坑（自伤，已修）**：`SentimentState.breadth` 把宽度字段写成必填，而构建快照只有涨跌停家数 →
+  `tsc` 报 2322；改成 `Partial<...> & { limit_up; limit_down }`。
+- **踩坑（自伤，已修）**：想用 `git worktree` 建一份旧提交做 before/after 基线，`astro build` 在
+  worktree 里失败（`getComponentByRoute` 静态路径解析出错）→ 放弃该基线，改用「基线文件里本来
+  就没有 /invest/」这个事实，报告里只写实测的 after 数值与岛数变化，不编造 before 数字。
+- **探针自己写错两处**（不是产品问题）：拿 `3,200` 去匹配渲染出来的 `3200`；以及错误路径下
+  「重试按钮」本来就不该出现（有快照数据时错误是静默保留的，跟旧实现一致）。
+- **线上仍不可达**（第 232 轮起），本轮验证仍全部在本地 dist + Playwright。
+- **下一轮**：`LiveHoldings`（369 行，含估值计算与净值发布窗口）+ 英文页专属的
+  `NetValueChart` / `HoldingsPie`，做完 `/invest/` 与 `/en/invest/` 就清零；最后是 `/search/`。

@@ -371,10 +371,16 @@ test("ItemList 上限对最大的标签页生效，且不影响其他页", () =>
 test("行情快页面里慢接口的 island 不在首屏抢带宽", async () => {
   const { readFile } = await import("node:fs/promises");
   const component = await readFile(new URL("../src/components/invest/InvestDashboardSections.astro", import.meta.url), "utf8");
-  // /api/market/sentiment 冷启动实测 3.5s、缓存 TTL 约 60s：SSR 快照先显示，交互等空闲
-  assert.match(component, /<MarketSentiment[^>]*client:idle/);
-  assert.doesNotMatch(component, /<MarketSentiment[^>]*client:(load|visible)/);
-  // 持仓表在首屏之外，同样延到空闲；今日大盘在首屏内，保持 load
+  const entry = await readFile(new URL("../src/entrypoints/invest-widgets.ts", import.meta.url), "utf8");
+  // 第 236 轮：情绪/板块/个股/指数四个区块不再是岛 —— 构建时就把快照画进 HTML，
+  // 接口只由原生模块在挂载后拉，所以「慢接口不在首屏抢带宽」变成两条更强的保证：
+  //   1. 四个区块都必须有 SSR 产物（不是骨架）
+  //   2. 情绪接口的轮询间隔是 120s，比 60s 的其他区块更慢（冷启动 3.5s、缓存 TTL 60s）
+  assert.match(component, /renderMarketSentiment\(/, "情绪区块要有 SSR 内容");
+  assert.match(component, /renderIndices\(/, "指数区块要有 SSR 内容");
+  assert.match(component, /renderSectorRanking\(/, "板块区块要有 SSR 内容");
+  assert.doesNotMatch(component, /<MarketSentiment|<MarketIndicesGrid|<SectorRanking|<StockSpotlight/, "这些区块不该再是岛");
+  assert.match(entry, /sentiment: \{ pollMs: 120_000/, "情绪接口要比其他区块慢一拍");
+  // 持仓表还是岛，而且必须延到空闲（首屏之外）
   assert.match(component, /<LiveHoldings[\s\S]*?client:idle/);
-  assert.match(component, /<MarketIndicesGrid[\s\S]*?client:load/);
 });

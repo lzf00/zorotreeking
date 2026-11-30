@@ -35,8 +35,10 @@ test("ETF 成交表也不能交白卷（曾有 360px 骨架屏，CLS 0.066）", 
 });
 
 test("行情岛卡片/说明恒高，名字长度不再影响行高（/en/invest/ 位移 0.074 的修法）", async () => {
-  const src = await readFile(new URL("../src/components/MarketIndicesGrid.tsx", import.meta.url), "utf8");
-  assert.match(src, /truncate" title=\{indexName/, "指数名要截断成一行");
+  // 第 236 轮：指数栏搬到共享渲染器（src/lib/invest-widgets-view.ts）
+  const src = await readFile(new URL("../src/lib/invest-widgets-view.ts", import.meta.url), "utf8");
+  assert.match(src, /truncate" title="\$\{esc\(indexName/, "指数名要截断成一行");
   assert.match(src, /min-h-\[34px\]/, "说明文字要固定两行高度");
-  assert.match(src, /mounted && !isChinaATradingHours\(\)/, "时段文案要等挂载");
+  // 时段文案只由客户端给（closed 由入口算），构建时传 false
+  assert.match(src, /if \(options\.closed\)/, "时段文案要按 closed 标记输出");
 });

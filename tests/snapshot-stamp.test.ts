@@ -52,7 +52,8 @@ test("非法输入不抛错，给占位符", () => {
 });
 
 test("两个展示快照的组件都用带日期的格式（不是 formatChinaMarketTime 裸用）", async () => {
-  for (const rel of ["src/components/MarketIndicesGrid.tsx", "src/components/StockSpotlight.tsx"]) {
+  // 第 236 轮：指数/个股聚焦搬到共享渲染器（构建时与轮询后共用同一份 markup）
+  for (const rel of ["src/lib/invest-widgets-view.ts"]) {
     const src = await read(rel);
     assert.match(src, /formatSnapshotWithFreshness/, `${rel} 没接带日期的快照格式`);
     assert.match(src, /source === "live"[\s\S]{0,200}?formatSnapshotWithFreshness|source === "snapshot"/, `${rel} 里实时/快照要分两种格式`);
@@ -61,13 +62,10 @@ test("两个展示快照的组件都用带日期的格式（不是 formatChinaMa
 
 test("新鲜度后缀必须等挂载后再算（第 215 轮：SSR 里算 = 跨天访问 hydration 报错）", async () => {
   const { readFile } = await import("node:fs/promises");
-  for (const rel of [
-    "src/components/MarketIndicesGrid.tsx",
-    "src/components/SectorRanking.tsx",
-    "src/components/StockSpotlight.tsx",
-  ]) {
-    const src = await readFile(new URL(`../${rel}`, import.meta.url), "utf8");
-    assert.match(src, /mounted \? new Date\(\) : null/, `${rel} 把「现在」直接塞进渲染，SSR 与客户端会不一致`);
-    assert.match(src, /const \[mounted, setMounted\] = useState\(false\)/, `${rel} 缺 mounted 状态`);
-  }
+  // 第 236 轮：改成「nowMs 由调用方注入」——渲染器里不许出现 new Date() 取当前时间
+  const rel = "src/lib/invest-widgets-view.ts";
+  const src = await readFile(new URL(`../${rel}`, import.meta.url), "utf8");
+  assert.match(src, /mounted \? new Date\(options\.nowMs as number\) : null/, `${rel} 的快照新鲜度要等客户端传 nowMs 再算`);
+  assert.match(src, /const mounted = options\.nowMs !== null/, `${rel} 要用 nowMs 判断是否已挂载`);
+  assert.doesNotMatch(src, /new Date\(\)/, `${rel} 不许自己读时钟`);
 });

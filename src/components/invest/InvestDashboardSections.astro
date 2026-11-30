@@ -5,12 +5,14 @@
  * 中文页和英文页共用这一份结构，只通过 `lang` 切文案。数据由
  * `src/lib/invest-dashboard.ts` 统一装载（SSR 兜底快照 + 客户端实时覆盖）。
  */
-import MarketIndicesGrid from "@/components/MarketIndicesGrid";
-import MarketSentiment from "@/components/MarketSentiment";
 import LiveHoldings from "@/components/LiveHoldings";
-import StockSpotlight from "@/components/StockSpotlight";
-import SectorRanking from "@/components/SectorRanking";
 import { marketLabels, type MarketLang } from "@/lib/market-i18n";
+import {
+  renderIndices,
+  renderMarketSentiment,
+  renderSectorRanking,
+  renderStockSpotlight,
+} from "@/lib/invest-widgets-view";
 import type { InvestDashboard } from "@/lib/invest-dashboard";
 
 interface Props {
@@ -42,6 +44,29 @@ const holdingsTitle =
       : L.sectionHoldingsPlaceholder;
 
 const disclaimerParts = L.disclaimer.split(L.disclaimerStrong);
+
+// SSR 先把实时区块画出来（关掉 JS 也看得见数字）；客户端模块用同一份渲染器重绘。
+// 构建时不能读时钟：nowMs 传 null、closed 传 false，「非交易时段」「非今日」留给客户端补。
+const ssrOptions = { nowMs: null, lang, closed: false };
+const indicesHtml = renderIndices(
+  { indices: initialIndices, updated: initialMarketUpdated ?? null, source: "wind_snapshot", error: null, loading: false },
+  ssrOptions,
+);
+const sentimentHtml = renderMarketSentiment({ data: initialSentiment ?? null, error: null }, ssrOptions);
+const sectorsHtml = renderSectorRanking({ data: initialSectors ?? null, error: null }, ssrOptions);
+const spotlightBaseline = (stocks: typeof seeds.aiKechuang) => ({
+  stocks,
+  quotes: initialWatchQuotes,
+  updated: initialMarketUpdated ?? null,
+  source: Object.keys(initialWatchQuotes).length > 0 ? "snapshot" : "",
+});
+const aiSpotlightHtml = renderStockSpotlight({ ...spotlightBaseline(seeds.aiKechuang), error: null }, ssrOptions);
+const chinextSpotlightHtml = renderStockSpotlight({ ...spotlightBaseline(seeds.chinext), error: null }, ssrOptions);
+
+// JSON 基线里可能含 `</script>` 之类的字符，必须转义 `<`
+const baselineJson = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c");
+const widgetShell = (kind: string, html: string, baseline: unknown) =>
+  `<div data-invest-widget="${kind}" data-lang="${lang}"><div data-invest-outlet>${html}</div><script type="application/json" data-invest-baseline>${baselineJson(baseline)}</script></div>`;
 ---
 
 <!-- A · 今日大盘 -->
@@ -50,13 +75,7 @@ const disclaimerParts = L.disclaimer.split(L.disclaimerStrong);
     <h2 class="text-base font-semibold tracking-tight">{L.sectionToday}</h2>
     <span class="text-[11px] text-[var(--text-tertiary)] font-mono uppercase tracking-wide">{L.liveBadge}</span>
   </div>
-  <MarketIndicesGrid
-    initialIndices={initialIndices}
-    initialUpdated={initialMarketUpdated}
-    initialSource="wind_snapshot"
-    lang={lang}
-    client:load
-  />
+  <Fragment set:html={widgetShell("indices", indicesHtml, { indices: initialIndices, updated: initialMarketUpdated ?? null, source: "wind_snapshot" })} />
 </section>
 
 <!-- D · 市场情绪：成交额 / 涨跌家数 / 涨停跌停 -->
@@ -66,7 +85,7 @@ const disclaimerParts = L.disclaimer.split(L.disclaimerStrong);
     <span class="text-[11px] text-[var(--text-tertiary)] font-mono uppercase tracking-wide">{L.liveBadge}</span>
   </div>
   <!-- 情绪接口冷启动实测 3.5s、缓存 TTL 只有 ~60s，别让它和首屏抢带宽 -->
-  <MarketSentiment initialData={initialSentiment} lang={lang} client:idle />
+  <Fragment set:html={widgetShell("sentiment", sentimentHtml, { data: initialSentiment ?? null })} />
 </section>
 
 <!-- B · 我的持仓 / 公开基金净值跟踪 -->
@@ -90,13 +109,7 @@ const disclaimerParts = L.disclaimer.split(L.disclaimerStrong);
     <h2 class="text-base font-semibold tracking-tight">{L.sectionAiFocus}</h2>
     <span class="text-[11px] text-[var(--text-tertiary)] font-mono uppercase tracking-wide">{L.liveBadge}</span>
   </div>
-  <StockSpotlight
-    stocks={seeds.aiKechuang}
-    initialQuotes={initialWatchQuotes}
-    initialUpdated={initialMarketUpdated}
-    lang={lang}
-    client:visible
-  />
+  <Fragment set:html={widgetShell("spotlight", aiSpotlightHtml, spotlightBaseline(seeds.aiKechuang))} />
 </section>
 
 <!-- C2 · 创业板风向 -->
@@ -105,13 +118,7 @@ const disclaimerParts = L.disclaimer.split(L.disclaimerStrong);
     <h2 class="text-base font-semibold tracking-tight">{L.sectionChiNext}</h2>
     <span class="text-[11px] text-[var(--text-tertiary)] font-mono uppercase tracking-wide">{L.liveBadge}</span>
   </div>
-  <StockSpotlight
-    stocks={seeds.chinext}
-    initialQuotes={initialWatchQuotes}
-    initialUpdated={initialMarketUpdated}
-    lang={lang}
-    client:visible
-  />
+  <Fragment set:html={widgetShell("spotlight", chinextSpotlightHtml, spotlightBaseline(seeds.chinext))} />
 </section>
 
 <!-- C3 · 行业板块涨跌榜 -->
@@ -120,7 +127,7 @@ const disclaimerParts = L.disclaimer.split(L.disclaimerStrong);
     <h2 class="text-base font-semibold tracking-tight">{L.sectionSectors}</h2>
     <span class="text-[11px] text-[var(--text-tertiary)] font-mono uppercase tracking-wide">{L.liveBadge}</span>
   </div>
-  <SectorRanking initialData={initialSectors} lang={lang} client:visible />
+  <Fragment set:html={widgetShell("sectors", sectorsHtml, { data: initialSectors ?? null })} />
   {/* 英文页的板块名仍是数据源原始中文（申万二级行业有 200+ 个，硬翻字典会过期），
       与其半中半英，不如明确交代一次来源。 */}
   <p class="mt-2 text-[11px] text-[var(--text-tertiary)]">{L.sectorTaxonomyNote}</p>
@@ -139,3 +146,9 @@ const disclaimerParts = L.disclaimer.split(L.disclaimerStrong);
     </p>
   </section>
 )}
+
+<script>
+  import { mountInvestWidgets } from "@/entrypoints/invest-widgets";
+
+  mountInvestWidgets();
+</script>

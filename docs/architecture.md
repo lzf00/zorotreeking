@@ -807,6 +807,45 @@ Lighthouse 不吃这一套 —— 同样的假红会从别的审计工具反复�
 同样在检查内容文件，同样会红。这一轮把两条都改成 `--non-blocking`：检查照跑、`::warning`
 注解照发、失败项照列，只是不返回非零。CI 侧本来就是 `continue-on-error`，两边终于一致。
 
+### 五个区块，一份轮询（第 236 轮）
+
+`/invest/` 与 `/en/invest/` 共用 `InvestDashboardSections.astro`，里面 6 个 React 岛。
+这轮把其中 5 个（指数 / 情绪 / 板块 / 个股聚焦 ×2，共 709 行 TSX）换成共享渲染器 + 一个原生模块，
+只把持仓估值块（`LiveHoldings`，369 行）留到下一轮。
+
+发现的共同结构：这五个区块的行为**完全一样**——
+
+| 环节 | 行为 |
+|---|---|
+| 首屏 | 用构建快照（`wind-market-latest.json`）画内容 |
+| 挂载后 | 拉一次接口，成功就换掉整块 |
+| 轮询 | 交易时段内 60s（情绪 120s，冷启动 3.5s） |
+| 隐藏 | `document.hidden` 时暂停，`visibilitychange` 回来补一次 |
+| 失败 | 有旧数据就静默保留；只有"从来没成功过"才显示人话错误 + 重试 |
+
+所以入口只写一份 `mountWidget`，每个区块只声明「接口地址 / 轮询间隔 / 怎么合并」：
+
+```
+src/lib/invest-widgets-view.ts   renderIndices / renderMarketSentiment / renderSectorRanking / renderStockSpotlight
+src/entrypoints/invest-widgets.ts  KINDS = { indices, sentiment, sectors, spotlight } + mountWidget()
+src/components/invest/InvestDashboardSections.astro   SSR set:html + JSON 基线 + 挂载脚本
+```
+
+| 指标 | 改前 | 改后 |
+|---|---|---|
+| 岛数量 `/invest/` | 6 | **1**（只剩 LiveHoldings） |
+| 岛数量 `/en/invest/` | 8 | **3** |
+| 首屏 JS | ≈267 KB（React 运行时仍被那个岛拖着） | **仍 ≈267 KB** |
+| 关掉 JS | 4 块只有水合后的文案缺 | 指数/情绪/板块/个股表**都是 SSR 真内容** |
+
+**字节这轮为什么没降**：React 运行时（约 202 KB）是**页面级**依赖 —— 只要还剩一个岛，
+它就得下载。这轮减掉的是 5 个岛 chunk 与水合成本；真正的 202 KB 要等下一轮
+`LiveHoldings` 也改成原生模块才会掉。这也验证了第 235 轮记下的估算：
+**部分转换不会减少字节，直到最后一个岛消失。**
+
+时钟处理沿用上一轮的老规矩：渲染器不读时钟，`nowMs` 与 `closed` 由入口注入；
+构建时 `nowMs: null` / `closed: false`，所以「非交易时段」「（非今日）」只在客户端出现。
+
 ### 一个渲染器，两处调用（第 235 轮）
 
 `/invest/us-market/` 是全站最后一个**单页单岛、但结构最重**的面板：1 张温度计 + 3 张宏观卡 +

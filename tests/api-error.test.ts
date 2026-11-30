@@ -68,13 +68,11 @@ test("整句带标点，不会拼出「加载失败：(…」这种", () => {
 });
 
 test("6 个行情组件里不再有直接回显 d.error 的写法", async () => {
+  // 第 236 轮：四个行情区块改成原生模块，错误人话化收敛到入口的一处 apply/load
   const files = [
-    "src/components/MarketIndicesGrid.tsx",
-    "src/components/MarketSentiment.tsx",
-    "src/components/SectorRanking.tsx",
+    "src/entrypoints/invest-widgets.ts",
     "src/components/LiveHoldings.tsx",
     "src/entrypoints/etf-turnover.ts",
-    "src/components/StockSpotlight.tsx",
   ];
   for (const rel of files) {
     const src = await readFile(new URL(`../${rel}`, import.meta.url), "utf8");

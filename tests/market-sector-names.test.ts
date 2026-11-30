@@ -36,7 +36,9 @@ test("译文是纯 ASCII，避免英文页里冒中文", async () => {
 });
 
 test("看板把 lang 传到了板块列表，英文页才会翻译", async () => {
-  const src = await readFile(new URL("../src/components/SectorRanking.tsx", import.meta.url), "utf8");
-  assert.match(src, /sectorName\(s\.name, lang\)/);
-  assert.equal((src.match(/lang=\{lang\}/g) ?? []).length, 2, "两个 SectorList 都要传 lang");
+  // 第 236 轮：板块榜搬到共享渲染器，lang 一路传到 sectorName()
+  const src = await readFile(new URL("../src/lib/invest-widgets-view.ts", import.meta.url), "utf8");
+  assert.match(src, /sectorName\(item\.name, lang\)/);
+  assert.equal((src.match(/sectorList\(/g) ?? []).length, 3, "sectorList 定义 + 两个列表各一次");
+  assert.match(src, /renderSectorRanking[\s\S]{0,600}options\.lang/, "渲染入口要把 lang 传下去");
 });
