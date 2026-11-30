@@ -39,23 +39,22 @@ test("回车：有高亮开高亮项，没有就开第一条", () => {
 
 test("组件真的接上了：listbox/option/activedescendant 与按键处理（第 219 轮）", async () => {
   const { readFile } = await import("node:fs/promises");
-  const src = await readFile(new URL("../src/components/SearchModal.tsx", import.meta.url), "utf8");
-  assert.match(src, /role="listbox"/, "结果列表要有 listbox 语义");
-  assert.match(src, /role="option"/, "每条结果要有 option 语义");
-  assert.match(src, /aria-selected=\{i === activeIndex\}/, "高亮要能被辅助技术读出来");
-  assert.match(src, /aria-activedescendant=\{activeIndex >= 0/, "输入框要指向高亮项");
-  // 输入框在列表外面，键盘事件只会冒泡到根节点：
-  //   弹窗根节点 → handleKeyDown（内部先调 handleListKeys）
-  //   页面根节点 → handleListKeys
-  assert.match(src, /onKeyDown=\{handleKeyDown\}/, "弹窗根节点要接键盘处理");
-  assert.match(src, /onKeyDown=\{handleListKeys\}/, "页面模式根节点要接键盘处理");
-  const listboxBlocks = src.split('role="listbox"');
+  // 第 238 轮：标记在 src/lib/search-view.ts，键盘行为在 src/entrypoints/search.ts
+  const view = await readFile(new URL("../src/lib/search-view.ts", import.meta.url), "utf8");
+  const entry = await readFile(new URL("../src/entrypoints/search.ts", import.meta.url), "utf8");
+  assert.match(view, /role="listbox"/, "结果列表要有 listbox 语义");
+  assert.match(view, /role="option"/, "每条结果要有 option 语义");
+  assert.match(view, /aria-selected="\$\{active \? "true" : "false"\}"/, "高亮要能被辅助技术读出来");
+  assert.match(view, /attributes\["aria-activedescendant"\]/, "输入框要指向高亮项");
+  // 输入框在列表外面，键盘事件只会冒泡到根节点（弹窗与页面模式共用同一个处理器）
+  assert.match(entry, /root\.addEventListener\("keydown", onKeyDown/, "根节点要接键盘处理");
+  const listboxBlocks = view.split('role="listbox"');
   for (const block of listboxBlocks.slice(1)) {
     const body = block.slice(0, block.indexOf("</div>"));
     assert.ok(!/role="status"/.test(body), "listbox 里只能放 option，状态文案要在外面");
   }
-  assert.match(src, /event\.key === "ArrowDown"/);
-  assert.match(src, /event\.key === "Enter"/);
+  assert.match(entry, /event\.key === "ArrowDown"/);
+  assert.match(entry, /event\.key === "Enter"/);
 
   // 冒烟场景也要有，否则没人知道它在浏览器里到底还灵不灵
   const smoke = await readFile(new URL("../scripts/check-interactions.mjs", import.meta.url), "utf8");
@@ -64,19 +63,20 @@ test("组件真的接上了：listbox/option/activedescendant 与按键处理（
 
 test("「查看全部结果」不能说假话：页面模式首屏 20 条、可加载更多、条数照实写（第 220 轮）", async () => {
   const { readFile } = await import("node:fs/promises");
-  const src = await readFile(new URL("../src/components/SearchModal.tsx", import.meta.url), "utf8");
+  const src = await readFile(new URL("../src/lib/search-view.ts", import.meta.url), "utf8");
+  const entry = await readFile(new URL("../src/entrypoints/search.ts", import.meta.url), "utf8");
 
   // 浮层 10 条，搜索页首屏 20 条
-  assert.match(src, /const MODAL_SIZE = 10;/);
-  assert.match(src, /const PAGE_SIZE = 20;/);
-  assert.match(src, /const take = isPage \? PAGE_SIZE : MODAL_SIZE;/);
+  assert.match(src, /export const MODAL_SIZE = 10;/);
+  assert.match(src, /export const PAGE_SIZE = 20;/);
+  assert.match(entry, /const take = mode === "page" \? PAGE_SIZE : MODAL_SIZE;/);
 
   // 状态行与「已显示 x / 共 y 条」要用真实总数，不能用"已渲染条数"冒充
-  assert.match(src, /copy\.results\(total \?\? results\.length\)/, "状态行要用搜索返回的真实总数");
+  assert.match(entry, /copy\.results\(total \?\? results\.length\)/, "状态行要用搜索返回的真实总数");
   assert.match(src, /copy\.shown\(results\.length, total\)/);
   assert.match(src, /copy\.more\(total \?\? results\.length\)/, "跳转文案要写真实条数");
-  assert.match(src, /async function loadMore\(/, "要能继续加载，否则'全部结果'仍是空话");
-  assert.match(src, /handlesRef\.current\.slice\(results\.length/);
+  assert.match(entry, /async function loadMore\(/, "要能继续加载，否则'全部结果'仍是空话");
+  assert.match(entry, /handles\.slice\(results\.length/);
 
   // 两种语言都要有这三条文案
   for (const key of ["shown", "loadMore", "more"]) {

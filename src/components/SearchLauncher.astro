@@ -4,7 +4,7 @@
  *
  * 对外约定（页面里已有代码依赖这两个入口）：
  *   - `window.__openSearch()`：Navbar 放大镜、Footer、404、首页搜索框都会调它；
- *   - `/` 快捷键：以前由 SearchModal 自己监听，现在改到这里；等 modal 挂上后
+ *   - `/` 快捷键：以前由 搜索面板（src/entrypoints/search.ts） 自己监听，现在改到这里；等 modal 挂上后
  *     把快捷键让回给它（组件内部会覆盖 window.__openSearch 并自己接管 Esc）。
  *
  * 加载失败不阻塞页面：再点一次就会重试。

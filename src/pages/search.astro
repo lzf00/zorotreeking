@@ -11,7 +11,7 @@
  * build 期生成的，爬虫抓到空结果只会浪费预算。它也不在 sitemap 的静态清单里。
  */
 import BaseLayout from "@/layouts/BaseLayout.astro";
-import SearchModal from "@/components/SearchModal";
+import SearchBox from "@/components/SearchBox.astro";
 ---
 <BaseLayout title="搜索" description="全文检索站内文章、AI 日报、投资日报与徒步路线。" noindex>
   <section class="max-w-3xl mx-auto px-5 pt-16 pb-24">
@@ -24,7 +24,7 @@ import SearchModal from "@/components/SearchModal";
       在任意页面按 <kbd class="px-1.5 py-0.5 rounded border border-[var(--border)] text-[12px]">/</kbd> 也能唤起浮层搜索。
     </p>
 
-    <SearchModal client:load variant="page" initialOpen />
+    <SearchBox lang="zh" />
 
     <noscript>
       <p class="mt-6 text-sm text-[var(--text-secondary)]">

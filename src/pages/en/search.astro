@@ -8,7 +8,7 @@
  * 和中文页一样：noindex（结果页是薄内容）、不进 sitemap、也不该被 pagefind 索引。
  */
 import BaseLayout from "@/layouts/BaseLayout.astro";
-import SearchModal from "@/components/SearchModal";
+import SearchBox from "@/components/SearchBox.astro";
 ---
 <BaseLayout
   title="Search"
@@ -27,7 +27,7 @@ import SearchModal from "@/components/SearchModal";
       the search overlay.
     </p>
 
-    <SearchModal client:load variant="page" lang="en" initialOpen />
+    <SearchBox lang="en" />
 
     <noscript>
       <p class="mt-6 text-sm text-[var(--text-secondary)]">

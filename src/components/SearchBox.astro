@@ -1,0 +1,25 @@
+---
+/**
+ * `/search/` 的搜索块（第 238 轮：React 岛 → SSR 外壳 + 原生模块）。
+ *
+ * 外壳在构建时就把输入框、状态区、空状态文案渲染出来（`role="search"`，
+ * 不是模态 —— 页面模式不该声明 aria-modal）；交互由 `@/entrypoints/search` 接管：
+ * `?q=` 双向同步、↑/↓ 高亮、Enter 打开、加载更多。
+ */
+import { searchPageMarkup, type SearchLang } from "@/lib/search-view";
+
+interface Props {
+  /** 界面语言；`/en/search/` 传 `"en"`。索引本身语言无关。 */
+  lang?: SearchLang;
+}
+
+const { lang = "zh" } = Astro.props;
+---
+
+<div data-search-box data-lang={lang} set:html={searchPageMarkup(lang)}></div>
+
+<script>
+  import { mountSearchPage } from "@/entrypoints/search";
+
+  for (const root of document.querySelectorAll<HTMLElement>("[data-search-box]")) mountSearchPage(root);
+</script>

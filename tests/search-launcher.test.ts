@@ -14,10 +14,11 @@ test("搜索预取只拉 chunk，不能顺手把面板弹出来", async () => {
   assert.match(launcher, /__openSearch = \(\) => loadSearch\(true\)/);
   assert.doesNotMatch(launcher, /isTrigger\(event\.target\)\) loadSearch\(\)/, "预取不能等于打开");
 
-  const entry = await read("src/entrypoints/search.tsx");
+  const entry = await read("src/entrypoints/search.ts");
   // 挂载入口要能「静默挂载」，否则预取会把面板弹到用户脸上
   assert.match(entry, /\{ open = true \}: \{ open\?: boolean \} = \{\}/);
-  assert.match(entry, /<SearchModal initialOpen=\{open\}/);
+  assert.match(entry, /if \(initiallyOpen\) openModal\(\)/, "open:false 时只挂载、不展开");
+  assert.match(entry, /host\.innerHTML = searchModalMarkup\(lang\)/, "浮层 markup 来自共享渲染器");
 });
 
 test("搜索加载失败会回滚状态，允许再次点击重试", async () => {

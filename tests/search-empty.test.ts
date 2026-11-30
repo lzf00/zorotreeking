@@ -76,10 +76,10 @@ test("给出的入口都是站内真实存在的路由（源文件为证）", as
 });
 
 test("组件真的用上了它，并且带 data-search-empty 供交互测试定位", async () => {
-  const source = await read("src/components/SearchModal.tsx");
-  assert.match(source, /from "@\/lib\/search-empty"/);
+  // 第 238 轮：渲染器搬到 src/lib/search-view.ts（构建时与运行时共用）
+  const source = await read("src/lib/search-view.ts");
+  assert.match(source, /from "\.\/search-empty"/);
   assert.match(source, /searchEmptyState\(query, lang\)/, "必须按当前关键词与语言渲染");
-  assert.match(source, /data-search-empty=""/, "留一个稳定的选择器");
-  assert.match(source, /emptyBlock\(query, lang, "page"\)/);
-  assert.match(source, /emptyBlock\(query, lang, "modal"\)/);
+  assert.match(source, /data-search-empty/, "留一个稳定的选择器");
+  assert.match(source, /searchEmptyMarkup\(query, state\.lang, mode\)/, "两种模式共用同一份空状态");
 });

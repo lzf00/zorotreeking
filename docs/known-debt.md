@@ -1170,5 +1170,23 @@
 - **探针自己写错**：第一版桩数据用了 `510300/510500`（真实持仓是 `006551` 等），
   于是走到「返回数据格式不符合预期」分支，被误读成产品 bug —— 换成真实代码后一切正常。
 - **线上仍不可达**（第 232 轮起），本轮验证仍全部在本地 dist + Playwright。
-- **下一轮**：React 岛只剩 `/search/` 与 `/en/search/` 各一个（`SearchModal`，全站浮层，
-  约 202 KB React + 28 KB DOMPurify —— 最高风险，也是最后一块）。
+- **第 238 轮收尾**：搜索岛（`SearchModal`，581 行）已换成 SSR 外壳 + 原生模块，
+  全站 `<astro-island>` 归零；`/search/` 首屏 JS 49.5 KB（DOMPurify 28.3 + 搜索胶水 13.2），
+  首页 6.7 KB。行为（`?q=`、↑↓/Enter、焦点陷阱/归还、加载更多、XSS 消毒、关 JS）已用
+  Playwright + 路由桩验过。
+- **仍然装着 React**：`react` / `react-dom` / `@astrojs/react` 还在 `package.json` 里，
+  但已经没有岛了 —— 现在的使用者只有构建期的 SSR：`PhotoMap.tsx`（照片页的
+  `client:visible` 目前渲染成 0 个岛，实际没水合）与 `AIChatWidget.tsx` 里导出的
+  `ZoroChibiIcon`（被 `ChatLauncher.astro` 直接 import 做静态图标）。
+  **下一轮**：把这两个 `.tsx` 改成 `.astro`，然后 `npm uninstall react react-dom @astrojs/react`
+  —— 需要先确认照片页地图是否本就该水合（现在没水合，可能是历史遗留的死交互）。
+- **搜索 UI 需要人工看一眼**：换实现后 Tailwind class 全部换了写法（原来全是内联 style），
+  自动化只能验结构/行为/对比度，视觉间距要靠一次真机确认（线上恢复后）。
+
+## 第 238 轮（搜索岛下线）遗留
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| 视觉确认 | 待人工 | 搜索浮层与 `/search/` 的间距/边框/高亮改由 Tailwind class 实现（原为内联 style），行为与对比度已验证，视觉需看一眼 |
+| pagefind 体积 | 记录 | `/search/` 打开后 88 KB 是 pagefind 本体（js + worker），与框架无关；浮层模式只拉 46 KB（worker 仅在检索时起） |
+| React 依赖 | 待清 | 见上一条：只剩构建期 SSR 使用者，删依赖的下一步是把 `PhotoMap.tsx` / `AIChatWidget.tsx` 改成 `.astro` |

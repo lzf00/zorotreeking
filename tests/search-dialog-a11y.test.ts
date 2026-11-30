@@ -12,12 +12,13 @@ import { test } from "node:test";
 const read = (path: string) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 
 test("对话框标记：aria-modal + 可读标签 + 输入框标签 + 结果播报", async () => {
-  const modal = await read("src/components/SearchModal.tsx");
+  // 第 238 轮：markup 搬到共享渲染器（构建时与运行时同一份）
+  const modal = await read("src/lib/search-view.ts");
   assert.match(modal, /aria-modal="true"/, "缺 aria-modal，辅助技术不会把背景当不可交互");
   assert.match(modal, /role="dialog"/);
   // 第 188 轮起 label 走文案表（英文页用英文），但读屏用户听到的中文名不能变
-  assert.match(modal, /aria-label=\{copy\.dialog\}/, "对话框可读名要来自文案表");
-  assert.match(modal, /aria-label=\{copy\.ariaInput\}/, "只有 placeholder 不算标签");
+  assert.match(modal, /aria-label="\$\{esc\(copy\.dialog\)\}"/, "对话框可读名要来自文案表");
+  assert.match(modal, /aria-label="\$\{esc\(copy\.ariaInput\)\}"/, "只有 placeholder 不算标签");
   assert.match(modal, /dialog: "站内搜索"/, "中文可读名还是「站内搜索」");
   assert.match(modal, /ariaInput: "输入搜索关键词"/, "中文输入框可读名不能丢");
   assert.match(modal, /ariaInput: "Enter search keywords"/, "英文也要有可读名");
@@ -26,11 +27,11 @@ test("对话框标记：aria-modal + 可读标签 + 输入框标签 + 结果播�
 });
 
 test("焦点陷阱与焦点归还：代码里必须有这两段逻辑", async () => {
-  const modal = await read("src/components/SearchModal.tsx");
-  assert.match(modal, /function handleKeyDown/, "缺 Tab 键处理（焦点陷阱）");
-  assert.match(modal, /onKeyDown=\{handleKeyDown\}/, "Tab 处理没挂到对话框上");
-  assert.match(modal, /restoreFocusRef/, "关闭时应把焦点还给打开它的按钮");
-  assert.match(modal, /document\.contains\(target\)/, "要判断原元素是否还在文档里再聚焦");
+  const entry = await read("src/entrypoints/search.ts");
+  assert.match(entry, /function trapTab/, "缺 Tab 键处理（焦点陷阱）");
+  assert.match(entry, /event\.key === "Tab" && mode === "modal"\) trapTab/, "Tab 处理没挂到键盘事件上");
+  assert.match(entry, /restoreTarget/, "关闭时应把焦点还给打开它的按钮");
+  assert.match(entry, /document\.contains\(target\)/, "要判断原元素是否还在文档里再聚焦");
 });
 
 test("门禁里必须有真实的浏览器断言（否则只是纸面契约）", async () => {

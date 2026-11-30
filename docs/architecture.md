@@ -4206,6 +4206,60 @@ LCP > 3.5 s / CLS > 0.1 / a11y < 0.9 是硬拦、配置改了断言跟着变。
 
 修完才是真数字：**手机视口下点开灯箱 760–832 ms**（预算 200 ms）。
 
+### 站内搜索：最后一个 React 岛下线（第 238 轮）
+
+第 237 轮之后全站只剩两座岛：`/search/` 与 `/en/search/` 的 `SearchModal`（581 行 TSX，
+`client:load`，同时也是全站浮层）。这轮把它换成「SSR 外壳 + 原生模块」，
+**全站 `<astro-island>` 归零**（`grep -rl '<astro-island' dist --include=*.html` → 0 个文件）。
+
+结构照抄投资看板那两轮的成功套路：
+
+| 部分 | 文件 | 职责 |
+|---|---|---|
+| 渲染器 | `src/lib/search-view.ts` | 文案表 `COPY`、浮层/页面两套外壳 markup、结果区 markup、空状态 markup；纯字符串，不依赖任何库 |
+| 行为 | `src/entrypoints/search.ts` | `mountSearch(host,{open})` 浮层、`mountSearchPage(root)` 页面模式；搜索、`?q=` 同步、↑/↓、Enter、焦点陷阱、加载更多 |
+| 外壳 | `src/components/SearchBox.astro` | `/search/` 的 `role="search"` 外壳（构建时 `set:html`），底部 `<script>` 调 `mountSearchPage` |
+| 消毒 | 入口里的 DOMPurify | 只对 pagefind 返回的 `excerpt` 用，`ALLOWED_TAGS` 白名单、`ALLOWED_ATTR: []` 不变 |
+
+三条旧约束原样保留（都有守卫盯着）：浮层**只在点了才加载**（`SearchLauncher` 的
+预取/懒加载一行没改，普通页面仍不下载搜索代码）；页面模式是 landmark 而不是 `aria-modal`；
+结果 listbox 里只放 `option`，状态文案留在外面。
+
+| 指标 | 改前 | 改后 |
+|---|---|---|
+| 全站岛数（HTML 文件） | 2 | **0** |
+| `/search/` 首屏 JS | React 运行时（≈202 KB） + DOMPurify + 组件 | **49.5 KB / 10 chunk**（其中 DOMPurify 28.3 KB、搜索胶水 13.2 KB） |
+| 首页 JS | —— | **6.7 KB / 4 chunk**（`page` + 搜索/聊天启动器，无 React、无搜索代码） |
+| `/search/` HTML | 未测（旧版是 0 字节外壳 + 岛） | 121.8 KB（gzip 25.3 KB），输入框与「输入关键词开始搜索」在构建时就渲染 |
+
+`/search/` 打开后总下载 137 KB，其中 88 KB 是 pagefind 本体（`pagefind.js` 46 KB +
+`pagefind-worker.js` 42 KB）—— 那是搜索函数本身，只在这一页/唤起浮层时才拉，与框架无关。
+
+行为验证（Playwright + 路由桩，桩返回 25 条结果、摘录里带 `<mark>` 与 `<img onerror>`）：
+
+| 场景 | 结果 |
+|---|---|
+| `?q=digest` 深链 | 输入框预填、20 行结果、「已显示 20 / 25 条」、地址栏保持 |
+| 加载更多 | 按钮写「加载更多（5）」，点完 25 行 |
+| 输入新词 | `history.replaceState` 同步为 `/search/?q=%E6%8A%95%E8%B5%84`，不产生历史记录 |
+| ↑/↓ | `aria-activedescendant=search-result-1`、恰好 1 行 `aria-selected="true"`、`aria-expanded="true"` |
+| XSS | `<mark>` 保留、`<img>`/`<script>` 被剥离，`onerror` 未触发（`window.__xss` 为 null） |
+| 浮层 | 点放大镜打开：`aria-modal="true"`、焦点在框内、`role="status"` 存在、10 条结果、「在搜索页查看全部 25 条结果 →」链接到 `/search/?q=digest` |
+| Tab ×6 | 焦点始终留在对话框内（焦点陷阱） |
+| Esc | 关闭且焦点回到触发按钮（`activeElement.closest("[data-search-trigger]")`） |
+| `/` 唤起 + `__openSearch()` | 两条入口都能打开 |
+| 关 JS | `/search/` 的输入框与「输入关键词开始搜索（也可以按 / 唤起浮层）」都在，`<noscript>` 保留 |
+
+**踩坑（自伤，已修）**：`mountSearch` 的解构参数叫 `open`，内部又写 `function open()` ——
+`tsc` 报 6 个 `Duplicate identifier 'open'`。改成 `initiallyOpen` + `openModal/closeModal`。
+
+**踩坑（自伤，已修）**：第一版 pagefind 加载器把 `import()` 的模块命名空间赋给
+`window.pagefind`，覆盖了 pagefind 自己挂的接口（桩里尤其明显）→ 改成
+`window.pagefind = window.pagefind ?? mod`，两种导出形态都认。
+
+**探针自己写错**：第一次桩模块只有全局赋值、没有 `export`，于是 `search` 方法丢了、
+结果 0 行，被误读成「搜索没接上」；补上 `export const search` 后 20 行正常。
+
 ## 顺带做的两件事
 
 | 改动 | 效果 |
