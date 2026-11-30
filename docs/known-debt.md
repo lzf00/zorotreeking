@@ -1004,3 +1004,34 @@
   仍是 React，下一个候选是 `UsMarketDashboard` 或 `LiveHoldings`。
 - **仍未解（需你/服务器）**：nginx 三项、39 期摘要（需 LLM key）、giscus App、
   `/opt/wind-recap` 副本、留言时区、搜索面板的 React 运行时要不要换 Preact。
+
+## 第 232 轮追加：日报红了三天的根因
+
+- **症状**：2026-11-28 起，`Daily digest` 的 deploy job 每一步都停在「Unit and guard tests」，
+  日报进得了仓库、上不了线；`Content freshness watch` 连续红，`Weekly roundup`、
+  `Lighthouse CI` 也一起红。
+- **根因**：第 226 轮把 `FeedbackButtons` 从 `.tsx` 改成 `.astro` 并清掉了内容页的
+  hydration 指令，但 **`scripts/digest-fetch.ts` 里的 MDX 模板没跟着改** ——
+  生成器仍写 `import FeedbackButtons from "@/components/FeedbackButtons"` 和
+  `<FeedbackButtons … client:visible />`。于是 11-28/29/30 的日报（ai + invest × zh/en，
+  共 12 个文件）全都违反 `tests/feedback-icons.test.ts` 的守卫，CI 每天红一次。
+- **为什么本地一直绿**：本地跑测试时那三天的 fixture 还没被同一条流水线生成出来；
+  一旦 `git pull` 到 CI 提交的内容就会红。教训：**心口不一的守卫**——守卫在测试里，
+  被守的写法在生成器里，两者没有直接引用关系。现在补了
+  「生成器模板也必须跟上」这条守卫，直接扫 `scripts/digest-fetch.ts`。
+- **已修**：生成器模板改回 `.astro` 且不带 `client:*`；12 个已提交的日报机械修正
+  （只改 import 与指令，不动正文）；`npm test` 1059 通过 / 0 失败。
+- **仍待验证**：这只能让 CI 的测试步骤变绿；线上恢复还要等机器起来（见下）。
+
+## 第 232 轮追加二：搜索新鲜度探针的取样深度
+
+- **症状**：`check:search:dist` 判红 —— 「索引不是最新的：/ai/digest-2026-11-30/ 没有出现在
+  搜索结果（期望前 3 名）」。但索引其实是新的：同一页面查「intrinsic protein design」
+  就在结果里，查它自己的日期排第 **15** 名。
+- **根因**：pagefind 把 `2026-11-30` 拆成 `2026` / `11` / `30` 三个词元，正文里数字多的
+  页面全都命中（实测 **464 条**）。探针只挖前 10 名，于是「排名 15」被读成「没进索引」。
+  判据本身是对的（「有没有旧期压在它前面」），错的是取样深度。
+- **已修**：新鲜度探针的深度从 10 提到 60（其他查询仍是 10，避免多下 50 个碎片）；
+  新增守卫 `tests/search-freshness.test.ts`「日期探针必须挖到 60 名」。
+- **教训**：语料一长大，原先稳定的探针会因为「分词噪声变多」而假红。探针的判据和取样范围
+  要分开看 —— 判据说「新内容要压过旧内容」，取样范围说「你得先看见它」。

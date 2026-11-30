@@ -92,6 +92,15 @@ test("没有旧期压在前面就算新鲜（聚合页排前面是正常的）",
   assert.equal(hit.ok, true, hit.reason ?? "");
 });
 
+// 第 232 轮：真实事故。`2026-11-30` 在 pagefind 里被拆成 2026/11/30，正文里数字多的页面
+// 全都命中（实测 464 条），最新一期日报排在第 15 名 —— 索引是新的，红的是探针的取样深度。
+test("日期探针必须挖到 60 名（10 名会把分词噪声误判成索引没更新）", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const probe = await readFile(new URL("../scripts/check-search.mjs", import.meta.url), "utf8");
+  assert.match(probe, /probeQuery\(page, item\.date, 60\)/, "新鲜度探针要挖 60 名");
+  assert.match(probe, /async function probeQuery\(page, query, depth = 10\)/, "默认深度仍是 10，只有新鲜度探针加深");
+});
+
 test("完全没有命中仍然要红", () => {
   const hit = assertFreshHit({ rank: null, url: "/invest/digest-2026-11-21/", top: [] });
   assert.equal(hit.ok, false);

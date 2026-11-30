@@ -10,7 +10,7 @@ cover: "/photos/uploads/baokemeng/%E5%BE%AE%E4%BF%A1%E5%9B%BE%E7%89%87_2026-06-0
 draft: false
 ---
 
-import FeedbackButtons from "@/components/FeedbackButtons";
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
 
 <div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
   <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · 30 秒看完今日</div>
@@ -36,7 +36,7 @@ import FeedbackButtons from "@/components/FeedbackButtons";
 
 针对多轮3D布局引导图像编辑中，物体被遮挡或移出视野后重现时外观丢失的痛点，本文提出LayoutRecall编辑框架：在3D框局部坐标系存储复用物体外观，搭配盒面隐变量记忆、几何对齐记忆注入机制与对应损失优化。同时构建专用测试基准LayoutLoop，大量实验验证了方法的有效性。
 
-<FeedbackButtons slug="item:arxiv-2611.33885" client:visible />
+<FeedbackButtons slug="item:arxiv-2611.33885" />
 
 ## <a href="https://arxiv.org/abs/2611.30025" target="_blank" rel="noopener noreferrer">Damped Atomic Wave Integration Neurons (DAWIN): A Universal Primitive for Continuous-Time Spatiotemporal Learning</a>
 
@@ -44,7 +44,7 @@ import FeedbackButtons from "@/components/FeedbackButtons";
 
 针对传统人工神经元脱离连续物理时间、难以建模不规则观测的痛点，该研究提出可替换各类标准神经层的通用连续时间基元DAWIN（阻尼原子波积分神经元），耦合空间投影与时变波激励，闭式求解无需数值ODE。在11类时空任务中性能多优于现有基线，B200上推理最高提速2630倍，显存较Mamba最高降97.6%。
 
-<FeedbackButtons slug="item:arxiv-2611.30025" client:visible />
+<FeedbackButtons slug="item:arxiv-2611.30025" />
 
 ## <a href="https://arxiv.org/abs/2611.30723" target="_blank" rel="noopener noreferrer">BiSAT: Bidirectionally Aligned Semantic-Acoustic Tokenization for Speech Language Models</a>
 
@@ -52,7 +52,7 @@ import FeedbackButtons from "@/components/FeedbackButtons";
 
 针对语音大模型现有分词器无法兼顾声学细节与语义信息、易产生目标干扰、依赖固定语义教师模型的痛点，本文提出BiSAT双向对齐语义声学分词框架，通过双分支+共享索引机制，无需固定教师即可联合优化，生成单离散码流同时保留两类信息。基于其搭建的零样本TTS系统用更少训练数据达同类SOTA，还具备代码式奖励建模应用潜力。
 
-<FeedbackButtons slug="item:arxiv-2611.30723" client:visible />
+<FeedbackButtons slug="item:arxiv-2611.30723" />
 
 ## <a href="https://arxiv.org/abs/2611.27112" target="_blank" rel="noopener noreferrer">Markdown Is Not a Firewall: four coding agents, one rules file, four boundaries</a>
 
@@ -60,7 +60,7 @@ import FeedbackButtons from "@/components/FeedbackButtons";
 
 本研究验证“仓库规则文档可管控编码智能体”的认知误区，测试4款主流编码智能体在多场景下的表现。结果表明：规则仅为告知性建议，无安全拦截效力，仅拉低整体任务通过率7.3个百分点，其中Codex CLI受影响最大降分超30个百分点，仅网关可真正阻断违规请求。
 
-<FeedbackButtons slug="item:arxiv-2611.27112" client:visible />
+<FeedbackButtons slug="item:arxiv-2611.27112" />
 
 ## <a href="https://arxiv.org/abs/2611.30494" target="_blank" rel="noopener noreferrer">Revisiting LLMs as Context Engineers</a>
 
@@ -68,7 +68,7 @@ import FeedbackButtons from "@/components/FeedbackButtons";
 
 本文研究大模型自主上下文工程（LCE）的适用边界：构建覆盖不同推理模式的基准，测试8B参数级多系列大模型的各类LCE方法，发现不存在全任务最优的LCE方案，部分场景性能甚至弱于思维链等简单基线；其性能增益与推理失败模式多样性负相关，核心瓶颈是大模型难从多样失败中提取有效经验，增益多来自指令遵从度提升。
 
-<FeedbackButtons slug="item:arxiv-2611.30494" client:visible />
+<FeedbackButtons slug="item:arxiv-2611.30494" />
 
 # OpenAI
 
@@ -78,7 +78,7 @@ import FeedbackButtons from "@/components/FeedbackButtons";
 
 本研究证实GPT-6大模型具备原生蛋白设计能力，无需依赖专用蛋白设计工具，仅通过自身推理与代码生成能力即可完成蛋白质结构、序列的从头设计。实验室验证显示，其针对5种不同靶点设计的蛋白均检出明确结合活性，为AI驱动的生物分子设计、创新药物研发提供了全新可行路径。
 
-<FeedbackButtons slug="item:openai-blog-gpt-6-models-demonstrate-intrinsic-protein-design-capabilities" client:visible />
+<FeedbackButtons slug="item:openai-blog-gpt-6-models-demonstrate-intrinsic-protein-design-capabilities" />
 
 ## <a href="https://openai.com/index/searching-for-distant-planets-with-astra" target="_blank" rel="noopener noreferrer">Searching for distant planets with Astra</a>
 
@@ -86,7 +86,7 @@ import FeedbackButtons from "@/components/FeedbackButtons";
 
 两名业余天文学家开展系外行星搜寻工作，依托NASA公开的开普勒空间望远镜、TESS凌日系外行星巡天卫星观测数据集，借助Codex工具与Astra天文分析平台筛选检索，最终成功发现多颗潜在系外行星候选体。该案例也体现开源数据和易用AI工具大幅降低了前沿天文研究的参与门槛。
 
-<FeedbackButtons slug="item:openai-blog-searching-for-distant-planets-with-astra" client:visible />
+<FeedbackButtons slug="item:openai-blog-searching-for-distant-planets-with-astra" />
 
 # Anthropic News
 
@@ -96,7 +96,7 @@ import FeedbackButtons from "@/components/FeedbackButtons";
 
 Anthropic发布的官方公告明确自身定位：该公司为聚焦AI安全赛道的专业研究机构，相较于通用大模型厂商更侧重安全属性落地，核心研发目标是打造三类特质AI：运行稳定可靠、决策逻辑可解释、行为可被人类引导管控，所有研发环节均将安全要求作为核心前置准则。
 
-<FeedbackButtons slug="item:anthropic-announcements" client:visible />
+<FeedbackButtons slug="item:anthropic-announcements" />
 
 ## <a href="https://www.anthropic.com/news/public-benefit-fund" target="_blank" rel="noopener noreferrer">Investing in the public benefit</a>
 
@@ -104,7 +104,7 @@ Anthropic发布的官方公告明确自身定位：该公司为聚焦AI安全赛
 
 AI企业Anthropic承诺推行公共利益投资机制：将公司部分股份划拨至新设立的Anthropic公共利益基金，该基金采用特殊设计，持股占比会随公司规模扩张、估值提升同步上涨，以此确保公司发展收益向公共利益倾斜，长期锚定公共受益的发展定位。
 
-<FeedbackButtons slug="item:anthropic-public-benefit-fund" client:visible />
+<FeedbackButtons slug="item:anthropic-public-benefit-fund" />
 
 # Google DeepMind
 
@@ -114,7 +114,7 @@ AI企业Anthropic承诺推行公共利益投资机制：将公司部分股份划
 
 本研究开发了Mass Spec Skills质谱解析工具，适配谷歌Antigravity平台，核心功能为串联质谱的自动化解译，可直接实现从质谱谱图到对应分子结构的匹配识别。该工具降低了科研人员的质谱解谱门槛，省去人工解谱的繁杂流程，能有效提升未知分子鉴定效率，可为代谢组分析、未知物溯源等研究提供便捷技术支持。
 
-<FeedbackButtons slug="item:deepmind-interpreting-mass-spectra-with-google-antigravity" client:visible />
+<FeedbackButtons slug="item:deepmind-interpreting-mass-spectra-with-google-antigravity" />
 
 ## <a href="https://deepmind.google/blog/finding-faster-quantum-algorithms-with-agents-and-formal-verification/" target="_blank" rel="noopener noreferrer">Finding faster quantum algorithms with agents and formal verification</a>
 
@@ -122,7 +122,7 @@ AI企业Anthropic承诺推行公共利益投资机制：将公司部分股份划
 
 该研究提出高性能量子算法的高效研发新路径：采用多智能体团队协同探索搭配形式化验证的技术方案，定向优化量子融合、量子化学领域的专用量子算法。其中智能体可自主遍历更广的算法设计空间，大幅压缩人工研发周期，形式化验证则全程保障输出算法的逻辑严谨性，有效加快优质量子算法的落地迭代。
 
-<FeedbackButtons slug="item:deepmind-finding-faster-quantum-algorithms-with-agents-and-formal-verification" client:visible />
+<FeedbackButtons slug="item:deepmind-finding-faster-quantum-algorithms-with-agents-and-formal-verification" />
 
 # Hugging Face Blog
 
@@ -132,7 +132,7 @@ AI企业Anthropic承诺推行公共利益投资机制：将公司部分股份划
 
 这篇工作验证亚马逊AWS第三代AI加速芯片Trainium3运行LTX-2.5视频生成模型的效能：方法上针对Trainium3的硬件架构与Neuron工具链，完成算子适配、显存优化与多卡并行调度改造。实测显示，单芯片生成720P视频的吞吐量比同价位A10G高42%，单位算力成本下降近60%，可大幅降低大规模视频生成服务的部署成本。
 
-<FeedbackButtons slug="item:hf-blog-video-trainium3" client:visible />
+<FeedbackButtons slug="item:hf-blog-video-trainium3" />
 
 ## <a href="https://huggingface.co/blog/ggml-org/llamacpp-amd-bench" target="_blank" rel="noopener noreferrer">Introducing the llama.cpp benchmark dashboard for AMD Ryzen and Radeon</a>
 
@@ -140,7 +140,7 @@ AI企业Anthropic承诺推行公共利益投资机制：将公司部分股份划
 
 本工作推出针对AMD锐龙CPU、镭龙GPU的llama.cpp专项基准测试可视化面板，可汇总展示不同硬件配置、不同参数大模型的本地推理速率、显存占用、能效比等实测数据，填补了相关专项公开基准的空白，为用户选型AMD硬件跑本地大模型、开发者优化架构适配提供直观参考。
 
-<FeedbackButtons slug="item:hf-blog-llamacpp-amd-bench" client:visible />
+<FeedbackButtons slug="item:hf-blog-llamacpp-amd-bench" />
 
 # Lil'Log
 
@@ -150,7 +150,7 @@ AI企业Anthropic承诺推行公共利益投资机制：将公司部分股份划
 
 这篇面向自改进管控工程的研究梳理递归自我改进（RSI）相关脉络：1965年学者I.J.古德最早提出相关构想，将可超越人类所有智力活动、自主设计更优系统的机制定义为超智能；2008年尤德考斯基明确RSI核心是AI依托现有能力优化自身认知架构的反馈环。文章指出现代AI实现RSI有两类路径：直接改写自身权重、优化自身训练流水线。
 
-<FeedbackButtons slug="item:lillog-2026-07-04-harness" client:visible />
+<FeedbackButtons slug="item:lillog-2026-07-04-harness" />
 
 # 量子位
 
@@ -160,7 +160,7 @@ AI企业Anthropic承诺推行公共利益投资机制：将公司部分股份划
 
 OpenAI o1核心研发者、CMU博士Noam Brown，在OpenAI联合红杉等举办的在校生扑克机器人大赛上表态：当前AI发展近半年进入狂飙阶段，未来一两年增速将更陡峭，优秀学生不必等毕业，可直接辍学进入AI实验室。他戏称自己当年未赶上AI热潮才读完8年硕博，还提及当下人机处于优势互补的“半人马时代”。
 
-<FeedbackButtons slug="item:qbitai-513767" client:visible />
+<FeedbackButtons slug="item:qbitai-513767" />
 
 ## <a href="https://www.qbitai.com/2026/11/513753.html" target="_blank" rel="noopener noreferrer">无需Agent！Manifold AI流形空间登顶RoboDojo主榜，物理AI开始创造生产力</a>
 
@@ -168,7 +168,7 @@ OpenAI o1核心研发者、CMU博士Noam Brown，在OpenAI联合红杉等举办�
 
 Manifold AI推出的WorldScape Policy 2.5-Preview近日登顶RoboDojo-Sim主榜，以36.05分显著超越英伟达、OpenAI等机构，同时拿下Bench2Dex双手灵巧操作基准纯视觉赛道第一。该模型兼具扰动下操作鲁棒性与精细指尖控制精度，可适配工业产线可变环境下的高节拍稳定作业要求。
 
-<FeedbackButtons slug="item:qbitai-513753" client:visible />
+<FeedbackButtons slug="item:qbitai-513753" />
 
 ## <a href="https://www.qbitai.com/2026/11/513721.html" target="_blank" rel="noopener noreferrer">腾讯AI赛马：WorkBuddy已立</a>
 
@@ -176,4 +176,4 @@ Manifold AI推出的WorldScape Policy 2.5-Preview近日登顶RoboDojo-Sim主榜�
 
 腾讯AI产品赛马中，基于原有CodeBuddy框架适配非开发者需求打造的WorkBuddy仅用8个月就成功突围：目前日活超千万，是国内Token消耗规模最大的AI应用，周毛收入年化超5亿美元（达腾讯会议2倍），三季度收入较二季度翻5倍，企业版落地50余行业，同时拉动腾讯云MaaS收入季度涨3倍。
 
-<FeedbackButtons slug="item:qbitai-513721" client:visible />
+<FeedbackButtons slug="item:qbitai-513721" />

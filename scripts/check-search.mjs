@@ -290,15 +290,15 @@ export function formatSearchProbe({ rows, failures, empties, staleIndex = [], ti
   return lines.join("\n");
 }
 
-async function probeQuery(page, query) {
-  return page.evaluate(async (q) => {
+async function probeQuery(page, query, depth = 10) {
+  return page.evaluate(async ({ q, d }) => {
     const pagefind = await import("/pagefind/pagefind.js");
     await pagefind.init();
     const search = await pagefind.search(q);
     // 真正触发碎片下载的是 data()：只 search() 不 data() 测不出 403
-    const top = await Promise.all(search.results.slice(0, 10).map(async (result) => (await result.data()).url));
+    const top = await Promise.all(search.results.slice(0, d).map(async (result) => (await result.data()).url));
     return { total: search.results.length, top };
-  }, query);
+  }, { q: query, d: depth });
 }
 
 /** 从内容目录里找最新日报，用它来断言"索引是新的"。 */
@@ -379,7 +379,11 @@ async function main() {
     // 查日期排第 1 —— 那是分词和聚合页造成的噪声，不能当成"索引没更新"报红）。
     for (const item of freshness) {
       try {
-        const dateProbe = await probeQuery(page, item.date);
+        // 第 232 轮：日期探针要挖到 60 名。pagefind 把 `2026-11-30` 拆成 2026/11/30 三个词，
+        // 凡是正文里数字多的页面都会命中（实测 464 条），最新一期掉到第 15 名是**正常的**，
+        // 只挖前 10 名就会把"索引没更新"和"分词噪声"混为一谈 —— 判据仍然只看
+        // 「有没有旧期压在它前面」，但得先把名次挖出来。
+        const dateProbe = await probeQuery(page, item.date, 60);
         const dateRank = dateProbe.top.findIndex((u) => u.startsWith(item.url));
         const titleProbe = await probeQuery(page, item.title);
         const titleRank = titleProbe.top.findIndex((u) => u.startsWith(item.url));

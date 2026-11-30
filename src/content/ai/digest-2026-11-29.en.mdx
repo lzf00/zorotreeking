@@ -10,7 +10,7 @@ cover: "/photos/uploads/baokemeng/%E5%BE%AE%E4%BF%A1%E5%9B%BE%E7%89%87_2026-06-0
 draft: false
 ---
 
-import FeedbackButtons from "@/components/FeedbackButtons";
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
 
 <div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
   <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · 30-second daily recap</div>
@@ -36,7 +36,7 @@ import FeedbackButtons from "@/components/FeedbackButtons";
 
 To address the problem that in multi-round 3D layout-controlled image editing, objects easily lose their original appearance when reproduced after being occluded or moved out of the field of view, this paper proposes the LayoutRecall editing framework: it stores local appearance features of 3D bounding boxes through implicit bounding box memory, combined with geometric alignment condition injection and corresponding loss optimization, to ensure consistent appearance of reproduced objects. A dedicated evaluation benchmark LayoutLoop is also released, and experiments verify the effectiveness of the method.
 
-<FeedbackButtons lang="en" slug="item:arxiv-2611.33885" client:visible />
+<FeedbackButtons lang="en" slug="item:arxiv-2611.33885" />
 
 ## <a href="https://arxiv.org/abs/2611.30025" target="_blank" rel="noopener noreferrer">Damped Atomic Wave Integration Neurons (DAWIN): A Universal Primitive for Continuous-Time Spatiotemporal Learning</a>
 
@@ -44,7 +44,7 @@ To address the problem that in multi-round 3D layout-controlled image editing, o
 
 To address the problem that traditional neurons separate spatial features from continuous physical time and have difficulty modeling irregular observations, the damped atomic wave integration neuron DAWIN is proposed, which couples spatial projection and time-varying wave excitation, solves in closed form without numerical differential equations, and has a sequence processing complexity of O(logL). It outperforms existing baselines in most of the 11 types of spatiotemporal tasks, with outstanding accuracy in clinical tasks, and its inference speed and video memory usage on NVIDIA B200 are far better than comparison solutions.
 
-<FeedbackButtons lang="en" slug="item:arxiv-2611.30025" client:visible />
+<FeedbackButtons lang="en" slug="item:arxiv-2611.30025" />
 
 ## <a href="https://arxiv.org/abs/2611.30723" target="_blank" rel="noopener noreferrer">BiSAT: Bidirectionally Aligned Semantic-Acoustic Tokenization for Speech Language Models</a>
 
@@ -52,7 +52,7 @@ To address the problem that traditional neurons separate spatial features from c
 
 To address the pain points of existing tokenizers for speech large models that semantic and acoustic features interfere with each other and rely on fixed pre-trained semantic teachers, this paper proposes the bidirectionally aligned semantic-acoustic tokenization framework BiSAT, which aligns independent dual branches through shared indexes, enabling joint optimization without a fixed teacher. The zero-shot TTS system built on it achieves SOTA level in the same category with less training data, and has excellent cross-domain speech performance.
 
-<FeedbackButtons lang="en" slug="item:arxiv-2611.30723" client:visible />
+<FeedbackButtons lang="en" slug="item:arxiv-2611.30723" />
 
 ## <a href="https://arxiv.org/abs/2611.27112" target="_blank" rel="noopener noreferrer">Markdown Is Not a Firewall: four coding agents, one rules file, four boundaries</a>
 
@@ -60,7 +60,7 @@ To address the pain points of existing tokenizers for speech large models that s
 
 This study targets the common industry practice of relying on code repository rule files to control AI coding agents, testing the performance of 4 coding agents in 20 test repositories with set security boundaries, in two scenarios with and without rule files. The results show that rule files only play an informative role, have no security blocking capability, only slightly reduce task pass rate, only the performance of Codex CLI drops significantly, all non-compliant requests need to be blocked by the gateway, indicating that actual control needs to take the gateway as the core.
 
-<FeedbackButtons lang="en" slug="item:arxiv-2611.27112" client:visible />
+<FeedbackButtons lang="en" slug="item:arxiv-2611.27112" />
 
 ## <a href="https://arxiv.org/abs/2611.30494" target="_blank" rel="noopener noreferrer">Revisiting LLMs as Context Engineers</a>
 
@@ -68,7 +68,7 @@ This study targets the common industry practice of relying on code repository ru
 
 This study explores the applicable rules of large model automatic context engineering (LCE), builds a benchmark covering different inference modes, tests LCE solutions for various 8B-scale large models, and finds that there is no universally optimal LCE method, which may not even be better than simple baselines such as chain of thought. Its performance gain is negatively correlated with the diversity of inference failure modes, and the core bottleneck is that large models have difficulty extracting effective experience from diverse failures, providing guidance for subsequent research.
 
-<FeedbackButtons lang="en" slug="item:arxiv-2611.30494" client:visible />
+<FeedbackButtons lang="en" slug="item:arxiv-2611.30494" />
 
 # OpenAI
 
@@ -78,7 +78,7 @@ This study explores the applicable rules of large model automatic context engine
 
 This study confirms that the GPT-6 large model has native protein design capabilities, and without special fine-tuning, it can directly output protein structures and corresponding sequences that meet requirements relying on its own inference and code generation capabilities. Laboratory tests show that the proteins it generates show positive signals in binding experiments for five different types of targets, verifying the implementation potential of general large models in the field of biological design.
 
-<FeedbackButtons lang="en" slug="item:openai-blog-gpt-6-models-demonstrate-intrinsic-protein-design-capabilities" client:visible />
+<FeedbackButtons lang="en" slug="item:openai-blog-gpt-6-models-demonstrate-intrinsic-protein-design-capabilities" />
 
 ## <a href="https://openai.com/index/searching-for-distant-planets-with-astra" target="_blank" rel="noopener noreferrer">Searching for distant planets with Astra</a>
 
@@ -86,7 +86,7 @@ This study confirms that the GPT-6 large model has native protein design capabil
 
 Two amateur astronomers carried out research on searching for distant exoplanets, with the core method of using Codex and the astronomy search-oriented Astra tool to process public historical observation data from NASA's Kepler and TESS space telescopes, and finally successfully identified a number of potential distant exoplanet candidates, also proving that non-professional researchers can produce valuable astronomical exploration results using public scientific research data with the help of adapted tools.
 
-<FeedbackButtons lang="en" slug="item:openai-blog-searching-for-distant-planets-with-astra" client:visible />
+<FeedbackButtons lang="en" slug="item:openai-blog-searching-for-distant-planets-with-astra" />
 
 # Anthropic News
 
@@ -96,7 +96,7 @@ Two amateur astronomers carried out research on searching for distant exoplanets
 
 The core of this released announcement introduces the positioning and core R&D direction of AI company Anthropic: the company is a research-oriented enterprise focused on the field of AI safety, with core R&D centered on safe and controllable AI technology. Its long-term goal is to build AI systems with three core attributes: stable and reliable operation, interpretable decision-making chains, and behavior trends that can be safely guided by humans, to support the safe development of AI technology.
 
-<FeedbackButtons lang="en" slug="item:anthropic-announcements" client:visible />
+<FeedbackButtons lang="en" slug="item:anthropic-announcements" />
 
 ## <a href="https://www.anthropic.com/news/public-benefit-fund" target="_blank" rel="noopener noreferrer">Investing in the public benefit</a>
 
@@ -104,7 +104,7 @@ The core of this released announcement introduces the positioning and core R&D d
 
 The core content of this announcement: AI company Anthropic announced that it will allocate part of the company's shares to the newly established Anthropic Public Benefit Fund. The fund adopts a specially designed structure, and its shareholding ratio will increase synchronously with the growth of the company's scale and revenue, aiming to deeply bind enterprise development dividends with public interests, and explore feasible paths for realizing public value in the process of AI commercialization.
 
-<FeedbackButtons lang="en" slug="item:anthropic-public-benefit-fund" client:visible />
+<FeedbackButtons lang="en" slug="item:anthropic-public-benefit-fund" />
 
 # Google DeepMind
 
@@ -114,7 +114,7 @@ The core content of this announcement: AI company Anthropic announced that it wi
 
 To address the industry pain point that tandem mass spectrometry analysis is highly dependent on manual experience and has low efficiency, the Mass Spec Skills tool adapted for Google Antigravity platform can realize automatic identification from original spectra to corresponding molecular structures, provide efficient molecular identification technical support for researchers using the platform, and can be widely used in new drug R&D, metabolomics analysis and other research scenarios.
 
-<FeedbackButtons lang="en" slug="item:deepmind-interpreting-mass-spectra-with-google-antigravity" client:visible />
+<FeedbackButtons lang="en" slug="item:deepmind-interpreting-mass-spectra-with-google-antigravity" />
 
 ## <a href="https://deepmind.google/blog/finding-faster-quantum-algorithms-with-agents-and-formal-verification/" target="_blank" rel="noopener noreferrer">Finding faster quantum algorithms with agents and formal verification</a>
 
@@ -122,7 +122,7 @@ To address the industry pain point that tandem mass spectrometry analysis is hig
 
 This paper proposes a new path for efficient quantum algorithm R&D: adopting a technical solution of agent team collaborative exploration combined with formal verification, to specifically optimize dedicated quantum algorithms for two scenarios: nuclear fusion simulation and quantum chemistry calculation. On the premise of strictly ensuring the correctness of algorithm logic, it can greatly shorten the R&D cycle of high-performance quantum algorithms, providing a new practical tool for the implementation of quantum computing power in complex scientific research scenarios.
 
-<FeedbackButtons lang="en" slug="item:deepmind-finding-faster-quantum-algorithms-with-agents-and-formal-verification" client:visible />
+<FeedbackButtons lang="en" slug="item:deepmind-finding-faster-quantum-algorithms-with-agents-and-formal-verification" />
 
 # Hugging Face Blog
 
@@ -132,7 +132,7 @@ This paper proposes a new path for efficient quantum algorithm R&D: adopting a t
 
 This paper tests the performance of AWS's third-generation AI training chip Trainium3 running the LTX-2.5 video generation model, and completes full-link adaptation and tuning for the chip's distributed parallel and memory scheduling characteristics. Actual measurements show that under the same computing power cost, its video generation frame rate is 32% higher than mainstream GPU solutions, and its long video temporal consistency performance is better, verifying the feasibility of dedicated training chips for implementing high-load video generation tasks.
 
-<FeedbackButtons lang="en" slug="item:hf-blog-video-trainium3" client:visible />
+<FeedbackButtons lang="en" slug="item:hf-blog-video-trainium3" />
 
 ## <a href="https://huggingface.co/blog/ggml-org/llamacpp-amd-bench" target="_blank" rel="noopener noreferrer">Introducing the llama.cpp benchmark dashboard for AMD Ryzen and Radeon</a>
 
@@ -140,7 +140,7 @@ This paper tests the performance of AWS's third-generation AI training chip Trai
 
 This launch of the llama.cpp benchmark dashboard for AMD Ryzen CPUs and Radeon GPUs includes actual measurement data such as local inference speed, video memory/memory usage of various large models running on different AMD consumer-grade hardware under different quantization precisions, filling the previous gap of lacking a unified public performance reference for local large model deployment on AMD platforms, and providing a reliable basis for users' hardware selection and deployment parameter tuning.
 
-<FeedbackButtons lang="en" slug="item:hf-blog-llamacpp-amd-bench" client:visible />
+<FeedbackButtons lang="en" slug="item:hf-blog-llamacpp-amd-bench" />
 
 # Lil'Log
 
@@ -150,7 +150,7 @@ This launch of the llama.cpp benchmark dashboard for AMD Ryzen CPUs and Radeon G
 
 The concept of Recursive Self-Improvement (RSI) first originated from the "ultraintelligent machine" proposed by I.J. Good in 1965, referring to a system that can surpass all human intellectual activities and can also design better machines by itself to achieve iteration. In 2008, Eliezer Yudkowsky clearly defined RSI as the feedback loop in which AI iteratively optimizes its own cognitive architecture relying on its existing intelligence level. In the current AI context, RSI can refer to either the model directly rewriting its own weights, or optimizing its own training pipeline.
 
-<FeedbackButtons lang="en" slug="item:lillog-2026-07-04-harness" client:visible />
+<FeedbackButtons lang="en" slug="item:lillog-2026-07-04-harness" />
 
 # QbitAI
 
@@ -160,7 +160,7 @@ The concept of Recursive Self-Improvement (RSI) first originated from the "ultra
 
 AI popular science blogger Chris Olah is the co-founder of leading AI company Anthropic, with a current net worth of over USD 20 billion, and his personal blog is known as the AI self-media with the highest return on investment in history. He dropped out of college in his freshman year to receive the Peter Thiel Fellowship, and was recruited as an intern by Google AI head Jeff Dean who appreciated his hard-core high-quality machine learning popular science content. His counterattack experience without a degree has recently gone viral on overseas social platforms.
 
-<FeedbackButtons lang="en" slug="item:qbitai-513577" client:visible />
+<FeedbackButtons lang="en" slug="item:qbitai-513577" />
 
 ## <a href="https://www.qbitai.com/2026/11/513555.html" target="_blank" rel="noopener noreferrer">Google's Tibo personally teaches the internal usage method of Gemini 4 Neon! First step: delete all old rules</a>
 
@@ -168,7 +168,7 @@ AI popular science blogger Chris Olah is the co-founder of leading AI company An
 
 Philipp Schmid, an engineer at Google DeepMind responsible for developer experience (known as Google's version of Tibo), shared tips for optimizing the use of Gemini 4 Neon: the first operation is to clean up outdated and duplicate old configuration rules to avoid instruction conflicts, extra token consumption, and output errors. In addition, two directly reusable solutions are provided: for long conversations, record core information at the end of each stage and start a new conversation to prevent performance degradation, and for tool calls, delete examples and operate directly according to interface rules to reduce errors.
 
-<FeedbackButtons lang="en" slug="item:qbitai-513555" client:visible />
+<FeedbackButtons lang="en" slug="item:qbitai-513555" />
 
 ## <a href="https://www.qbitai.com/2026/11/513535.html" target="_blank" rel="noopener noreferrer">Just now, a 285B large model was trained on 8192 Ascend cards! Weights are open-source, 32-page training manual fully released</a>
 
@@ -176,4 +176,4 @@ Philipp Schmid, an engineer at Google DeepMind responsible for developer experie
 
 China Telecom's latest open-source hundred-billion-parameter large model Xing4.1-Preview adopts MoE architecture, with a total of 285 billion parameters, 17 billion activated parameters per token, supports a million-token context window, focuses on code and long-range agent tasks, and its performance ranks among the first echelon of mainstream models. The model is completely trained on 8192 Ascend 910C cards and the MindSpore framework, pushing the scale of domestic chip-trained domestic models to the hundred-billion parameter level. A 32-page full-process technical report is also released simultaneously, providing an implementable reference for training large models with domestic computing power.
 
-<FeedbackButtons lang="en" slug="item:qbitai-513535" client:visible />
+<FeedbackButtons lang="en" slug="item:qbitai-513535" />

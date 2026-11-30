@@ -807,6 +807,19 @@ Lighthouse 不吃这一套 —— 同样的假红会从别的审计工具反复�
 同样在检查内容文件，同样会红。这一轮把两条都改成 `--non-blocking`：检查照跑、`::warning`
 注解照发、失败项照列，只是不返回非零。CI 侧本来就是 `continue-on-error`，两边终于一致。
 
+### 生成器与组件分居两个文件，就只能靠守卫钉住（第 232 轮）
+
+第 226 轮把 `FeedbackButtons` 改成 `.astro` 并清掉内容页的 hydration 指令，测试写的是
+「`src/content/**/*.mdx` 里不许出现 `client:*`」。看上去天衣无缝 —— 但那些 MDX 是
+**`scripts/digest-fetch.ts` 每天生成的**。组件改了、生成器没改，于是三天后新生成的日报
+全套违反守卫，`Daily digest` 的 deploy job 卡在单元测试，日报「进了仓库、上不了线」，
+freshness 看门狗连红三天。
+
+这类故障的共同形状：**守卫扫的是产物，写产物的是另一个文件**。修法不是再加一条扫产物的
+断言，而是让守卫直接盯写产物的那一处 ——
+`tests/feedback-icons.test.ts` 现在同时断言「生成器导入 `.astro` 版」和「生成器不写
+`client:*`」。下次谁再改组件签名，模板不会静默掉队。
+
 ### 一张 12 行的表格，不该背着 202 KB 的 React（第 232 轮）
 
 `/invest/etf/` 顶部的成交表（`EtfLiveTurnover.tsx`，258 行）是整个页面唯一的岛，状态只有

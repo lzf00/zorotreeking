@@ -78,6 +78,18 @@ test("内容页不再有任何 hydration 指令（第 226 轮：按钮改成 Ast
   assert.deepEqual(offenders, [], `内容页里不该再有 hydration 指令：${offenders.slice(0, 3).join(", ")}`);
 });
 
+test("日报生成器的模板也必须跟上（第 232 轮：组件改了、生成器没改，CI 红了三天）", async () => {
+  // 起因：第 226 轮把 FeedbackButtons 改成 Astro 并清掉了内容页的 hydration 指令，
+  // 但 scripts/digest-fetch.ts 里的 MDX 模板还在写 `client:visible` 和 tsx 版 import。
+  // 于是 2026-11-28 起的日报全都不合规 → deploy job 的单元测试红 → 日报进得了仓库、
+  // 上不了线 → freshness 看门狗连着红。模板和组件分居两个文件，只能靠守卫钉住。
+  const generator = await read("scripts/digest-fetch.ts");
+  assert.match(generator, /@\/components\/FeedbackButtons\.astro/, "生成器要导入 .astro 版组件");
+  assert.doesNotMatch(generator, /components\/FeedbackButtons";/, "生成器不许再导入 tsx 版");
+  const hydrating = generator.match(/<FeedbackButtons[^>]*client:[a-z]+/g) ?? [];
+  assert.deepEqual(hydrating, [], "生成器不许再给内容页写 hydration 指令");
+});
+
 test("「日报页不再加载 React」这条场景只数本站脚本（否则会被第三方 client.js 误伤）", async () => {
   const src = await read("scripts/check-interactions.mjs");
   const at = src.indexOf("日报页不再加载 React");

@@ -279,7 +279,7 @@ async function buildAIDigest(date: string): Promise<void> {
   lines.push(`draft: false`);
   lines.push("---");
   lines.push("");
-  lines.push('import FeedbackButtons from "@/components/FeedbackButtons";');
+  lines.push('import FeedbackButtons from "@/components/FeedbackButtons.astro";');
   lines.push("");
   // TL;DR 浓缩区（不阻塞主流程，没有就不渲染）
   for (const l of renderTLDR(tldr)) lines.push(l);
@@ -314,7 +314,7 @@ async function buildAIDigest(date: string): Promise<void> {
         lines.push(sanitizeExternalTextForMdx(p.zhSummary));
         lines.push("");
       }
-      lines.push(`<FeedbackButtons slug="item:${itemSlug(p.source, p.url)}" client:visible />`);
+      lines.push(`<FeedbackButtons slug="item:${itemSlug(p.source, p.url)}" />`);
       lines.push("");
     }
   }
@@ -380,7 +380,7 @@ async function buildInvestDigest(date: string): Promise<void> {
   lines.push(`draft: false`);
   lines.push("---");
   lines.push("");
-  lines.push('import FeedbackButtons from "@/components/FeedbackButtons";');
+  lines.push('import FeedbackButtons from "@/components/FeedbackButtons.astro";');
   lines.push("");
   // 不写具体钟点：cron 改过两次，写死的时间会随时间烂掉（第 103 轮）。
   lines.push("> 由 cron 每日自动从同花顺 + 东方财富抓取，豆包改写摘要。**仅作信息整理，不构成投资建议。**");
@@ -413,7 +413,7 @@ async function buildInvestDigest(date: string): Promise<void> {
         lines.push(sanitizeExternalTextForMdx(n.zhSummary));
         lines.push("");
       }
-      lines.push(`<FeedbackButtons slug="item:${itemSlug(n.source, n.url)}" client:visible />`);
+      lines.push(`<FeedbackButtons slug="item:${itemSlug(n.source, n.url)}" />`);
       lines.push("");
     }
   }
