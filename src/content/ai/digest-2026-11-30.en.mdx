@@ -1,0 +1,179 @@
+---
+lang: en
+translationKey: digest-2026-11-30
+title: "Daily AI Highlights · 2026-11-30"
+description: "17 papers · Multi-source aggregation + AI summaries"
+date: 2026-11-30
+tags: [digest, auto, hf-papers, openai, anthropic, deepmind, hf-blog, lil-log]
+category: paper
+cover: "/photos/uploads/baokemeng/%E5%BE%AE%E4%BF%A1%E5%9B%BE%E7%89%87_2026-06-01_141831_744.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · 30-second recap of today's content</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Leading global AI institutions have consecutively announced new progress, with breakthroughs in OpenAI GPT-6, DeepMind quantum and molecular research</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Hugging Face has released multiple cutting-edge technical papers, along with new tools for video generation and hardware benchmarking</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">The domestic AI sector has seen dense updates: the father of o1 calls for entering the AI field as early as possible, and new achievements have been made in physics AI and Tencent's office AI</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">📈 Big Tech Updates</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔥 Technical Breakthroughs</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧠 Cutting-edge Papers</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">💡 Tool Releases</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">⚡ Industry Hot Topics</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2611.33885" target="_blank" rel="noopener noreferrer">LayoutRecall: Preserving Appearance in Multi-Round 3D Layout-Controlled Image Editing</a>
+
+*HF ★ 4 · Yankuan Chi, Xin Lin, Baihan Yang… · [HF Mirror](https://huggingface.co/papers/2611.33885)*
+
+Addressing the pain point of appearance loss when objects reappear after being occluded or moved out of the field of view in multi-round 3D layout-guided image editing, this paper proposes the LayoutRecall editing framework: it stores and reuses object appearance in the local coordinate system of 3D bounding boxes, paired with box surface latent variable memory, geometric alignment memory injection mechanism and corresponding loss optimization. A dedicated test benchmark LayoutLoop is also constructed, and extensive experiments verify the effectiveness of the method.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2611.33885" client:visible />
+
+## <a href="https://arxiv.org/abs/2611.30025" target="_blank" rel="noopener noreferrer">Damped Atomic Wave Integration Neurons (DAWIN): A Universal Primitive for Continuous-Time Spatiotemporal Learning</a>
+
+*HF ★ 3 · Byunggu Yu, Justin Kim · [HF Mirror](https://huggingface.co/papers/2611.30025)*
+
+Addressing the pain point that traditional artificial neurons are decoupled from continuous physical time and struggle to model irregular observations, this study proposes DAWIN (Damped Atomic Wave Integration Neurons), a universal continuous-time primitive that can replace various standard neural layers. It couples spatial projection and time-varying wave excitation, with a closed-form solution that requires no numerical ODE. It outperforms existing baselines in most of 11 types of spatiotemporal tasks, with inference speed up to 2630x faster on B200, and VRAM usage reduced by up to 97.6% compared to Mamba.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2611.30025" client:visible />
+
+## <a href="https://arxiv.org/abs/2611.30723" target="_blank" rel="noopener noreferrer">BiSAT: Bidirectionally Aligned Semantic-Acoustic Tokenization for Speech Language Models</a>
+
+*HF ★ 3 · Y. Lu, L. Wang, S. Okada · [HF Mirror](https://huggingface.co/papers/2611.30723)*
+
+Addressing the pain points of existing tokenizers for speech LLMs: failing to balance acoustic details and semantic information, being prone to target interference, and relying on fixed semantic teacher models, this paper proposes the BiSAT bidirectionally aligned semantic-acoustic tokenization framework. Through a dual-branch + shared index mechanism, it enables joint optimization without a fixed teacher, generating a single discrete code stream that retains both types of information. The zero-shot TTS system built on it achieves SOTA performance among similar models with less training data, and also has application potential for code-style reward modeling.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2611.30723" client:visible />
+
+## <a href="https://arxiv.org/abs/2611.27112" target="_blank" rel="noopener noreferrer">Markdown Is Not a Firewall: four coding agents, one rules file, four boundaries</a>
+
+*HF ★ 3 · Sandeep Dhuri · [HF Mirror](https://huggingface.co/papers/2611.27112)*
+
+This study verifies the cognitive misconception that "repository rule documents can control coding agents", testing the performance of 4 mainstream coding agents across multiple scenarios. The results show that rules are only informative suggestions with no security interception effect, only reducing the overall task pass rate by 7.3 percentage points. Codex CLI is the most affected, with a score drop of over 30 percentage points, and only gateways can truly block non-compliant requests.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2611.27112" client:visible />
+
+## <a href="https://arxiv.org/abs/2611.30494" target="_blank" rel="noopener noreferrer">Revisiting LLMs as Context Engineers</a>
+
+*HF ★ 10 · Junrui Zhang, Zeyu Xu, Runchuan Zhu… · [HF Mirror](https://huggingface.co/papers/2611.30494)*
+
+This paper studies the applicable boundaries of LLM autonomous context engineering (LCE): it constructs a benchmark covering different reasoning modes, tests various LCE methods on multiple series of 8B parameter LLMs, and finds that there is no LCE solution that is optimal for all tasks, with performance even weaker than simple baselines such as chain of thought in some scenarios. Its performance gain is negatively correlated with the diversity of reasoning failure modes, the core bottleneck is that LLMs struggle to extract effective experience from diverse failures, and most gains come from improved instruction compliance.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2611.30494" client:visible />
+
+# OpenAI
+
+## <a href="https://openai.com/index/gpt-6-models-demonstrate-intrinsic-protein-design-capabilities" target="_blank" rel="noopener noreferrer">GPT-6 models demonstrate intrinsic protein-design capabilities</a>
+
+*OpenAI*
+
+This study confirms that GPT-6 models have intrinsic protein design capabilities, no need to rely on dedicated protein design tools, and can complete de novo design of protein structures and sequences solely through its own inference and code generation capabilities. Laboratory verification shows that the proteins it designed for 5 different targets all have clear binding activity, providing a new feasible path for AI-driven biomolecular design and innovative drug R&D.
+
+<FeedbackButtons lang="en" slug="item:openai-blog-gpt-6-models-demonstrate-intrinsic-protein-design-capabilities" client:visible />
+
+## <a href="https://openai.com/index/searching-for-distant-planets-with-astra" target="_blank" rel="noopener noreferrer">Searching for distant planets with Astra</a>
+
+*OpenAI*
+
+Two amateur astronomers carried out exoplanet search work, relying on NASA's public observation datasets from the Kepler Space Telescope and TESS (Transiting Exoplanet Survey Satellite), and used the Codex tool and Astra astronomical analysis platform for screening and retrieval, finally successfully discovering multiple potential exoplanet candidates. This case also shows that open-source data and easy-to-use AI tools have greatly lowered the entry threshold for cutting-edge astronomical research.
+
+<FeedbackButtons lang="en" slug="item:openai-blog-searching-for-distant-planets-with-astra" client:visible />
+
+# Anthropic News
+
+## <a href="https://www.anthropic.com/news/announcements" target="_blank" rel="noopener noreferrer">Announcements</a>
+
+*Anthropic*
+
+Anthropic's official announcement clarifies its positioning: the company is a professional research institution focusing on the AI safety track. Compared with general LLM manufacturers, it pays more attention to the implementation of safety attributes. Its core R&D goal is to build AI with three characteristics: stable and reliable operation, interpretable decision-making logic, and behavior that can be guided and controlled by humans. All R&D links take safety requirements as the core pre-condition.
+
+<FeedbackButtons lang="en" slug="item:anthropic-announcements" client:visible />
+
+## <a href="https://www.anthropic.com/news/public-benefit-fund" target="_blank" rel="noopener noreferrer">Investing in the public benefit</a>
+
+*Anthropic*
+
+AI company Anthropic has committed to implementing a public benefit investment mechanism: part of the company's shares will be allocated to the newly established Anthropic Public Benefit Fund. The fund is specially designed so that its shareholding ratio will increase simultaneously with the expansion of the company's scale and the increase of its valuation, to ensure that the benefits of the company's development are tilted towards public interests, and the development orientation of public benefit is anchored in the long term.
+
+<FeedbackButtons lang="en" slug="item:anthropic-public-benefit-fund" client:visible />
+
+# Google DeepMind
+
+## <a href="https://deepmind.google/blog/interpreting-mass-spectra-with-google-antigravity/" target="_blank" rel="noopener noreferrer">From spectrum to structure: Identifying molecules with Mass Spec Skills for Google Antigravity</a>
+
+*Google DeepMind*
+
+This study developed the Mass Spec Skills mass spectrometry parsing tool, adapted for Google's Antigravity platform. Its core function is automated interpretation of tandem mass spectrometry, which can directly achieve matching and identification from mass spectrometry spectra to corresponding molecular structures. This tool lowers the threshold of mass spectrometry interpretation for researchers, eliminates the cumbersome process of manual spectrum interpretation, effectively improves the efficiency of unknown molecule identification, and can provide convenient technical support for research such as metabolomics analysis and unknown substance traceability.
+
+<FeedbackButtons lang="en" slug="item:deepmind-interpreting-mass-spectra-with-google-antigravity" client:visible />
+
+## <a href="https://deepmind.google/blog/finding-faster-quantum-algorithms-with-agents-and-formal-verification/" target="_blank" rel="noopener noreferrer">Finding faster quantum algorithms with agents and formal verification</a>
+
+*Google DeepMind*
+
+This study proposes a new efficient R&D path for high-performance quantum algorithms: adopting a technical solution of multi-agent team collaborative exploration paired with formal verification, to directionally optimize dedicated quantum algorithms in the fields of quantum fusion and quantum chemistry. Agents can autonomously traverse a wider algorithm design space, greatly reducing the manual R&D cycle, while formal verification ensures the logical rigor of the output algorithms throughout the process, effectively accelerating the implementation and iteration of high-quality quantum algorithms.
+
+<FeedbackButtons lang="en" slug="item:deepmind-finding-faster-quantum-algorithms-with-agents-and-formal-verification" client:visible />
+
+# Hugging Face Blog
+
+## <a href="https://huggingface.co/blog/video-trainium3" target="_blank" rel="noopener noreferrer">Taking Trainium3 to the Track: Generating Videos with LTX-2.5</a>
+
+*Hugging Face*
+
+This work verifies the performance of Amazon AWS's third-generation AI acceleration chip Trainium3 running the LTX-2.5 video generation model: in terms of method, operator adaptation, VRAM optimization and multi-card parallel scheduling transformation are completed for Trainium3's hardware architecture and Neuron toolchain. Actual tests show that the throughput of 720P video generation on a single chip is 42% higher than that of the A10G at the same price, and the unit computing cost is reduced by nearly 60%, which can greatly reduce the deployment cost of large-scale video generation services.
+
+<FeedbackButtons lang="en" slug="item:hf-blog-video-trainium3" client:visible />
+
+## <a href="https://huggingface.co/blog/ggml-org/llamacpp-amd-bench" target="_blank" rel="noopener noreferrer">Introducing the llama.cpp benchmark dashboard for AMD Ryzen and Radeon</a>
+
+*Hugging Face*
+
+This work launches a dedicated llama.cpp benchmark visualization dashboard for AMD Ryzen CPUs and Radeon GPUs, which can summarize and display measured data such as local inference speed, VRAM usage, and energy efficiency ratio for different hardware configurations and LLMs of different parameters. It fills the gap of relevant dedicated public benchmarks, and provides intuitive reference for users selecting AMD hardware to run local LLMs and developers optimizing architecture adaptation.
+
+<FeedbackButtons lang="en" slug="item:hf-blog-llamacpp-amd-bench" client:visible />
+
+# Lil'Log
+
+## <a href="https://lilianweng.github.io/posts/2026-07-04-harness/" target="_blank" rel="noopener noreferrer">Harness Engineering for Self-Improvement</a>
+
+*Lilian Weng*
+
+This study on self-improvement governance engineering sorts out the context related to Recursive Self-Improvement (RSI): In 1965, scholar I.J. Good first proposed the relevant concept, defining the mechanism that can surpass all human intellectual activities and independently design better systems as superintelligence; in 2008, Eliezer Yudkowsky clarified that the core of RSI is the feedback loop where AI optimizes its own cognitive architecture relying on its existing capabilities. The article points out that there are two paths for modern AI to achieve RSI: directly modifying its own weights, and optimizing its own training pipeline.
+
+<FeedbackButtons lang="en" slug="item:lillog-2026-07-04-harness" client:visible />
+
+# QbitAI
+
+## <a href="https://www.qbitai.com/2026/11/513767.html" target="_blank" rel="noopener noreferrer">Father of o1 advises top students to drop out as soon as possible: "If you wait until graduation to work on AI, it will be too late!"</a>
+
+*QbitAI*
+
+Noam Brown, core developer of OpenAI o1 and CMU PhD, stated at the college student poker robot competition co-hosted by OpenAI and Sequoia: AI development has entered an explosive phase in the past six months, and the growth rate will be even steeper in the next one to two years. Outstanding students do not have to wait for graduation, and can drop out directly to enter AI labs. He joked that he only finished his 8-year master's and PhD because he didn't catch up with the AI boom back then, and also mentioned that we are currently in the "Centaur Era" where humans and machines have complementary advantages.
+
+<FeedbackButtons lang="en" slug="item:qbitai-513767" client:visible />
+
+## <a href="https://www.qbitai.com/2026/11/513753.html" target="_blank" rel="noopener noreferrer">No Agent needed! Manifold AI's manifold space tops RoboDojo main leaderboard, physics AI starts creating productivity</a>
+
+*QbitAI*
+
+The WorldScape Policy 2.5-Preview launched by Manifold AI recently topped the main RoboDojo-Sim leaderboard, with a score of 36.05, significantly outperforming institutions such as NVIDIA and OpenAI. It also won first place in the pure vision track of the Bench2Dex bimanual dexterous manipulation benchmark. The model has both manipulation robustness under disturbance and fine fingertip control accuracy, and can adapt to the requirements of high-tempo stable operation in variable environments of industrial production lines.
+
+<FeedbackButtons lang="en" slug="item:qbitai-513753" client:visible />
+
+## <a href="https://www.qbitai.com/2026/11/513721.html" target="_blank" rel="noopener noreferrer">Tencent AI internal competition: WorkBuddy has come out on top</a>
+
+*QbitAI*
+
+In Tencent's internal AI product competition, WorkBuddy, built based on the original CodeBuddy framework adapted for non-developer needs, successfully broke through in only 8 months: it currently has over 10 million daily active users, is the AI application with the largest Token consumption scale in China, has an annualized weekly gross revenue of over 500 million US dollars (twice that of Tencent Meeting), its Q3 revenue is 5 times that of Q2, the enterprise version has been deployed in more than 50 industries, and it has also driven Tencent Cloud MaaS revenue to increase 3 times quarter-on-quarter.
+
+<FeedbackButtons lang="en" slug="item:qbitai-513721" client:visible />
