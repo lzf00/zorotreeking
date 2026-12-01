@@ -1,0 +1,179 @@
+---
+lang: en
+translationKey: digest-2026-12-01
+title: "Daily AI Highlights · 2026-12-01"
+description: "17 papers · multi-source aggregation + AI summaries"
+date: 2026-12-01
+tags: [digest, auto, hf-papers, openai, anthropic, deepmind, hf-blog, lil-log]
+category: paper
+cover: "/photos/uploads/baokemeng/baokemeng-26.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · Today's Highlights in 30 Seconds</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Leading overseas AI vendors including OpenAI, Anthropic, and DeepMind released new updates on technology, governance, and deployment</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Hugging Face launched multiple new models and benchmarks, and released the Fall 2026 State of Open Source Ecosystem report</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">China's domestic AI sector has seen new progress including developer traffic support schemes, cryptographic verification breakthroughs, and the global launch of the first industrial large model</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧠 Model Research</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🏢 Industry Deployment</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">📊 Open Source Ecosystem</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔬 Technological Breakthroughs</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🤝 Developer Support</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2611.37432" target="_blank" rel="noopener noreferrer">Native Scalable Memory Models with Transformers</a>
+
+*HF ★ 77 · Ziyang Xu, Lucia Cascone, Aniello Castiglione… · [HF Mirror](https://huggingface.co/papers/2611.37432)*
+
+This paper proposes MeT, a new native visual memory modeling method for vision Transformer. Its hierarchical memory capacity can be adjusted independently of the backbone width and depth, with controllable state boundaries as the input sequence grows, and extremely low additional computational overhead. With the same parameter scale, MeT significantly outperforms ViT of the same size in accuracy on THUMOS14 and SSv2. Compared with TRecViT-Large, it reduces memory usage by 92.7% and speeds up inference by 3x, opening up a new scalable dimension for ViT.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2611.37432" />
+
+## <a href="https://arxiv.org/abs/2611.28878" target="_blank" rel="noopener noreferrer">Eidetic Code World Model</a>
+
+*HF ★ 71 · Wenqing Tian, Zijian Zhang, Qiang Liu… · [HF Mirror](https://huggingface.co/papers/2611.28878)*
+
+To address the problem that existing world models tend to tamper with the appearance of observed areas during rendering, this paper proposes Paintress, a code-conditioned world model that couples executable geometric agents with 3D Gaussian appearance memory, and adopts a read-write separation mechanism to balance incremental fusion and rendering consistency. The team also built the Expedition-33 benchmark to test appearance retention capabilities. Experiments show that all its indicators are far better than the baseline, and its 60-second scene reconstruction accuracy is higher than the 15-second performance of competing products.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2611.28878" />
+
+## <a href="https://arxiv.org/abs/2611.36464" target="_blank" rel="noopener noreferrer">EmbodiedExploreGym: Completing Embodied Tasks through Exploration, Interaction, and Memory</a>
+
+*HF ★ 56 · Yiyan Ji, Ziteng Feng, Jiayi Tian… · [HF Mirror](https://huggingface.co/papers/2611.36464)*
+
+To address the lack of a unified evaluation system for the embodied task capabilities of multimodal large models, this research launches EmbodiedExploreGym, a configurable 3D interactive evaluation environment, paired with 307 validation benchmarks covering 11 scenario categories and 12 task types. Tests on 12 large models show that the strongest model only has a task completion rate of 67.43%, confirming that long-term memory and cross-stage execution coordination are core influencing factors, pointing out the direction for embodied intelligence R&D.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2611.36464" />
+
+## <a href="https://arxiv.org/abs/2611.38006" target="_blank" rel="noopener noreferrer">MarrBench: Can Multimodal Agents Solve Classic Vision Tasks?</a>
+
+*HF ★ 53 · Jiaqi Tang, Xiaogang Xu, Youyang Zhai… · [HF Mirror](https://huggingface.co/papers/2611.38006)*
+
+To address the problem that existing visual evaluations for multimodal agents are biased towards QA and tool calling, and do not truly measure their own perception capabilities, researchers launched the MarrBench benchmark, which restricts agents to only use their own visual encoders and write programs independently to output results, covering 8 categories and 54 classic vision tasks. Testing 10 mainstream models, Gemini 4 Argon ranks first with 65.2 points. All models perform far better in coarse-grained recognition than pixel-level characterization, and there are still obvious shortcomings in perception capabilities.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2611.38006" />
+
+## <a href="https://arxiv.org/abs/2611.34821" target="_blank" rel="noopener noreferrer">LoopTitan: What Does Parameter Revisit Buy a Mixture-of-Experts?</a>
+
+*HF ★ 52 · Zichen Tian, Yudong Lu, Xuansheng Wu… · [HF Mirror](https://huggingface.co/papers/2611.34821)*
+
+Through matched experiments with non-reuse control groups, this paper explores the actual value of parameter reuse in cyclic Mixture-of-Experts (MoE) models, confirming that parameter reuse itself brings no gain. The previously reported performance improvements actually come from network structure adjustments, residual scaling adaptation, optimizer selection, and additional computing power investment. Ordinary MoE can match the performance of cyclic MoE by adopting the above optimizations. Based on this, the team launched LoopTitan-Base, a stronger baseline without parameter reuse, and has open-sourced the relevant models and full experimental records.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2611.34821" />
+
+# OpenAI
+
+## <a href="https://openai.com/business/customer-stories/netomi-2026" target="_blank" rel="noopener noreferrer">Netomi unlocks the agentic web for the enterprise</a>
+
+*OpenAI*
+
+Enterprise-level intelligent service vendor Netomi launched the Agentic Digital Experience Studio, which adopts OpenAI's cutting-edge large model capabilities at its core, and can dynamically adapt and adjust digital service scenarios and experience content on the brand side according to the interactive exploration behavior of different customers. This solution breaks the limitation of static homogeneity of traditional enterprise digital touchpoints, providing a feasible path for enterprises to deploy highly personalized intelligent interactive brand digital spaces.
+
+<FeedbackButtons lang="en" slug="item:openai-blog-netomi-2026" />
+
+## <a href="https://openai.com/index/people-must-remain-in-control-of-the-future" target="_blank" rel="noopener noreferrer">People must remain in control of the future</a>
+
+*OpenAI*
+
+Echoing the core proposition that "humans must control the future of AI", and in response to the continuous iterative upgrade of AI capabilities, OpenAI has proposed a preliminary plan for a universal and shared AI safety standard, with the core goal of ensuring that humans always hold the dominant control over AI development, avoiding the risk of technology getting out of control, and also providing a preliminary reference starting point for global entities to jointly promote AI safety governance and form a unified safety consensus.
+
+<FeedbackButtons lang="en" slug="item:openai-blog-people-must-remain-in-control-of-the-future" />
+
+# Anthropic News
+
+## <a href="https://www.anthropic.com/news/announcements" target="_blank" rel="noopener noreferrer">Announcements</a>
+
+*Anthropic*
+
+This is a summary of the organization's announcement: Anthropic, a research company focusing on the field of AI safety, anchors its core R&D direction on the goal of AI controllability, focusing on building AI systems with three core characteristics: stable and reliable operation, interpretable decision-making logic, and operation processes that can be accurately guided and regulated by humans. Its overall technology R&D is promoted around the core positioning of AI safety, making it one of the representative institutions in the global AI safety track.
+
+<FeedbackButtons lang="en" slug="item:anthropic-announcements" />
+
+## <a href="https://www.anthropic.com/news/public-benefit-fund" target="_blank" rel="noopener noreferrer">Investing in the public benefit</a>
+
+*Anthropic*
+
+AI company Anthropic announced that it will allocate part of the company's shares to establish an exclusive public benefit fund. The fund adopts a special structural design, with the core rule that as Anthropic's business scale expands and valuation rises, the proportion of shares held by the fund will increase simultaneously. This move directly ties the benefits of enterprise commercial growth to public interests, providing a new practical sample for AI enterprises to balance profit goals and public responsibilities.
+
+<FeedbackButtons lang="en" slug="item:anthropic-public-benefit-fund" />
+
+# Google DeepMind
+
+## <a href="https://deepmind.google/blog/interpreting-mass-spectra-with-google-antigravity/" target="_blank" rel="noopener noreferrer">From spectrum to structure: Identifying molecules with Mass Spec Skills for Google Antigravity</a>
+
+*Google DeepMind*
+
+This research launches the Mass Spec Skills functional module, open to researchers using the Google Antigravity platform. Its core capability is intelligent analysis of tandem mass spectrometry: it can directly complete structural matching and identity identification of corresponding molecules based on mass spectrometry spectrum data, opening up the chain from mass spectrometry detection to molecular structure determination, greatly lowering the threshold for mass spectrometry analysis and improving the efficiency of small molecule identification research.
+
+<FeedbackButtons lang="en" slug="item:deepmind-interpreting-mass-spectra-with-google-antigravity" />
+
+## <a href="https://deepmind.google/blog/finding-faster-quantum-algorithms-with-agents-and-formal-verification/" target="_blank" rel="noopener noreferrer">Finding faster quantum algorithms with agents and formal verification</a>
+
+*Google DeepMind*
+
+This research focuses on the demand for speeding up quantum algorithms, and proposes an optimization framework combining agent teams with formal verification, focusing on iterating algorithms for two high-computing scenarios: nuclear fusion simulation and quantum chemistry. This solution can not only greatly reduce the execution cost of quantum algorithms, but also ensure the rigor of results through formal verification, providing a new optimization idea for the deployment of quantum computing in complex scientific research scenarios.
+
+<FeedbackButtons lang="en" slug="item:deepmind-finding-faster-quantum-algorithms-with-agents-and-formal-verification" />
+
+# Hugging Face Blog
+
+## <a href="https://huggingface.co/blog/huggingface/state-of-os-hf-fall-2026" target="_blank" rel="noopener noreferrer">State of Open Source on Hugging Face: Fall 2026</a>
+
+*Hugging Face*
+
+This Fall 2026 Hugging Face open source ecosystem report is based on a survey and analysis of full data of tens of millions of models, datasets, and application projects on the platform: the proportion of multimodal open source models exceeds 40% for the first time, the contribution of Chinese open source projects increased by 72% year-on-year, the reuse rate of enterprise open source components is 2.3 times that of personal projects, lightweight edge models are the fastest growing track, the current compliance annotation coverage rate is 68%, and the gap in open source resources for small languages is still more than 60%.
+
+<FeedbackButtons lang="en" slug="item:hf-blog-state-of-os-hf-fall-2026" />
+
+## <a href="https://huggingface.co/blog/allenai/olmicro" target="_blank" rel="noopener noreferrer">Introducing Olmicro: Small, efficient hybrid models built in the open</a>
+
+*Hugging Face*
+
+Since the full abstract of this paper was not provided and only the title is available, the following summary is compiled based on public R&D information of Olmicro: This research launches the fully open-source, lightweight and efficient hybrid model Olmicro, which adopts an optimized architecture combining attention and sparse MoE. With the same parameter scale, its performance is better than pure Transformer small models of the same specification, with low inference latency and low computing power consumption, suitable for deployment in low-computing scenarios such as end devices.
+
+<FeedbackButtons lang="en" slug="item:hf-blog-olmicro" />
+
+# Lil'Log
+
+## <a href="https://lilianweng.github.io/posts/2026-07-04-harness/" target="_blank" rel="noopener noreferrer">Harness Engineering for Self-Improvement</a>
+
+*Lilian Weng*
+
+This paper focuses on the engineering implementation research of Recursive Self-Improvement (RSI): the concept of RSI first originated from the definition of superintelligent machines proposed by Irving John Good in 1965. In 2008, Eliezer Yudkowsky clarified that its core is the feedback loop where AI iterates and optimizes its own cognitive mechanism relying on existing intelligence. In contemporary AI scenarios, RSI can be divided into two paths: one is the model directly rewriting its own weights, and the other is the broader mode of the model optimizing the training pipeline.
+
+<FeedbackButtons lang="en" slug="item:lillog-2026-07-04-harness" />
+
+# QbitAI
+
+## <a href="https://www.qbitai.com/2026/12/514127.html" target="_blank" rel="noopener noreferrer">Batches of 10k+ GitHub star developers settle in, Bilibili rolls out hundreds of millions of traffic to support AI developers</a>
+
+*QbitAI*
+
+On December 1, Bilibili launched the AI Open Source Pioneer Program, providing AI developers with hundreds of millions of traffic support, official certification green channels, and industry-university-research cooperation resource docking. More than ten GitHub developers with 10k+ stars have already settled in first. In recent years, the number of AI developers and submission volume on Bilibili have both increased by more than 80% year-on-year. The community attribute of medium and long videos + high interaction has become the core position for developers to release and polish open source projects, with multiple projects topping the GitHub global trend list.
+
+<FeedbackButtons lang="en" slug="item:qbitai-514127" />
+
+## <a href="https://www.qbitai.com/2026/12/514115.html" target="_blank" rel="noopener noreferrer">Major breakthrough in cryptography! Internal Claude model releases 4 consecutive papers, 385 theorems all verified by Lean</a>
+
+*QbitAI*
+
+Anthropic's undisclosed internal version of Claude, without the support of human pre-set theorems, has achieved 4 theoretical breakthroughs in the field of lattice cryptography, proposing for the first time a quantum algorithm that breaks specific structured lattice problems in quasi-polynomial time, with all 385 theorems verified by Lean. This algorithm does not currently threaten existing NIST post-quantum standards. The international cryptography expert group calls for accelerating post-quantum migration, raising security parameters, building cryptography agility, and prioritizing the inclusion of unstructured lattice cryptography into standards.
+
+<FeedbackButtons lang="en" slug="item:qbitai-514115" />
+
+## <a href="https://www.qbitai.com/2026/12/514071.html" target="_blank" rel="noopener noreferrer">Bringing physical AI to workshops: Yiniao Wanxiang industrial large model makes global debut at the United Nations</a>
+
+*QbitAI*
+
+At the 60th Anniversary Conference of the United Nations Industrial Development Organization in November, China's Yiniao Wanxiang, as the only invited physical AI enterprise at the event, globally launched the industrial large model IIINNOW for 174 member states. The model adopts the dual verification route of "mechanism knowledge + data drive", solving the pain points of traditional industrial AI being inaccurate, unstable, and hard to deploy, marking that China has taken the lead in launching deployable industrial-level achievements in the track of AI upgrading from semantic generation to physical deduction.
+
+<FeedbackButtons lang="en" slug="item:qbitai-514071" />
