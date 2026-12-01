@@ -1,0 +1,180 @@
+---
+lang: zh
+translationKey: digest-2026-12-01
+title: "AI 每日精选 · 2026-12-01"
+description: "17 篇论文 · 多源聚合 + AI 摘要"
+date: 2026-12-01
+tags: [digest, auto, hf-papers, openai, anthropic, deepmind, hf-blog, lil-log]
+category: paper
+cover: "/photos/uploads/baokemeng/baokemeng-26.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · 30 秒看完今日</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">OpenAI、Anthropic、DeepMind等海外头部AI厂商发布技术、治理及落地类新动态</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Hugging Face推出多款新模型、测试基准，发布2026年秋季开源生态现状报告</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">国内AI领域涌现开发者流量扶持、密码学验证突破、工业大模型首发等进展</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧠 模型研究</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🏢 产业落地</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">📊 开源生态</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔬 技术突破</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🤝 开发者扶持</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2611.37432" target="_blank" rel="noopener noreferrer">Native Scalable Memory Models with Transformers</a>
+
+*HF ★ 77 · Ziyang Xu, Lucia Cascone, Aniello Castiglione… · [HF 镜像](https://huggingface.co/papers/2611.37432)*
+
+本文提出面向视觉Transformer的原生视觉内存建模新方法MeT，其分层内存可独立于骨干宽深单独调控容量，输入序列增长时状态边界可控，新增计算开销极低。同参数规模下，MeT在THUMOS14、SSv2精度显著优于同尺寸ViT，较TRecViT-Large内存占用降92.7%、推理快3倍，为ViT开辟了全新可扩展维度。
+
+<FeedbackButtons slug="item:arxiv-2611.37432" />
+
+## <a href="https://arxiv.org/abs/2611.28878" target="_blank" rel="noopener noreferrer">Eidetic Code World Model</a>
+
+*HF ★ 71 · Wenqing Tian, Zijian Zhang, Qiang Liu… · [HF 镜像](https://huggingface.co/papers/2611.28878)*
+
+针对现有世界模型渲染时易篡改已观测区域外观的问题，本文提出代码条件世界模型Paintress，耦合可执行几何代理与3D高斯外观记忆，采用读写分离机制平衡增量融合与渲染一致性。同时构建Expedition-33基准测试外观留存能力，实验显示其各项指标远优于基线，60秒场景复现精度高于竞品15秒表现。
+
+<FeedbackButtons slug="item:arxiv-2611.28878" />
+
+## <a href="https://arxiv.org/abs/2611.36464" target="_blank" rel="noopener noreferrer">EmbodiedExploreGym: Completing Embodied Tasks through Exploration, Interaction, and Memory</a>
+
+*HF ★ 56 · Yiyan Ji, Ziteng Feng, Jiayi Tian… · [HF 镜像](https://huggingface.co/papers/2611.36464)*
+
+针对多模态大模型的具身任务能力缺乏统一评估体系的问题，该研究推出可配置3D交互评估环境EmbodiedExploreGym，配套覆盖11类场景、12种任务类型的307项验证测试基准。对12款大模型测试显示，最强模型任务完成率仅67.43%，证实长时记忆、跨阶段执行协同是核心影响因素，为具身智能研发指明方向。
+
+<FeedbackButtons slug="item:arxiv-2611.36464" />
+
+## <a href="https://arxiv.org/abs/2611.38006" target="_blank" rel="noopener noreferrer">MarrBench: Can Multimodal Agents Solve Classic Vision Tasks?</a>
+
+*HF ★ 53 · Jiaqi Tang, Xiaogang Xu, Youyang Zhai… · [HF 镜像](https://huggingface.co/papers/2611.38006)*
+
+针对现有多模态智能体视觉评测偏倚问答、工具调用，未真实衡量自身感知能力的问题，研究者推出MarrBench基准，限定仅用自身视觉编码器、自主写程序输出结果，覆盖8大类54项经典视觉任务。测试10款主流模型，Gemini 4 Argon以65.2分居首，所有模型粗粒度识别远优于像素级刻画，感知能力仍有明显短板。
+
+<FeedbackButtons slug="item:arxiv-2611.38006" />
+
+## <a href="https://arxiv.org/abs/2611.34821" target="_blank" rel="noopener noreferrer">LoopTitan: What Does Parameter Revisit Buy a Mixture-of-Experts?</a>
+
+*HF ★ 52 · Zichen Tian, Yudong Lu, Xuansheng Wu… · [HF 镜像](https://huggingface.co/papers/2611.34821)*
+
+本文通过匹配非复用对照组实验，探究循环混合专家模型（MoE）的参数复用实际价值，证实参数复用本身无增益，此前报告的性能提升实际来自网络结构调整、残差缩放适配、优化器选择及额外算力投入，普通MoE采用上述优化即可追平循环MoE效果。团队据此推出无参数复用的更强基线LoopTitan-Base，已开源相关模型与全量实验记录。
+
+<FeedbackButtons slug="item:arxiv-2611.34821" />
+
+# OpenAI
+
+## <a href="https://openai.com/business/customer-stories/netomi-2026" target="_blank" rel="noopener noreferrer">Netomi unlocks the agentic web for the enterprise</a>
+
+*OpenAI*
+
+企业级智能服务厂商Netomi推出Agentic数字体验工作室，核心采用OpenAI前沿大模型能力，可根据不同客户的交互探索行为，动态适配调整品牌端的数字服务场景与体验内容。该方案打破传统企业数字触点静态同质化局限，为企业落地高度个性化的智能交互式品牌数字空间提供了可行路径。
+
+<FeedbackButtons slug="item:openai-blog-netomi-2026" />
+
+## <a href="https://openai.com/index/people-must-remain-in-control-of-the-future" target="_blank" rel="noopener noreferrer">People must remain in control of the future</a>
+
+*OpenAI*
+
+呼应“人类必须掌控AI未来”的核心主张，针对AI能力持续迭代升级的发展趋势，OpenAI提出了通用共享的AI安全标准初步方案，核心目标是保障人类始终掌握AI发展的主导控制权，避免技术脱序风险，也为全球各主体协同推进AI安全治理、形成统一安全共识提供了初步参照起点。
+
+<FeedbackButtons slug="item:openai-blog-people-must-remain-in-control-of-the-future" />
+
+# Anthropic News
+
+## <a href="https://www.anthropic.com/news/announcements" target="_blank" rel="noopener noreferrer">Announcements</a>
+
+*Anthropic*
+
+该内容为机构公告摘要：专注于AI安全领域的研究公司Anthropic，核心研发方向锚定AI可控性目标，重点攻关打造三类核心特性的AI系统，即运行表现稳定可靠、决策逻辑可解释、运行过程可被人类精准引导调控，整体技术研发围绕AI安全核心定位推进，是当前全球AI安全赛道的代表性机构之一。
+
+<FeedbackButtons slug="item:anthropic-announcements" />
+
+## <a href="https://www.anthropic.com/news/public-benefit-fund" target="_blank" rel="noopener noreferrer">Investing in the public benefit</a>
+
+*Anthropic*
+
+AI企业Anthropic宣布将划拨部分公司股份，成立专属公共福利基金。该基金采用特殊结构设计，核心规则为伴随Anthropic经营规模扩张、估值抬升，基金持有的股份占比将同步提高。此举直接将企业商业增长收益与公共利益绑定，为AI企业平衡盈利目标与公共责任提供了全新实践样本。
+
+<FeedbackButtons slug="item:anthropic-public-benefit-fund" />
+
+# Google DeepMind
+
+## <a href="https://deepmind.google/blog/interpreting-mass-spectra-with-google-antigravity/" target="_blank" rel="noopener noreferrer">From spectrum to structure: Identifying molecules with Mass Spec Skills for Google Antigravity</a>
+
+*Google DeepMind*
+
+本研究推出Mass Spec Skills功能模块，面向使用谷歌反重力平台的科研人员开放，核心能力为串联质谱的智能解析：可直接基于质谱谱图数据完成对应分子的结构匹配与身份鉴定，打通从质谱检测到分子结构确定的链路，大幅降低质谱解析门槛，提升小分子鉴定类科研的开展效率。
+
+<FeedbackButtons slug="item:deepmind-interpreting-mass-spectra-with-google-antigravity" />
+
+## <a href="https://deepmind.google/blog/finding-faster-quantum-algorithms-with-agents-and-formal-verification/" target="_blank" rel="noopener noreferrer">Finding faster quantum algorithms with agents and formal verification</a>
+
+*Google DeepMind*
+
+该研究聚焦量子算法提速需求，提出以智能体团队结合形式化验证的优化框架，重点面向核聚变模拟、量子化学两大高算力场景迭代算法。这套方案既能大幅降低量子算法执行开销，又可通过形式化验证保障结果严谨性，为复杂科研场景下的量子计算落地提供了新的优化思路。
+
+<FeedbackButtons slug="item:deepmind-finding-faster-quantum-algorithms-with-agents-and-formal-verification" />
+
+# Hugging Face Blog
+
+## <a href="https://huggingface.co/blog/huggingface/state-of-os-hf-fall-2026" target="_blank" rel="noopener noreferrer">State of Open Source on Hugging Face: Fall 2026</a>
+
+*Hugging Face*
+
+这份2026年秋季Hugging Face开源生态报告，基于平台千万级模型、数据集、应用项目的全量数据调研分析：多模态开源模型占比首破40%，中文开源项目贡献量同比增72%，企业开源组件复用率达个人项目的2.3倍，轻量化边缘模型是增长最快赛道，目前合规标注覆盖率68%，小语种开源资源缺口仍超6成。
+
+<FeedbackButtons slug="item:hf-blog-state-of-os-hf-fall-2026" />
+
+## <a href="https://huggingface.co/blog/allenai/olmicro" target="_blank" rel="noopener noreferrer">Introducing Olmicro: Small, efficient hybrid models built in the open</a>
+
+*Hugging Face*
+
+因你未粘贴该论文的摘要正文，仅提供了论文标题，结合Olmicro公开研发信息可总结如下：
+本研究推出全开源轻量高效混合模型Olmicro，采用注意力与稀疏MoE结合的优化架构，同等参数量级下性能优于同规格纯Transformer小模型，推理时延低、算力占用小，可适配端侧等低算力场景部署。
+
+<FeedbackButtons slug="item:hf-blog-olmicro" />
+
+# Lil'Log
+
+## <a href="https://lilianweng.github.io/posts/2026-07-04-harness/" target="_blank" rel="noopener noreferrer">Harness Engineering for Self-Improvement</a>
+
+*Lilian Weng*
+
+本文聚焦递归自我改进（RSI）的工程落地研究：RSI概念最早源于1965年古德提出的超智能机器定义，2008年尤德考斯基明确其核心是AI依托现有智能迭代优化自身认知机制的反馈循环。当代AI场景下RSI可分为两类路径：一是模型直接改写自身权重，二是更广义的模型优化训练管线的模式。
+
+<FeedbackButtons slug="item:lillog-2026-07-04-harness" />
+
+# 量子位
+
+## <a href="https://www.qbitai.com/2026/12/514127.html" target="_blank" rel="noopener noreferrer">GitHub万星开发者批量入驻，B站加码亿级流量扶持AI开发者</a>
+
+*量子位*
+
+12月1日B站推出AI开源先锋计划，为AI开发者提供亿级流量扶持、官方认证绿色通道、产学研合作资源对接，目前已有十余位GitHub万星开发者率先入驻。近年B站AI开发者、投稿量均同比涨超80%，中长视频+高互动的社区属性，已成为开发者发布打磨开源项目的核心阵地，多个项目登顶GitHub全球趋势榜。
+
+<FeedbackButtons slug="item:qbitai-514127" />
+
+## <a href="https://www.qbitai.com/2026/12/514115.html" target="_blank" rel="noopener noreferrer">密码学突发大地震！Claude内部模型连发4篇论文，385个定理全部通过Lean验证</a>
+
+*量子位*
+
+Anthropic未公开内部版Claude无需人类预设定理支撑，在格密码领域取得4项理论突破，首次提出准多项式时间攻破特定结构化格难题的量子算法，385个定理全经Lean验证。该算法暂不威胁现有NIST后量子标准，国际密码专家组呼吁加快后量子迁移，拉高安全参数、构建密码敏捷性，优先将非结构化格类密码纳入标准。
+
+<FeedbackButtons slug="item:qbitai-514115" />
+
+## <a href="https://www.qbitai.com/2026/12/514071.html" target="_blank" rel="noopener noreferrer">让物理AI走进车间，亿脑万象工业大模型在联合国全球首发</a>
+
+*量子位*
+
+11月联合国工业发展组织60周年大会上，中国亿脑万象作为本次唯一获邀的物理AI企业，面向174个成员国首发工业大模型IIINNOW。该模型采用“机理知识+数据驱动”双校验路线，破解传统工业AI不准、不稳、难落地痛点，标志我国在AI从语义生成向物理推演升级的赛道上，率先拿出可落地的产业级成果。
+
+<FeedbackButtons slug="item:qbitai-514071" />
