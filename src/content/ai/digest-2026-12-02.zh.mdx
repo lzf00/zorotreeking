@@ -1,0 +1,180 @@
+---
+lang: zh
+translationKey: digest-2026-12-02
+title: "AI 每日精选 · 2026-12-02"
+description: "17 篇论文 · 多源聚合 + AI 摘要"
+date: 2026-12-02
+tags: [digest, auto, hf-papers, openai, anthropic, deepmind, hf-blog, lil-log]
+category: paper
+cover: "/photos/uploads/baokemeng/baokemeng-31.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · 30 秒看完今日</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">OpenAI官宣ChatGPT功能更新、与AWS扩大合作，Anthropic、DeepMind同步发布多项全新AI成果</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Hugging Face接连发布智能体框架、视频生成、多语言评测、开源科研Agent等技术成果</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">国内AI产业落地进展加速，覆盖超算算力、行业评测、物理AI操作系统等多个核心领域</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔥 大厂动态</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧠 智能体研究</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🎬 生成AI</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔬 科研应用</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">⚡ 国内落地</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.02442" target="_blank" rel="noopener noreferrer">Freehand: The Bitter Lesson Comes to Agent Harnesses</a>
+
+*HF ★ 132 · Zezi Zeng, Yuke Zhao, Muzhao Tian… · [HF 镜像](https://huggingface.co/papers/2612.02442)*
+
+本研究验证AI领域“痛苦教训”已延伸至智能体框架：现有主流框架预设任务流程、工具调用等规则，适配弱模型但会限制前沿大模型发挥。
+团队推出Freehand通用框架，仅为模型提供终端、专属内存与资源计量，其余决策完全交予模型自主。测试显示其在5类场景、3款前沿大模型上平均得分高5.1分、成本降49%、速度快17%~62%，证实模型越强，最优框架所需的预设干预越少。
+
+<FeedbackButtons slug="item:arxiv-2612.02442" />
+
+## <a href="https://arxiv.org/abs/2612.02428" target="_blank" rel="noopener noreferrer">Video Models as Generative Renderers: Foundations, Interfaces, Systems, and Beyond</a>
+
+*HF ★ 114 · Xinye Li, Liuzhou Zhang, Te Sun… · [HF 镜像](https://huggingface.co/papers/2612.02428)*
+
+该研究提出将“内容定义与渲染拆分”的文生视频新范式命名为「生成渲染器」，指出视频生成正从开放创作转向忠实条件渲染。研究将外部控制输入划分为4级规范阶梯，调研340篇相关工作、对比72个代表性系统，分析范式转移动因，预判技术演进方向，讨论了相关技术挑战与回归端到端生成的适用场景。
+
+<FeedbackButtons slug="item:arxiv-2612.02428" />
+
+## <a href="https://arxiv.org/abs/2611.41901" target="_blank" rel="noopener noreferrer">EnvOpt: Closed-Loop Environment Optimization for Agent Post-Training</a>
+
+*HF ★ 85 · Zisu Huang, Zicong Zhang, Jingwen Xu… · [HF 镜像](https://huggingface.co/papers/2611.41901)*
+
+针对工具智能体递归自提升时易出现行为与训练目标脱节、环境实现失准、反馈利用低效等问题，本文提出EnvOpt闭环环境优化框架，依托可追溯行为图谱、迭代环境构建、目标导向上下文优化三大模块，实现环境生成与智能体迭代适配。多基准测试显示，该方案可显著提升目标智能体性能，普通基线无稳定提升效果。
+
+<FeedbackButtons slug="item:arxiv-2611.41901" />
+
+## <a href="https://arxiv.org/abs/2612.02431" target="_blank" rel="noopener noreferrer">EvalOpt: Evolving Evaluators for Open-Ended Tasks with Human Feedback</a>
+
+*HF ★ 61 · Muzhao Tian, Anzhe Cheng, Zezi Zeng… · [HF 镜像](https://huggingface.co/papers/2612.02431)*
+
+针对开放任务现有评估方法与人类偏好对齐度不足的问题，提出基于人类反馈的EvalOpt框架：固定基座权重，融合分歧偏好挖掘与深度优先评估器演化，迭代中保留验证集最优版本。19个领域测试集配对准确率达69.6%，较最优基线高5.5个百分点，人类盲测对其引导的生成结果偏好率近60%，显著优于种子评估器。
+
+<FeedbackButtons slug="item:arxiv-2612.02431" />
+
+## <a href="https://arxiv.org/abs/2612.02084" target="_blank" rel="noopener noreferrer">Sage-Interaction, an Omni Interaction Model with Agentic Task Delegation</a>
+
+*HF ★ 56 · Luxin Xu, Zhiqiu Zhang, Song Dai… · [HF 镜像](https://huggingface.co/papers/2612.02084)*
+
+本文提出通用交互模型Sage-Interaction，融合全双工通信与代理任务异步后台委派能力。训练阶段采用多智能体角色扮演生成真实场景交互数据，设计适配音视频信号密度差异的不对称监督目标；推理时前后端分离，可边交互边处理长时任务。该模型在全双工对话、流媒体视频理解、任务委派三类任务上均达SOTA，响应延迟低至1秒级。
+
+<FeedbackButtons slug="item:arxiv-2612.02084" />
+
+# OpenAI
+
+## <a href="https://openai.com/index/bringing-dots-to-more-people-in-chatgpt" target="_blank" rel="noopener noreferrer">Bringing dots to more people in ChatGPT</a>
+
+*OpenAI*
+
+近日OpenAI面向全球所有ChatGPT Plus订阅用户正式上线Dots功能。该功能定位为主动式智能助理，可自主处理各类日常事务，支持跨应用协同操作，同时覆盖居家、办公等多场景辅助需求，有效降低用户跨工具操作成本，大幅提升了ChatGPT的落地实用价值。
+
+<FeedbackButtons slug="item:openai-blog-bringing-dots-to-more-people-in-chatgpt" />
+
+## <a href="https://openai.com/index/openai-aws-reinvent-2026" target="_blank" rel="noopener noreferrer">OpenAI and AWS expand partnership at re:Invent</a>
+
+*OpenAI*
+
+在AWS re:Invent全球大会上，OpenAI与AWS正式宣布扩大现有合作关系。本次合作面向企业客户需求，依托双方在大模型技术与云基础设施领域的优势，既可以帮助企业强化网络安全防御能力，也能降低AI落地门槛，推动AI技术在各行业从试点走向规模化生产部署，为企业数字化转型赋能。（全文共118字）
+
+<FeedbackButtons slug="item:openai-blog-openai-aws-reinvent-2026" />
+
+# Anthropic News
+
+## <a href="https://www.anthropic.com/news/announcements" target="_blank" rel="noopener noreferrer">Announcements</a>
+
+*Anthropic*
+
+本次公告披露AI安全领域研发企业Anthropic的核心定位与发展方向：该企业深耕AI安全技术研发，核心目标是打造兼具可靠性、可解释性、可操控性的AI系统，旨在从技术底层化解AI不可控、难溯源等安全隐患，为通用AI技术的安全落地和合规应用筑牢技术底座。
+
+<FeedbackButtons slug="item:anthropic-announcements" />
+
+## <a href="https://www.anthropic.com/news/public-benefit-fund" target="_blank" rel="noopener noreferrer">Investing in the public benefit</a>
+
+*Anthropic*
+
+AI企业Anthropic发布公共利益投资计划：其新设独立实体「Anthropic公益基金」将获配公司部分股份，且基金持股比例会随公司规模扩张自动上调。这一绑定企业成长与公共收益的特殊架构，可确保公司发展红利持续反哺社会，是AI商业实体探索公益绑定机制的新尝试。
+
+<FeedbackButtons slug="item:anthropic-public-benefit-fund" />
+
+# Google DeepMind
+
+## <a href="https://deepmind.google/blog/cellgemma-predicting-cell-responses-to-help-accelerate-cancer-research/" target="_blank" rel="noopener noreferrer">CellGemma: Predicting cell responses to help accelerate cancer research</a>
+
+*Google DeepMind*
+
+本文推出面向癌症研究的AI模型CellGemma，针对现有工具难以精准预测细胞对药物、基因扰动响应的痛点，整合多组学细胞数据、癌症基因组图谱、大规模药物筛选数据集完成预训练与针对性微调，预测准确率显著优于同类方法，可大幅压缩抗癌药筛选、个性化诊疗方案研发周期，加速肿瘤精准研究。
+
+<FeedbackButtons slug="item:deepmind-cellgemma-predicting-cell-responses-to-help-accelerate-cancer-research" />
+
+## <a href="https://deepmind.google/blog/scientific-data-curation-citation-verification-with-google-antigravity/" target="_blank" rel="noopener noreferrer">Accurate scientific data curation and citation verification with Google Antigravity</a>
+
+*Google DeepMind*
+
+本研究针对科研数据治理、引用核验痛点，基于谷歌Antigravity技术开发科研文献定制化处理功能，可实现两类核心效用：一是将非结构化学术论文转化为标准化数据集，二是自动核验手稿引用的真实性与准确性。该技术可降低科研数据整理成本，减少引用错漏问题，为学术出版规范化、科研数据高效复用提供支撑。
+
+<FeedbackButtons slug="item:deepmind-scientific-data-curation-citation-verification-with-google-antigravity" />
+
+# Hugging Face Blog
+
+## <a href="https://huggingface.co/blog/ServiceNow-AI/eva-bench-goes-multilingual" target="_blank" rel="noopener noreferrer">EVA-Bench Goes Multilingual: What English Scores Don&apos;t Tell You</a>
+
+*Hugging Face*
+
+本研究推出多语言版视觉语言评测基准EVA-Bench，覆盖多语系高低资源的十余种语言，针对主流多模态大模型开展跨语言能力评测。结果显示，模型英文评测得分无法代表其多语言性能，低资源语言下性能骤降超40%，现有多模态预训练的跨语言迁移能力被显著高估，存在明显的低资源语言偏见。
+
+<FeedbackButtons slug="item:hf-blog-eva-bench-goes-multilingual" />
+
+## <a href="https://huggingface.co/blog/allenai/dr-tulu2" target="_blank" rel="noopener noreferrer">Introducing DR Tulu 2: An open deep research agent trained in diverse simulated environments</a>
+
+*Hugging Face*
+
+本次发布的DR Tulu 2是全新开源深度研究智能体，在代码编写、文献检索、实验复现、网页交互等多元模拟科研环境中完成训练，优化了工具调用与长链推理能力。实测其科研辅助性能比肩主流闭源研究助手，全量开放权重、训练数据与评估基准，大幅降低科研类智能体的研发落地门槛。
+
+<FeedbackButtons slug="item:hf-blog-dr-tulu2" />
+
+# Lil'Log
+
+## <a href="https://lilianweng.github.io/posts/2026-07-04-harness/" target="_blank" rel="noopener noreferrer">Harness Engineering for Self-Improvement</a>
+
+*Lilian Weng*
+
+本文聚焦递归自我改进（RSI）的概念演进与现代落地路径：该方向最早由古德1965年提出，指向可超越人类所有智力活动、能自主设计更优系统的超智能机器，2008年尤德考斯基明确其核心是AI依托现有能力迭代自身认知架构的反馈循环。研究提出现代AI场景下RSI可分为两类：直接改写自身权重，或是广义上优化自身训练管线。
+
+<FeedbackButtons slug="item:lillog-2026-07-04-harness" />
+
+# 量子位
+
+## <a href="https://www.qbitai.com/2026/12/514512.html" target="_blank" rel="noopener noreferrer">先把名单摆上桌｜12月的成都，藏着中国AI超硬的一张牌</a>
+
+*量子位*
+
+2026中国人工智能大会暨全国人工智能学院院长年会将于12月5-6日在成都举办。作为中国人工智能学会发起的国内AI领域顶级学术交流平台，本届围绕AI基础理论、关键技术、交叉应用、人才培养四大方向设置多场报告、论坛及体验展，还将重点研讨AI学科建设、产教融合等人才核心议题，目前已开放参会注册。
+
+<FeedbackButtons slug="item:qbitai-514512" />
+
+## <a href="https://www.qbitai.com/2026/12/514496.html" target="_blank" rel="noopener noreferrer">啥？连影视飓风也开始做benchmark了？</a>
+
+*量子位*
+
+影视飓风联合中科大、南洋理工、复旦等多所高校，推出面向影视生产场景的多模态大模型评测基准MediaStormBench。该基准基于团队实拍素材，侧重曝光、色彩等影视专业维度，填补现有通用评测的短板，实测13款主流大模型，榜首Gemini 4 Carbon正确率仅25.9%，首个评测子集已在GitHub开源。
+
+<FeedbackButtons slug="item:qbitai-514496" />
+
+## <a href="https://www.qbitai.com/2026/12/514476.html" target="_blank" rel="noopener noreferrer">物理AI数据供应迈向规模化，元点科技全球首发Matrix OS 1.0</a>
+
+*量子位*
+
+2026年12月元点科技在北京发布全球首个面向物理AI的操作系统级平台Matrix OS 1.0，同步启动“星火计划”。该平台依托智能数据引擎、工业化生产体系、真实产业场景网络，破解物理AI多模态数据规模不足、质量不稳等瓶颈，推动数据供给从作坊式转向规模化体系化，助力AI与实体经济融合落地。
+
+<FeedbackButtons slug="item:qbitai-514476" />
