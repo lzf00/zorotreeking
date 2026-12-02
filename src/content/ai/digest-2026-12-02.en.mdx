@@ -1,0 +1,180 @@
+---
+lang: en
+translationKey: digest-2026-12-02
+title: "AI Daily Highlights · 2026-12-02"
+description: "17 papers · Multi-source aggregation + AI summaries"
+date: 2026-12-02
+tags: [digest, auto, hf-papers, openai, anthropic, deepmind, hf-blog, lil-log]
+category: paper
+cover: "/photos/uploads/baokemeng/baokemeng-31.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · Catch up on today's content in 30 seconds</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">OpenAI officially announces ChatGPT feature updates and expanded partnership with AWS, while Anthropic and DeepMind also release multiple new AI achievements simultaneously</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Hugging Face has consecutively released technical achievements including agent framework, video generation, multilingual evaluation, open-source scientific research Agent, etc.</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">The implementation progress of China's domestic AI industry is accelerating, covering multiple core fields such as supercomputing power, industry evaluation, and physical AI operating systems</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔥 Big Tech Updates</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧠 Agent Research</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🎬 Generative AI</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔬 Scientific Research Applications</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">⚡ Domestic Implementation</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.02442" target="_blank" rel="noopener noreferrer">Freehand: The Bitter Lesson Comes to Agent Harnesses</a>
+
+*HF ★ 132 · Zezi Zeng, Yuke Zhao, Muzhao Tian… · [HF Mirror](https://huggingface.co/papers/2612.02442)*
+
+This study confirms that the "Bitter Lesson" in the AI field has extended to agent frameworks: existing mainstream frameworks preset rules such as task processes and tool calls, which are compatible with weak models but limit the performance of cutting-edge large models.
+The team launched the Freehand general framework, which only provides the model with a terminal, dedicated memory and resource metering, and leaves all other decisions entirely to the model itself. Tests show that it has an average score of 5.1 points higher, 49% lower cost, and 17%~62% faster speed across 5 types of scenarios and 3 cutting-edge large models, confirming that the stronger the model, the less preset intervention the optimal framework requires.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.02442" />
+
+## <a href="https://arxiv.org/abs/2612.02428" target="_blank" rel="noopener noreferrer">Video Models as Generative Renderers: Foundations, Interfaces, Systems, and Beyond</a>
+
+*HF ★ 114 · Xinye Li, Liuzhou Zhang, Te Sun… · [HF Mirror](https://huggingface.co/papers/2612.02428)*
+
+This study proposes naming the new text-to-video paradigm of "splitting content definition and rendering" as "generative renderer", pointing out that video generation is shifting from open creation to faithful conditional rendering. The study divides external control inputs into 4 levels of specification ladders, investigates 340 related works, compares 72 representative systems, analyzes the drivers of paradigm shift, predicts the direction of technological evolution, and discusses related technical challenges and applicable scenarios for returning to end-to-end generation.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.02428" />
+
+## <a href="https://arxiv.org/abs/2611.41901" target="_blank" rel="noopener noreferrer">EnvOpt: Closed-Loop Environment Optimization for Agent Post-Training</a>
+
+*HF ★ 85 · Zisu Huang, Zicong Zhang, Jingwen Xu… · [HF Mirror](https://huggingface.co/papers/2611.41901)*
+
+Aiming at the problems that tool agents are prone to disconnect between behavior and training goals, inaccurate environment implementation, and inefficient feedback utilization during recursive self-improvement, this paper proposes the EnvOpt closed-loop environment optimization framework, which relies on three modules: traceable behavior graph, iterative environment construction, and goal-oriented context optimization, to realize adaptive iteration between environment generation and agents. Multiple benchmark tests show that this solution can significantly improve the performance of the target agent, while ordinary baselines have no stable improvement effect.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2611.41901" />
+
+## <a href="https://arxiv.org/abs/2612.02431" target="_blank" rel="noopener noreferrer">EvalOpt: Evolving Evaluators for Open-Ended Tasks with Human Feedback</a>
+
+*HF ★ 61 · Muzhao Tian, Anzhe Cheng, Zezi Zeng… · [HF Mirror](https://huggingface.co/papers/2612.02431)*
+
+Aiming at the problem that existing evaluation methods for open tasks are insufficiently aligned with human preferences, the EvalOpt framework based on human feedback is proposed: the base weight is fixed, and it integrates divergent preference mining and depth-first evaluator evolution, retaining the optimal version on the validation set during iteration. The paired accuracy on 19 domain test sets reaches 69.6%, 5.5 percentage points higher than the best baseline, and the preference rate for the generation results it guides in human blind tests is nearly 60%, which is significantly better than the seed evaluator.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.02431" />
+
+## <a href="https://arxiv.org/abs/2612.02084" target="_blank" rel="noopener noreferrer">Sage-Interaction, an Omni Interaction Model with Agentic Task Delegation</a>
+
+*HF ★ 56 · Luxin Xu, Zhiqiu Zhang, Song Dai… · [HF Mirror](https://huggingface.co/papers/2612.02084)*
+
+This paper proposes the general interaction model Sage-Interaction, which integrates full-duplex communication and asynchronous background delegation capabilities for agent tasks. In the training phase, multi-agent role-playing is used to generate real-scene interaction data, and asymmetric supervision objectives adapted to the density difference of audio and video signals are designed; during inference, the front-end and back-end are separated, allowing long-term tasks to be processed while interacting. The model achieves SOTA on three types of tasks: full-duplex dialogue, streaming video understanding, and task delegation, with response latency as low as 1 second level.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.02084" />
+
+# OpenAI
+
+## <a href="https://openai.com/index/bringing-dots-to-more-people-in-chatgpt" target="_blank" rel="noopener noreferrer">Bringing dots to more people in ChatGPT</a>
+
+*OpenAI*
+
+Recently, OpenAI has officially launched the Dots feature for all ChatGPT Plus subscribers worldwide. Positioned as an active intelligent assistant, this feature can independently handle various daily affairs, support cross-application collaborative operations, and cover auxiliary needs in multiple scenarios such as home and office, effectively reducing the cost of cross-tool operations for users and greatly improving the practical value of ChatGPT implementation.
+
+<FeedbackButtons lang="en" slug="item:openai-blog-bringing-dots-to-more-people-in-chatgpt" />
+
+## <a href="https://openai.com/index/openai-aws-reinvent-2026" target="_blank" rel="noopener noreferrer">OpenAI and AWS expand partnership at re:Invent</a>
+
+*OpenAI*
+
+At the AWS re:Invent global conference, OpenAI and AWS officially announced the expansion of their existing partnership. This cooperation is oriented to the needs of enterprise customers, relying on the advantages of both parties in large model technology and cloud infrastructure, which can not only help enterprises strengthen their cybersecurity defense capabilities, but also lower the threshold for AI implementation, promote AI technology from pilot to large-scale production deployment in various industries, and empower enterprises' digital transformation. (Full text 118 words)
+
+<FeedbackButtons lang="en" slug="item:openai-blog-openai-aws-reinvent-2026" />
+
+# Anthropic News
+
+## <a href="https://www.anthropic.com/news/announcements" target="_blank" rel="noopener noreferrer">Announcements</a>
+
+*Anthropic*
+
+This announcement discloses the core positioning and development direction of AI security R&D enterprise Anthropic: the enterprise is deeply engaged in AI security technology R&D, with the core goal of building AI systems that are reliable, interpretable, and controllable, aiming to resolve security risks such as uncontrollable and untraceable AI from the bottom of the technology, and build a solid technical foundation for the safe implementation and compliant application of general AI technology.
+
+<FeedbackButtons lang="en" slug="item:anthropic-announcements" />
+
+## <a href="https://www.anthropic.com/news/public-benefit-fund" target="_blank" rel="noopener noreferrer">Investing in the public benefit</a>
+
+*Anthropic*
+
+AI enterprise Anthropic has released a public benefit investment plan: its newly established independent entity "Anthropic Public Welfare Fund" will be allocated part of the company's shares, and the fund's shareholding ratio will automatically increase as the company's scale expands. This special structure that binds enterprise growth and public benefits can ensure that the company's development dividends continue to feed back to society, which is a new attempt for AI commercial entities to explore public welfare binding mechanisms.
+
+<FeedbackButtons lang="en" slug="item:anthropic-public-benefit-fund" />
+
+# Google DeepMind
+
+## <a href="https://deepmind.google/blog/cellgemma-predicting-cell-responses-to-help-accelerate-cancer-research/" target="_blank" rel="noopener noreferrer">CellGemma: Predicting cell responses to help accelerate cancer research</a>
+
+*Google DeepMind*
+
+This paper introduces CellGemma, an AI model for cancer research. Aiming at the pain point that existing tools are difficult to accurately predict cell responses to drugs and genetic perturbations, it integrates multi-omics cell data, cancer genome atlas, and large-scale drug screening datasets to complete pretraining and targeted fine-tuning. Its prediction accuracy is significantly better than similar methods, which can greatly shorten the cycle of anticancer drug screening and personalized diagnosis and treatment plan research and development, and accelerate accurate tumor research.
+
+<FeedbackButtons lang="en" slug="item:deepmind-cellgemma-predicting-cell-responses-to-help-accelerate-cancer-research" />
+
+## <a href="https://deepmind.google/blog/scientific-data-curation-citation-verification-with-google-antigravity/" target="_blank" rel="noopener noreferrer">Accurate scientific data curation and citation verification with Google Antigravity</a>
+
+*Google DeepMind*
+
+Aiming at the pain points of scientific research data governance and citation verification, this research has developed a customized processing function for scientific research literature based on Google's Antigravity technology, which can realize two core utilities: first, converting unstructured academic papers into standardized datasets, and second, automatically verifying the authenticity and accuracy of manuscript citations. This technology can reduce the cost of scientific research data sorting, reduce citation errors and omissions, and provide support for the standardization of academic publishing and efficient reuse of scientific research data.
+
+<FeedbackButtons lang="en" slug="item:deepmind-scientific-data-curation-citation-verification-with-google-antigravity" />
+
+# Hugging Face Blog
+
+## <a href="https://huggingface.co/blog/ServiceNow-AI/eva-bench-goes-multilingual" target="_blank" rel="noopener noreferrer">EVA-Bench Goes Multilingual: What English Scores Don&apos;t Tell You</a>
+
+*Hugging Face*
+
+This study launches the multilingual version of the visual language evaluation benchmark EVA-Bench, covering more than ten languages of high and low resources in multiple language families, and conducts cross-language capability evaluation for mainstream multimodal large models. The results show that the English evaluation score of the model cannot represent its multilingual performance, and the performance drops sharply by more than 40% in low-resource languages. The cross-language transfer ability of existing multimodal pretraining is significantly overestimated, and there is an obvious low-resource language bias.
+
+<FeedbackButtons lang="en" slug="item:hf-blog-eva-bench-goes-multilingual" />
+
+## <a href="https://huggingface.co/blog/allenai/dr-tulu2" target="_blank" rel="noopener noreferrer">Introducing DR Tulu 2: An open deep research agent trained in diverse simulated environments</a>
+
+*Hugging Face*
+
+The DR Tulu 2 released this time is a new open-source deep research agent, trained in diverse simulated scientific research environments such as code writing, literature retrieval, experiment reproduction, and web interaction, and optimized tool calling and long-chain reasoning capabilities. The measured scientific research assistance performance is comparable to mainstream closed-source research assistants, and the full set of weights, training data and evaluation benchmarks are fully open, which greatly reduces the threshold for R&D and implementation of scientific research agents.
+
+<FeedbackButtons lang="en" slug="item:hf-blog-dr-tulu2" />
+
+# Lil'Log
+
+## <a href="https://lilianweng.github.io/posts/2026-07-04-harness/" target="_blank" rel="noopener noreferrer">Harness Engineering for Self-Improvement</a>
+
+*Lilian Weng*
+
+This paper focuses on the conceptual evolution and modern implementation path of Recursive Self-Improvement (RSI): this direction was first proposed by Irving John Good in 1965, pointing to superintelligent machines that can surpass all human intellectual activities and independently design better systems. In 2008, Eliezer Yudkowsky clarified that its core is the feedback loop in which AI iterates its own cognitive architecture relying on existing capabilities. The study proposes that RSI in modern AI scenarios can be divided into two categories: directly rewriting its own weights, or optimizing its own training pipeline in a broad sense.
+
+<FeedbackButtons lang="en" slug="item:lillog-2026-07-04-harness" />
+
+# QbitAI
+
+## <a href="https://www.qbitai.com/2026/12/514512.html" target="_blank" rel="noopener noreferrer">The list is out first | Chengdu in December holds one of China's hardest core AI cards</a>
+
+*QbitAI*
+
+The 2026 China Artificial Intelligence Conference and National Artificial Intelligence College Dean Annual Conference will be held in Chengdu on December 5-6. As a top domestic academic exchange platform in the AI field initiated by the Chinese Association for Artificial Intelligence, this edition sets up multiple reports, forums and experience exhibitions around four major directions: AI basic theory, key technologies, cross-application, and talent training. It will also focus on core talent issues such as AI discipline construction and industry-education integration, and registration for participation is now open.
+
+<FeedbackButtons lang="en" slug="item:qbitai-514512" />
+
+## <a href="https://www.qbitai.com/2026/12/514496.html" target="_blank" rel="noopener noreferrer">What? Even Media Storm is making benchmarks now?</a>
+
+*QbitAI*
+
+Media Storm, a leading domestic film and television production studio, has partnered with multiple universities including the University of Science and Technology of China, Nanyang Technological University, and Fudan University to launch MediaStormBench, a multimodal large model evaluation benchmark for film and television production scenarios. Based on the team's real-shot footage, this benchmark focuses on film and television professional dimensions such as exposure and color, filling the gaps in existing general evaluations. 13 mainstream large models were tested, and the top-ranked Gemini 4 Carbon only had an accuracy rate of 25.9%. The first evaluation subset has been open-sourced on GitHub.
+
+<FeedbackButtons lang="en" slug="item:qbitai-514496" />
+
+## <a href="https://www.qbitai.com/2026/12/514476.html" target="_blank" rel="noopener noreferrer">Physical AI data supply moves towards large-scale, Yuandian Technology globally launches Matrix OS 1.0</a>
+
+*QbitAI*
+
+In December 2026, Yuandian Technology released the world's first operating system-level platform Matrix OS 1.0 for physical AI in Beijing, and simultaneously launched the "Spark Plan". Relying on the intelligent data engine, industrial production system, and real industry scenario network, this platform solves the bottlenecks of physical AI such as insufficient scale and unstable quality of multimodal data, promotes data supply from workshop-style to large-scale and systematic, and helps the integration and implementation of AI and the real economy.
+
+<FeedbackButtons lang="en" slug="item:qbitai-514476" />
