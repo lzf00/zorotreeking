@@ -1,0 +1,201 @@
+---
+lang: zh
+translationKey: digest-2026-12-04
+title: "AI 每日精选 · 2026-12-04"
+description: "20 篇论文 · 多源聚合 + AI 摘要"
+date: 2026-12-04
+tags: [digest, auto, hf-papers, arxiv, openai, anthropic, deepmind, hf-blog]
+category: paper
+cover: "/photos/uploads/baokemeng/baokemeng-22.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · 30 秒看完今日</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">今日多篇AI前沿论文发布，覆盖线性注意力、流式大模型、3D多模态等核心技术方向</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">头部AI机构密集发布新动态：OpenAI披露对齐方案、DeepMind推癌症研究工具、Anthropic公布公益规划</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">行业热点事件频发：Claude攻克数十年数学悬案，177B大模型可实现手机端流式运行</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧠 前沿研究</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔥 机构动态</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">⚡ 技术突破</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">💡 应用落地</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">📰 行业热点</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.03183" target="_blank" rel="noopener noreferrer">Critical Sequence Length: A Note on How Document Structure Bounds Gradient-Noise Reduction</a>
+
+*HF ★ 0 · Sunny Guha · [HF 镜像](https://huggingface.co/papers/2612.03183)*
+
+<FeedbackButtons slug="item:arxiv-2612.03183" />
+
+## <a href="https://arxiv.org/abs/2612.03329" target="_blank" rel="noopener noreferrer">Fantastic ML Discoveries and Where to Find Them: Expert-Verified Evaluation of Agents at the Frontier of ML Research</a>
+
+*HF ★ 0 · Bohan Lyu, Hengyu Fu, Zhifei Li… · [HF 镜像](https://huggingface.co/papers/2612.03329)*
+
+<FeedbackButtons slug="item:arxiv-2612.03329" />
+
+## <a href="https://arxiv.org/abs/2609.30719" target="_blank" rel="noopener noreferrer">Werracle v2.0: Constant-Storage EVM Procedural Oracles, Multi-Chain OEV Surveillance, and Formally Verified Liquidation Models</a>
+
+*HF ★ 1 · Volkan Dagli, Zerrin Dagli, Daghan Dagli… · [HF 镜像](https://huggingface.co/papers/2609.30719)*
+
+针对DeFi在EVM内置风险模型时存储开销高、ZK-ML方案延迟大的痛点，该工作推出Werracle v2.0：将常量存储决策内核压缩至单个32字节槽，采用稀疏调和三脚架算术优化将查询gas降92%、较EZKL低4.9-6.3倍，搭配多链OEV观测站，实测不同链清算捕获率差异显著，核心逻辑全通过Lean4形式化验证。
+
+<FeedbackButtons slug="item:arxiv-2609.30719" />
+
+## <a href="https://arxiv.org/abs/2612.04174" target="_blank" rel="noopener noreferrer">Fast and Adaptive Visual Memory for Video and World Models</a>
+
+*HF ★ 2 · Liyuan Zhu, Chao Liu, Julius Berner… · [HF 镜像](https://huggingface.co/papers/2612.04174)*
+
+本文提出面向长上下文视频与世界模型的高速自适应存储器CodecMem，核心采用生成式视频专用运动补偿小管编码，仅存储光流对齐失败区域的多尺度小管，替代全量稠密注意力。它在12种压缩记忆基线中性能居首，推理算力仅为稠密注意力的1/18，速度超100fps，长时跟踪、机器人策略学习、长视频生成表现均优于稠密注意力。
+
+<FeedbackButtons slug="item:arxiv-2612.04174" />
+
+## <a href="https://arxiv.org/abs/2611.41874" target="_blank" rel="noopener noreferrer">Millie 2: Streaming a 177-Billion-Parameter Language Model on Phones at Million-Token Context</a>
+
+*HF ★ 0 · Ben Krause · [HF 镜像](https://huggingface.co/papers/2611.41874)*
+
+Millie 2可在12GB内存手机上运行1770亿参数、百万token上下文大模型，iPhone18 Pro下短/长上下文生成速度分别达14.1、9.9token/s。其通过专家使用预测权重流、驻留偏置注意力优化访存，固定压缩权重训练共享尺度恢复精度，性能接近原模型，突破内存限制实现端侧超大规模长上下文大模型落地。
+
+<FeedbackButtons slug="item:arxiv-2611.41874" />
+
+# arXiv cs.LG
+
+## <a href="https://arxiv.org/abs/2612.02458" target="_blank" rel="noopener noreferrer">Bipartite Edge Recovery in Formalized Mathematics</a>
+
+*Bockman Cheung, Ryan Divan, Eli Perman…*
+
+针对数学自动形式化领域自然语言源码与形式语言库的等价验证痛点，该研究将二者匹配建模为二分知识图的“形式化”跨边链接预测任务，提出融合梯度提升边打分、全局匹配规则、不确定边交由大语言模型处理的流水线。相比纯大模型基线，其精度、F1值更优，API成本减半，可适配科研数学形式化需求。
+
+<FeedbackButtons slug="item:arxiv-2612.02458" />
+
+## <a href="https://arxiv.org/abs/2612.02459" target="_blank" rel="noopener noreferrer">Born Attention is Linear: Exact Sub-Quadratic Attention and Constant-State Inference from Quantum Measurement</a>
+
+*Marcel Crasmaru*
+
+本文针对softmax注意力序列长度平方级复杂度痛点，提出基于量子测量玻恩规则的线性注意力：以复值查询、键的模平方为权重，依托精确有限核实现亚平方计算，解码状态与序列长度无关且可完整保留旋转位置编码。该方案计算效率远超FlashAttention-2，128k长上下文建模精度优于传统softmax，4M小参数量级下性能远超同任务350M专用大模型。
+
+<FeedbackButtons slug="item:arxiv-2612.02459" />
+
+## <a href="https://arxiv.org/abs/2612.02460" target="_blank" rel="noopener noreferrer">Linked flows - accelerating flow matching using instantaneous transformations</a>
+
+*Jed Homer, Nils Sch\"oneberg*
+
+针对流匹配相较传统归一化流优势显著，但生成样本需求解微分方程、算力成本高的问题，本文提出链接流框架：预训练后通过求解简单最优传输问题直接关联数据与隐空间样本，可实现符合原数据分布的单步快速生成与密度估计，实测其速度、精度均比传统流匹配高至少一个数量级。
+
+<FeedbackButtons slug="item:arxiv-2612.02460" />
+
+# OpenAI
+
+## <a href="https://openai.com/index/how-we-measure-alignment" target="_blank" rel="noopener noreferrer">How we measure alignment</a>
+
+*OpenAI*
+
+该文聚焦AI对齐效果的测量问题，梳理出三类核心测量方案：静态能力评估、训练与部署全流程动态监控、对抗性审计。文章逐一明确了三类方法可识别的对齐风险类型，点明各方法的适用边界与现存技术缺陷，为后续对齐测量的方法选型、多方案互补优化提供了参考依据。
+
+<FeedbackButtons slug="item:openai-blog-how-we-measure-alignment" />
+
+## <a href="https://openai.com/business/customer-stories/intuit" target="_blank" rel="noopener noreferrer">Intuit and OpenAI build NightFalcon to secure complex workflows</a>
+
+*OpenAI*
+
+财捷（Intuit）与OpenAI联合开发网络安全工具NightFalcon，核心方法是将财捷积累的复杂业务场景上下文，与OpenAI的网络安全技术能力深度融合。该工具可自动化完成复杂工作流的安全风险调查，还能提供精准的漏洞修复指引，有效降低安全运维人工成本，大幅提升高复杂度业务场景的安全响应效率。
+
+<FeedbackButtons slug="item:openai-blog-intuit" />
+
+# Anthropic News
+
+## <a href="https://www.anthropic.com/news/announcements" target="_blank" rel="noopener noreferrer">Announcements</a>
+
+*Anthropic*
+
+这是AI企业Anthropic的官方公告摘要：该公司是聚焦AI安全赛道的研究型企业，核心研发目标是打造具备三大安全属性的AI系统，即运行稳定可靠、决策逻辑可被人类解释、行为路径可被人类精准操控的AI产品，为AI技术的安全可控落地提供技术支撑。
+
+<FeedbackButtons slug="item:anthropic-announcements" />
+
+## <a href="https://www.anthropic.com/news/public-benefit-fund" target="_blank" rel="noopener noreferrer">Investing in the public benefit</a>
+
+*Anthropic*
+
+AI大模型头部企业Anthropic近期推出公共利益创新安排：将公司部分股份划入新设立的Anthropic公共利益基金，且搭建了随公司规模扩张、基金持股份额同步提升的特殊结构。此举直接绑定企业商业成长收益与公共福祉，确保发展红利更大比例反哺社会，为AI科创企业平衡商业目标与公共责任提供了全新实践样本。
+
+<FeedbackButtons slug="item:anthropic-public-benefit-fund" />
+
+# Google DeepMind
+
+## <a href="https://deepmind.google/blog/cellgemma-predicting-cell-responses-to-help-accelerate-cancer-research/" target="_blank" rel="noopener noreferrer">CellGemma: Predicting cell responses to help accelerate cancer research</a>
+
+*Google DeepMind*
+
+CellGemma是专为加速癌症研究开发的深度学习预测工具，核心功能是精准预测药物干预、基因编辑等不同扰动下的细胞应答变化。它整合了大规模多组学细胞数据集与已发表癌症研究的先验知识，可大幅缩短抗癌药物筛选、耐药机制解析的实验周期，降低研发成本，为精准抗癌靶点发掘提供高效支撑。
+
+<FeedbackButtons slug="item:deepmind-cellgemma-predicting-cell-responses-to-help-accelerate-cancer-research" />
+
+## <a href="https://deepmind.google/blog/scientific-data-curation-citation-verification-with-google-antigravity/" target="_blank" rel="noopener noreferrer">Accurate scientific data curation and citation verification with Google Antigravity</a>
+
+*Google DeepMind*
+
+本文介绍谷歌Antigravity工具新增的科研文献定制功能，针对科研领域数据整理繁琐、引用核验成本高的痛点，可实现两大核心能力：一是将非结构化论文自动转化为标准化数据集，二是自动校验稿件引注的真实性与准确性。该功能可降低科研人员事务性工作量，助力产出规范可信的学术成果，提升科研数据治理效率。
+
+<FeedbackButtons slug="item:deepmind-scientific-data-curation-citation-verification-with-google-antigravity" />
+
+# Hugging Face Blog
+
+## <a href="https://huggingface.co/blog/allenai/molmo3" target="_blank" rel="noopener noreferrer">Molmo 3: Bringing 3D understanding and grounding to an open vision-language model</a>
+
+*Hugging Face*
+
+Molmo 3是针对开源视觉语言模型的3D能力升级工作，针对现有开源VLM普遍缺失3D空间理解、场景接地能力的痛点，采用多视角图像、点云-文本配对数据预训练，实现3D空间表征与文本、2D视觉表征的跨模态对齐。其在3D问答、开放世界空间定位等任务上性能领先同级别开源模型，同时保留了原模型的通用图文推理能力。
+
+<FeedbackButtons slug="item:hf-blog-molmo3" />
+
+## <a href="https://huggingface.co/blog/qvac/visionpsy2-blog" target="_blank" rel="noopener noreferrer">VisionPsy2: Pushing the Sub-1B Frontier for On-Device VLMs</a>
+
+*Hugging Face*
+
+本工作针对端侧视觉语言模型（VLM）部署需求，推出10亿参数以下的轻量模型VisionPsy2。它通过优化视觉-文本跨模态对齐机制、适配低比特量化策略，在推理延迟满足端侧实时要求的前提下，性能大幅超越同量级开源VLM，部分任务表现追平更大参数模型，为端侧多模态交互落地提供了高性能方案。
+
+<FeedbackButtons slug="item:hf-blog-visionpsy2-blog" />
+
+# Lil'Log
+
+## <a href="https://lilianweng.github.io/posts/2026-07-04-harness/" target="_blank" rel="noopener noreferrer">Harness Engineering for Self-Improvement</a>
+
+*Lilian Weng*
+
+该研究梳理递归自我改进（RSI）的概念演化：1965年I.J.古德最早提出超智能系统可超越人类所有智力活动、迭代设计更优机器；2008年尤德考斯基明确其核心是AI依托现有能力优化自身认知机制的反馈闭环，指出现代AI语境下RSI可通过直接改写自身权重、优化训练管线两类路径实现。
+
+<FeedbackButtons slug="item:lillog-2026-07-04-harness" />
+
+# 量子位
+
+## <a href="https://www.qbitai.com/2026/12/514860.html" target="_blank" rel="noopener noreferrer">Claude又攻克数十年数学悬案！希尔伯特空间不变子空间问题告破</a>
+
+*量子位*
+
+近日Anthropic旗下Claude攻克困扰学界数十年的希尔伯特空间不变子空间问题，给出否定答案：它构造出ℓ²空间中首个无非平凡闭不变子空间的有界线性算子。5页独立署名论文已通过Lean4形式化验证可直接复现，推翻2023年相关研究的肯定结论，引发数学与AI领域强烈震动。
+
+<FeedbackButtons slug="item:qbitai-514860" />
+
+## <a href="https://www.qbitai.com/2026/12/514845.html" target="_blank" rel="noopener noreferrer">顶级黑客认输：AI现在比我更聪明，梁文锋会是这个时代的英雄</a>
+
+*量子位*
+
+曾破解初代iPhone、此前断言大模型性能见顶的顶级黑客George Hotz，近期在微代码编写、GPU内核优化、工程性能压榨三场硬核编程测试中，被Astra 6.2、Gemini Neon等新一代大模型全面击败。他彻底推翻此前认知，承认技术奇点真实存在，相关博文在技术圈引发广泛热议。
+
+<FeedbackButtons slug="item:qbitai-514845" />
+
+## <a href="https://www.qbitai.com/2026/12/514618.html" target="_blank" rel="noopener noreferrer">登顶全国人气榜第一！盘一盘亦庄 OPC 超级派现场六大高光时刻</a>
+
+*量子位*
+
+11月28-29日，北京亦庄OPC超级派暨iCAN2026全国总决赛收官，登顶活动行全国人气榜第一。本次活动主打实操对接，汇集150余位嘉宾、上百家AI企业、1500余支科创团队参会，设三大主题论坛拆解行业趋势，同步发布多项生态合作项目，为个体及小微创业者提供订单对接、资源链接的成长平台。
+
+<FeedbackButtons slug="item:qbitai-514618" />
