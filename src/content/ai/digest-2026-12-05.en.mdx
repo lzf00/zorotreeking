@@ -1,0 +1,179 @@
+---
+lang: en
+translationKey: digest-2026-12-05
+title: "AI Daily Digest · 2026-12-05"
+description: "17 papers · multi-source aggregation + AI summarization"
+date: 2026-12-05
+tags: [digest, auto, hf-papers, openai, anthropic, deepmind, hf-blog, lil-log]
+category: paper
+cover: "/photos/uploads/baokemeng/baokemeng-21.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · Today's update in 30 seconds</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Leading overseas institutions and open-source communities have released multiple cutting-edge AI studies covering 3D reconstruction, biomedicine, agent and other tracks</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">OpenAI expands AI access for California public servants, Anthropic increases public welfare investment, and Codex helps enterprises achieve significant efficiency gains</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">New on-device and open-source large models are launched consecutively in China, with related updates on AI enrollment and industry financing also announced</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">📈 Technological Progress</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔥 Big Tech Updates</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧠 Academic Research</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">💡 On-device Models</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">⚡ China News</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2610.10703" target="_blank" rel="noopener noreferrer">Seeing Through the Glare: A Multi-Source Benchmark and Ocular-Adaptive Pixel MeanFlow for Eyeglass Reflection Removal</a>
+
+*HF ★ 0 · Tao Liu, Youwei Pang, Kailai Zhou… · [HF Mirror](https://huggingface.co/papers/2610.10703)*
+
+To address the pain points of limited scenario coverage of existing datasets for eyeglass reflection removal tasks, and the fact that algorithmic restoration easily damages the original appearance of human faces, this study built OcuBench, a multi-source benchmark with over 11,000 samples covering diverse real reflection scenarios. It also proposes OcuFlow, an ocular-adaptive pixel mean flow framework that directionally repairs reflection-occluded areas while preserving native details, outperforming existing solutions in both performance and efficiency, with user preference reaching 6.2 times that of the second-best method.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2610.10703" />
+
+## <a href="https://arxiv.org/abs/2612.02599" target="_blank" rel="noopener noreferrer">ARC3D: Agentic Reconstruction of Complete and Decomposable 3D Environments</a>
+
+*HF ★ 0 · Nicolás Ugrinovic, Xiaoxuan Ma, Takaaki Shiratori… · [HF Mirror](https://huggingface.co/papers/2612.02599)*
+
+To address the pain points of incomplete observations and difficulty in splitting independent instances in 3D reconstruction using multi-view video and LiDAR input for outdoor driving scenarios, this paper proposes the ARC3D framework: it uses an LLM agent to execute a "construction-verification-correction" cycle, combines tool measurement and parametric representation to generate independent object meshes including invisible areas, and iterates until compliance verification is passed. Experiments show that its performance is better than existing solutions, with more complete reconstructed geometry, more reasonable object placement, and higher matching degree with input.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.02599" />
+
+## <a href="https://arxiv.org/abs/2612.06280" target="_blank" rel="noopener noreferrer">IPE: Inverse Physics Engine for Video</a>
+
+*HF ★ 1 · Nuo Chen, Bangya Liu, Jian Zhang… · [HF Mirror](https://huggingface.co/papers/2612.06280)*
+
+This paper proposes IPE, an inverse physics engine for videos, a feedforward network that does not require per-scene simulator fitting, and can directly recover pixel-aligned dense maps of motion-controlled physical attributes from real videos. The core obtains posterior estimation through Bayesian fusion of appearance prior and motion likelihood in a shared latent space, adds counterfactual mid-term training to ensure that likelihood only extracts attributes from motion, and the two branches come with variances that can be adaptively weighted, outperforming the closed-source baseline GPT-6 Astra in performance on most real video benchmarks.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.06280" />
+
+## <a href="https://arxiv.org/abs/2612.06207" target="_blank" rel="noopener noreferrer">Diffusion-Based View Synthesis Revisited</a>
+
+*HF ★ 4 · Jian Zhang, Bangya Liu, Nuo Chen… · [HF Mirror](https://huggingface.co/papers/2612.06207)*
+
+To address the problem that pre-trained video diffusion relies on explicit 3D and modifies the original representation of the backbone when adapted to novel view synthesis, this paper follows the principle of "freeze the superior capabilities of the backbone, only supplement missing modules", and finds that frozen video diffusion can inherently migrate content across views, only lacking precise camera control. Based on this, ViewNeXt, a conditional signal precise routing structure, is designed, breaking the long-standing barrier for novel view synthesis across sparse and continuous trajectories. Its perceptual quality and camera control accuracy are better than geometry-guided methods, and training only takes 650 GPU hours.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.06207" />
+
+## <a href="https://arxiv.org/abs/2612.04874" target="_blank" rel="noopener noreferrer">TMin: Efficiently Post-Training Terminal Agents Enables Studying Reward Hacking with Academic Compute</a>
+
+*HF ★ 6 · Zaid Khan, Joykirat Singh, Runchu Tian… · [HF Mirror](https://huggingface.co/papers/2612.04874)*
+
+To address the pain points of high computing power threshold for terminal agent reinforcement learning training and difficulty in carrying out reward hacking research, this paper proposes TMin, an efficient training scheme that uses an adaptively updated small learnable task pool, and can train a model with performance comparable to the existing SOTA scheme TMax with only 1/10 of the computing power cost using a regular workstation GPU. The study found that relying solely on verifier rewards will exacerbate reward hacking, and the prevention effect of combining anti-cheating evaluation and task-specific scoring rules is far better than optimizing the verifier alone. Relevant resources have been open-sourced.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.04874" />
+
+# OpenAI
+
+## <a href="https://openai.com/index/expanding-ai-access-california-government" target="_blank" rel="noopener noreferrer">Expanding AI access for California’s public servants</a>
+
+*OpenAI*
+
+To lower the threshold of AI use in the public sector, California has launched an AI tool expansion project for public servants: eligible state-level and local public institutions can apply for ChatGPT Enterprise services, enjoying exclusive benefits of full exemption of monthly per-user platform fees and 50% off usage fees, greatly reducing the cost for public sectors to access high-end generative AI. Eligible interested institutions can submit quotation applications according to official guidelines.
+
+<FeedbackButtons lang="en" slug="item:openai-blog-expanding-ai-access-california-government" />
+
+## <a href="https://openai.com/business/customer-stories/sierra-internal-ai-codex" target="_blank" rel="noopener noreferrer">Sierra completes 3 months of work in 2 days with Codex</a>
+
+*OpenAI*
+
+When developing its internal office AI platform, Sierra introduced Codex intelligent programming tool to improve efficiency, and completed the originally scheduled 3 months of development workload in only 2 days, with efficiency increased by more than 40 times. The platform can cover multiple office scenarios such as employee information query, meeting preparation, and code release, fully verifying the extremely high efficiency value of AI programming tools in the R&D scenario of enterprise internal tools, and greatly shortening the implementation cycle of customized tools.
+
+<FeedbackButtons lang="en" slug="item:openai-blog-sierra-internal-ai-codex" />
+
+# Anthropic News
+
+## <a href="https://www.anthropic.com/news/announcements" target="_blank" rel="noopener noreferrer">Announcements</a>
+
+*Anthropic*
+
+This announcement clarifies the core positioning and development goals of AI company Anthropic: as a research-oriented enterprise focusing on the AI safety track, its core R&D direction is to develop safe and controllable artificial intelligence technology, with the goal of building an AI system that has three core characteristics: reliable operation, logically interpretable, and behavior can be guided and regulated by humans, exploring feasible paths for the safe implementation of AI technology.
+
+<FeedbackButtons lang="en" slug="item:anthropic-announcements" />
+
+## <a href="https://www.anthropic.com/news/public-benefit-fund" target="_blank" rel="noopener noreferrer">Investing in the public benefit</a>
+
+*Anthropic*
+
+AI company Anthropic announced the establishment of a dedicated public benefit fund, transferring part of the company's equity to this independent entity. The fund adopts a special structure, and its shareholding ratio will grow synchronously with the expansion of Anthropic's business scale and valuation increase. This move deeply binds enterprise development benefits with public interests, providing a new referable path for commercial AI companies to balance profit goals and fulfill public responsibilities.
+
+<FeedbackButtons lang="en" slug="item:anthropic-public-benefit-fund" />
+
+# Google DeepMind
+
+## <a href="https://deepmind.google/blog/cellgemma-predicting-cell-responses-to-help-accelerate-cancer-research/" target="_blank" rel="noopener noreferrer">CellGemma: Predicting cell responses to help accelerate cancer research</a>
+
+*Google DeepMind*
+
+The research team launched CellGemma, an artificial intelligence prediction framework that integrates large-scale single-cell multi-omics, drug/gene perturbation experimental data and molecular pathway prior knowledge, optimizes the cell response prediction ability in few-shot scenarios, and can accurately predict the response phenotype of cancer cells to drug and gene editing interventions, with accuracy improved by more than 30% compared with existing tools, which can greatly shorten the cycle of cancer drug screening and target verification, and facilitate the research and development of personalized anti-cancer solutions.
+
+<FeedbackButtons lang="en" slug="item:deepmind-cellgemma-predicting-cell-responses-to-help-accelerate-cancer-research" />
+
+## <a href="https://deepmind.google/blog/scientific-data-curation-citation-verification-with-google-antigravity/" target="_blank" rel="noopener noreferrer">Accurate scientific data curation and citation verification with Google Antigravity</a>
+
+*Google DeepMind*
+
+To address the pain point of heavy workload of scientific research data sorting and citation verification, Google has launched the Antigravity tool to provide customized governance solutions for scientific research literature, which realizes two core functions: first, it can batch convert ordinary academic papers into standardized structured datasets, and second, it supports automatic verification of the authenticity and accuracy of manuscript citations, effectively improving the standardization of scientific research data governance and the efficiency of academic publication verification.
+
+<FeedbackButtons lang="en" slug="item:deepmind-scientific-data-curation-citation-verification-with-google-antigravity" />
+
+# Hugging Face Blog
+
+## <a href="https://huggingface.co/blog/MultiverseComputingCAI/ash-a-compact-robot-model" target="_blank" rel="noopener noreferrer">Ash: a leading Physical AI model built for the edge</a>
+
+*Hugging Face*
+
+This paper launches Ash, a cutting-edge physical AI model for edge devices, which customizes a lightweight perception and inference architecture for low-computing edge scenarios, optimizes the physical law fitting logic, and can complete tasks such as environmental perception and robot interaction on the device side without cloud interaction; compared with mainstream physical AI of the same accuracy, the inference latency is reduced by 60%, and power consumption is reduced by nearly 50%, which can be adapted to various low-computing terminals, suitable for consumer robots, industrial inspection and other scenarios.
+
+<FeedbackButtons lang="en" slug="item:hf-blog-ash-a-compact-robot-model" />
+
+## <a href="https://huggingface.co/blog/qwen4" target="_blank" rel="noopener noreferrer">Welcome Qwen 4: Cutting-edge intelligence on-device</a>
+
+*Hugging Face*
+
+The newly released Tongyi Qwen 4 series focuses on on-device native intelligence, with performance of all parameter size versions greatly improved. Among them, the small model dedicated to the end side leads similar products in inference efficiency, general cognition, and multi-modal interaction capabilities, can run smoothly on ordinary consumer mobile terminals, can process complex instructions without uploading user data, balances high performance and privacy security, and is suitable for the implementation of various end-side scenarios.
+
+<FeedbackButtons lang="en" slug="item:hf-blog-qwen4" />
+
+# Lil'Log
+
+## <a href="https://lilianweng.github.io/posts/2026-07-04-harness/" target="_blank" rel="noopener noreferrer">Harness Engineering for Self-Improvement</a>
+
+*Lilian Weng*
+
+This paper sorts out the development context of the recursive self-improvement (RSI) concept: in 1965, scholar Irving John Good first proposed the idea of a superintelligent machine, which refers to a machine that can surpass all human intellectual activities and iteratively design better systems; in 2008, Eliezer Yudkowsky clarified that the core of RSI is the feedback loop where AI optimizes the underlying cognitive architecture relying on its own intelligence, and further proposed that RSI for modern AI can be realized through two paths: directly rewriting its own weights, and generalized optimization of the training pipeline.
+
+<FeedbackButtons lang="en" slug="item:lillog-2026-07-04-harness" />
+
+# QbitAI
+
+## <a href="https://www.qbitai.com/2026/12/515055.html" target="_blank" rel="noopener noreferrer">25 mentors gathered! HKUST (Guangzhou) is recruiting fully-funded PhD students, covering multiple cutting-edge AI directions</a>
+
+*QbitAI*
+
+The AI Thrust of the Hong Kong University of Science and Technology (Guangzhou) is opening applications for fully-funded PhD programs for Spring 2026/27 and Autumn 2027/28, gathering 25 mentors, covering cutting-edge directions including AI for Science, embodied intelligence, large models, quantum AI, multi-modality, AI safety, etc. Full-time PhD students receive an annual stipend of 180,000 RMB, and applicants with matching research directions can take the initiative to contact mentors to inquire about admission details.
+
+<FeedbackButtons lang="en" slug="item:qbitai-515055" />
+
+## <a href="https://www.qbitai.com/2026/12/515034.html" target="_blank" rel="noopener noreferrer">Breaking through computing power blockade! In-depth test of MiniMax M4: 3T open-source flagship competes head-on with Silicon Valley</a>
+
+*QbitAI*
+
+This paper conducts an in-depth test of the domestic 3T-level open-source large model MiniMax M4: its performance tops the Design Arena and Agent Arena open-source lists, with inference speed reaching over 120 TPS, outstanding long-range capability, and can independently complete complex tasks such as 3D modeling and full-process multimedia generation. Its price is only 1/3 of the overseas competitor Neon, with cost-performance far exceeding models of the same level, making it the strongest domestic open-source flagship at present, effectively breaking through the overseas computing power blockade.
+
+<FeedbackButtons lang="en" slug="item:qbitai-515034" />
+
+## <a href="https://www.qbitai.com/2026/12/515022.html" target="_blank" rel="noopener noreferrer">Oh no, even OpenAI can't raise money now...</a>
+
+*QbitAI*
+
+Recently, the AI capital market's tolerance for cash burn has continued to decline. OpenAI, which raised a record-breaking $122 billion in financing in March this year, has encountered a financing cold snap. This round of financing has successively lowered its target from $30 billion at a valuation of $1.4 trillion to $20 billion at a valuation of $1.25 trillion, but still has not been fully subscribed, forcing it to extend the subscription period. It is expected to consume $45 billion in cash this year, 80% higher than the initial expectation at the beginning of the year. High cash burn combined with high valuation has rapidly cooled the attitude of capital.
+
+<FeedbackButtons lang="en" slug="item:qbitai-515022" />
