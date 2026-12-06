@@ -1,0 +1,179 @@
+---
+lang: zh
+translationKey: digest-2026-12-06
+title: "AI 每日精选 · 2026-12-06"
+description: "17 篇论文 · 多源聚合 + AI 摘要"
+date: 2026-12-06
+tags: [digest, auto, hf-papers, openai, anthropic, deepmind, hf-blog, lil-log]
+category: paper
+cover: "/photos/uploads/baokemeng/baokemeng-24.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · 30 秒看完今日</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">OpenAI与Anthropic联合发布加密进展声明，同时推进AI面向公共服务的落地普及</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">HuggingFace、DeepMind公布多项新研究，覆盖3D重建、癌症研究、数据校验等方向</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">国产AI动态亮眼，DeepSeek推循环Transformer、千问4上线，早年Agent论文出圈</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">📈机构动态</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔥模型迭代</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧠学术前沿</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">💡端侧AI</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">⚡技术突破</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.04936" target="_blank" rel="noopener noreferrer">Copanion: Towards a Trustworthy Autonomous Research Agent</a>
+
+*HF ★ 2 · Xiaohe Bo, Ruifeng Hu, Jianxun Lian… · [HF 镜像](https://huggingface.co/papers/2612.04936)*
+
+针对现有自主科研智能体易陷入局部探索、生成不实结论、研发过程难追溯的痛点，本文提出自改进、可审计、人类主导三大可信自主科研原则，研发融合自主探索与间歇人机协同的Copanion智能体。多类科研任务实测显示其性能、证据完备度、核查效率均显著优于现有基线，可通过人工干预纠正目标漂移，为可信自主科研提供可行基础。
+
+<FeedbackButtons slug="item:arxiv-2612.04936" />
+
+## <a href="https://arxiv.org/abs/2610.10703" target="_blank" rel="noopener noreferrer">Seeing Through the Glare: A Multi-Source Benchmark and Ocular-Adaptive Pixel MeanFlow for Eyeglass Reflection Removal</a>
+
+*HF ★ 0 · Tao Liu, Youwei Pang, Kailai Zhou… · [HF 镜像](https://huggingface.co/papers/2610.10703)*
+
+针对人脸类视觉应用的眼镜反光去除需求，现有数据集场景覆盖有限，限制了算法泛化性。本文构建含超万组样本的多源基准数据集OcuBench，提出眼部自适应的OcuFlow去反光框架，重点优化反光遮挡的眼部区域重建。实验证明其在去反光质量、眼部保真度、效率上均占优，用户偏好度达次优方案的6.2倍。
+
+<FeedbackButtons slug="item:arxiv-2610.10703" />
+
+## <a href="https://arxiv.org/abs/2612.02599" target="_blank" rel="noopener noreferrer">ARC3D: Agentic Reconstruction of Complete and Decomposable 3D Environments</a>
+
+*HF ★ 1 · Nicolás Ugrinovic, Xiaoxuan Ma, Takaaki Shiratori… · [HF 镜像](https://huggingface.co/papers/2612.02599)*
+
+针对户外驾驶场景3D重建观测不全、难拆分独立实例的问题，本文提出ARC3D框架：用LLM智能体以“构建-校验-修复”闭环运行，依托参数化场景表征生成覆盖未观测区域的独立物体网格，自动校验修正物理错误。实验显示其在多公开数据集上优于现有方案，重建场景完整可拆解，物体布局更合理，与输入数据对齐度更高。
+
+<FeedbackButtons slug="item:arxiv-2612.02599" />
+
+## <a href="https://arxiv.org/abs/2612.06280" target="_blank" rel="noopener noreferrer">IPE: Inverse Physics Engine for Video</a>
+
+*HF ★ 2 · Nuo Chen, Bangya Liu, Jian Zhang… · [HF 镜像](https://huggingface.co/papers/2612.06280)*
+
+本文提出面向视频的逆物理引擎IPE，该前馈网络无需逐场景拟合模拟器，可直接从真实视频还原像素对齐的运动相关物理属性稠密图。方法上通过共享隐空间贝叶斯融合外观先验与运动似然，引入反事实中期训练确保仅从运动提取属性，按线索置信度自适应加权，在多数真实视频基准上性能优于闭源基线GPT-6 Astra。
+
+<FeedbackButtons slug="item:arxiv-2612.06280" />
+
+## <a href="https://arxiv.org/abs/2612.06207" target="_blank" rel="noopener noreferrer">Diffusion-Based View Synthesis Revisited</a>
+
+*HF ★ 7 · Jian Zhang, Bangya Liu, Nuo Chen… · [HF 镜像](https://huggingface.co/papers/2612.06207)*
+
+针对预训练视频扩散模型适配新视角合成时要么依赖显式3D几何、要么改动骨干原生表征的问题，本文遵循保留冻结骨干原有能力、仅补短板的原则，针对模型缺乏精准相机控制的缺陷，设计条件信号精准路由架构，推出的ViewNeXt同时支持稀疏、连续轨迹两类合成任务，感知质量、相机控制精度优于现有方法，训练仅需650GPU时。
+
+<FeedbackButtons slug="item:arxiv-2612.06207" />
+
+# OpenAI
+
+## <a href="https://openai.com/index/joint-statement-recent-advances-cryptography" target="_blank" rel="noopener noreferrer">Joint statement from OpenAI and Anthropic on recent advances in cryptography</a>
+
+*OpenAI*
+
+OpenAI与人工智能企业Anthropic联合发布密码学领域相关声明，二者通过技术验证发现当前互联网中使用的部分加密算法存在安全漏洞，而美国国家标准与技术研究院（NIST）公布的后量子加密标准不受该类缺陷影响，双方呼吁行业加快推广落地这套标准，提前防范加密失效带来的安全风险。
+
+<FeedbackButtons slug="item:openai-blog-joint-statement-recent-advances-cryptography" />
+
+## <a href="https://openai.com/index/expanding-ai-access-california-government" target="_blank" rel="noopener noreferrer">Expanding AI access for California’s public servants</a>
+
+*OpenAI*
+
+本文聚焦加州公共部门AI使用权扩容事项，推出专属扶持方案：符合资质的加州州级、地方政务机构可申领ChatGPT Enterprise服务，免除单用户月度平台费，使用费用享五折优惠，同时提供报价申请指引。该方案可大幅降低公共部门调用生成式AI的成本，助力AI工具在政务场景落地。
+
+<FeedbackButtons slug="item:openai-blog-expanding-ai-access-california-government" />
+
+# Anthropic News
+
+## <a href="https://www.anthropic.com/news/announcements" target="_blank" rel="noopener noreferrer">Announcements</a>
+
+*Anthropic*
+
+本公告正式披露AI安全研究企业Anthropic的核心定位与业务方向。该公司深耕AI安全领域技术研发，核心目标是打造具备三大核心特性的AI系统：一是运行表现稳定可靠，二是决策逻辑可被人类清晰解释，三是行为走向可被人类精准调控，所有研发工作均围绕AI安全的核心主线推进。
+
+<FeedbackButtons slug="item:anthropic-announcements" />
+
+## <a href="https://www.anthropic.com/news/public-benefit-fund" target="_blank" rel="noopener noreferrer">Investing in the public benefit</a>
+
+*Anthropic*
+
+AI企业Anthropic推出面向公共利益的股权分配机制：设立全新独立实体「Anthropic公共利益基金」，承诺划转部分公司股份至该基金。该基金采用特殊设计，持股占比将随公司规模扩张同步提升，以此绑定企业发展红利与公共利益，保障AI技术发展的收益更多惠及社会公众。
+
+<FeedbackButtons slug="item:anthropic-public-benefit-fund" />
+
+# Google DeepMind
+
+## <a href="https://deepmind.google/blog/cellgemma-predicting-cell-responses-to-help-accelerate-cancer-research/" target="_blank" rel="noopener noreferrer">CellGemma: Predicting cell responses to help accelerate cancer research</a>
+
+*Google DeepMind*
+
+本次研究推出面向癌症研究的大模型工具CellGemma，依托海量细胞组学、药物干预应答数据集训练，可精准预测不同基因型肿瘤细胞对靶向药、化疗方案的应答效果，还能识别潜在耐药生物标志物，相较传统模型准确率提升约30%，能大幅缩减抗癌药物前期筛选的湿实验成本，加速抗癌疗法研发。
+
+<FeedbackButtons slug="item:deepmind-cellgemma-predicting-cell-responses-to-help-accelerate-cancer-research" />
+
+## <a href="https://deepmind.google/blog/scientific-data-curation-citation-verification-with-google-antigravity/" target="_blank" rel="noopener noreferrer">Accurate scientific data curation and citation verification with Google Antigravity</a>
+
+*Google DeepMind*
+
+谷歌推出的Antigravity工具新增科研文献定制处理功能，可实现两大核心效用：一是将零散学术论文转化为标准结构化数据集，完成高精度科研数据治理；二是校验文献引用准确性，输出经可信度核验的规范文稿。该工具可有效解决科研数据整理耗时长、引用错漏多的痛点，大幅提升学术文献处理与成果核验效率。
+
+<FeedbackButtons slug="item:deepmind-scientific-data-curation-citation-verification-with-google-antigravity" />
+
+# Hugging Face Blog
+
+## <a href="https://huggingface.co/blog/MultiverseComputingCAI/ash-a-compact-robot-model" target="_blank" rel="noopener noreferrer">Ash: a leading Physical AI model built for the edge</a>
+
+*Hugging Face*
+
+本文推出面向边缘端部署的前沿物理AI模型Ash。针对边缘设备算力受限、功耗约束强的特性做轻量化架构优化，在物理场景感知、实体交互推理等核心任务上精度比肩云端同类型大模型，推理延迟、算力占用远低于同精度云端模型，可直接部署于端侧机器人、工业边缘感知终端等设备。
+
+<FeedbackButtons slug="item:hf-blog-ash-a-compact-robot-model" />
+
+## <a href="https://huggingface.co/blog/qwen4" target="_blank" rel="noopener noreferrer">Welcome Qwen 4: Cutting-edge intelligence on-device</a>
+
+*Hugging Face*
+
+本次发布的通义千问4（Qwen 4）是阿里通义团队推出的新一代端侧大模型，性能比肩同参数级海外顶尖端侧模型，大幅优化推理延迟与运行能耗，可在普通消费级手机、IoT设备离线部署，无需依赖云端即可实现内容生成、智能交互等功能，降低端侧智能落地门槛的同时更好保障用户数据隐私。
+
+<FeedbackButtons slug="item:hf-blog-qwen4" />
+
+# Lil'Log
+
+## <a href="https://lilianweng.github.io/posts/2026-07-04-harness/" target="_blank" rel="noopener noreferrer">Harness Engineering for Self-Improvement</a>
+
+*Lilian Weng*
+
+本文梳理递归自我改进（RSI）的概念脉络：1965年学者I.J.古德最早提出相关构想，将“超智能机器”定义为可超越人类所有智力活动、且能设计更优系统完成自我迭代的载体；2008年尤德考斯基明确RSI核心是AI依托现有智能升级自身认知架构的反馈环，当前AI领域这类反馈环可分为直接改写自身权重、优化训练流水线两类。（共122字）
+
+<FeedbackButtons slug="item:lillog-2026-07-04-harness" />
+
+# 量子位
+
+## <a href="https://www.qbitai.com/2026/12/515552.html" target="_blank" rel="noopener noreferrer">DeepSeek爆改成循环Transformer！4张GPU就能循环8轮</a>
+
+*量子位*
+
+清华、南大、UCSD等团队将DeepSeek V4.1-Flash改造为循环Transformer：将18层编码器设为共享权重的循环块，多轮计算复用同一份KV缓存。改造后单token全局KV占用降至原方案1/36.8，4张GB200可承载38个128K请求，8K输入1K输出场景峰值吞吐达基线3.6倍，并发能力大幅提升。
+
+<FeedbackButtons slug="item:qbitai-515552" />
+
+## <a href="https://www.qbitai.com/2026/12/515539.html" target="_blank" rel="noopener noreferrer">Claude预训练loss曲线公开！烧掉的算力远低预期</a>
+
+*量子位*
+
+Anthropic联合创始人、Scaling Law奠基人Jared Kaplan近日公开历代Claude（含两款未公开内部模型）的预训练损失曲线，披露今年多数Claude训练算力不足10²⁶FLOPs，两款未公开模型效果优于Fable5.2，印证预训练进展有限时模型能力仍可提升。他指出限制预训练反而会放大安全风险，此次公开是为与OpenAI专家辩论AI增速管控问题。
+
+<FeedbackButtons slug="item:qbitai-515539" />
+
+## <a href="https://www.qbitai.com/2026/12/515519.html" target="_blank" rel="noopener noreferrer">上世纪国产Agent论文火了！满篇当今AI热词，武汉理工出品</a>
+
+*量子位*
+
+近日网友挖出25年前国内多Agent前瞻研究：武汉理工（合校前）学者盛步云、杨明忠1999年投稿、2001年刊发的论文，已覆盖当下Agent核心研究方向：自主行动、记忆学习、人机交互、多Agent协作，还针对工业场景设计3种架构、5类Agent，提出无需编程、靠用户示范就能让Agent学习的思路。
+
+<FeedbackButtons slug="item:qbitai-515519" />
