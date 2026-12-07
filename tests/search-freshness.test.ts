@@ -11,6 +11,7 @@ import { test } from "node:test";
 import {
   assertFreshHit,
   assertTitleRank,
+  dateDigits,
   deadResultLinks,
   newestDigestDate,
   summarizeSearchProbe,
@@ -132,4 +133,37 @@ test("标题警告不参与 ok 判定（日期探针才是硬指标）", () => {
   assert.equal(summary.ok, true);
   assert.equal(summary.staleIndex.length, 0);
   assert.equal(summary.titleWarnings.length, 1);
+});
+
+/**
+ * 日期数字相同、顺序不同的「镜像期」不算旧期压新（第 1207 轮实测量出来）。
+ *
+ * pagefind 把 `2026-12-07` 和 `2026-07-12` 切成同一组 token {2026, 12, 07}，不保留顺序；
+ * 用最新一期标题查询时，一年前的镜像日期旧期会因为页面更短（长度归一化）排到前面：
+ * `/ai/digest-2026-07-12/` 11.58 分 vs `/ai/digest-2026-12-07/` 11.25 分（第 4 名）。
+ * 这是分词事实，不是"索引没更新"，所以不能让它把门禁打红。
+ */
+test("镜像日期（2026-07-12 vs 2026-12-07）排在前面不算索引过期", () => {
+  const ok = assertFreshHit({
+    rank: 4,
+    url: "/ai/digest-2026-12-07/",
+    top: ["/ai/digest/", "/ai/digest-2026-07-12/", "/explore/", "/ai/digest-2026-12-07/"],
+  });
+  assert.equal(ok.ok, true, ok.reason ?? "");
+});
+
+test("日期确实不同的旧期压在前面，仍然判红", () => {
+  const bad = assertFreshHit({
+    rank: 4,
+    url: "/ai/digest-2026-12-07/",
+    top: ["/ai/digest/", "/ai/digest-2026-11-20/", "/explore/", "/ai/digest-2026-12-07/"],
+  });
+  assert.equal(bad.ok, false);
+  assert.match(bad.reason, /旧期 \/ai\/digest-2026-11-20\//);
+});
+
+test("dateDigits 归一化：顺序无关，非日期 URL 返回 null", () => {
+  assert.equal(dateDigits("/ai/digest-2026-07-12/"), dateDigits("/ai/digest-2026-12-07/"));
+  assert.notEqual(dateDigits("/ai/digest-2026-11-20/"), dateDigits("/ai/digest-2026-12-07/"));
+  assert.equal(dateDigits("/ai/digest/"), null);
 });

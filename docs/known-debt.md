@@ -9,8 +9,8 @@
 | # | 欠账 | 当前数字 | 影响面 | 归属 | 检查命令 |
 |---|---|---|---|---|---|
 | 1 | 英文页里有未翻译的中文正文 | **0 个文件 / 0 处**（第 185 轮清零，此前 20 / 115） | 无：`/en/` 下日报的「今日要闻」已换成指向中文版的一句话 | 服务端生成器（stock_pusher） | `npm run check:i18n-leaks` |
-| 2 | 日报缺摘要 | **39 期 / 300 条**（20 期整期全空，19 期部分缺） | 读者看到标题+链接，页面已如实提示"本期没有摘要" | 需 LLM key（`digest-fetch --force`） | `node scripts/check-digest-placeholders.mjs --all` |
-| 3 | BLS 宏观快照变旧（成因是部署链断） | 仓库快照 `macro.fetched_at` = 2026-11-22（第 249 轮实测 8 天，超 7 天阈值）；参考期 CPI `2026-09` / 非农 `2026-10`（已是最新发布，内容本身不旧） | 页面正常显示，`check:market-age` 每周报 ❌ 太旧 | 部署流程里的行情自愈步骤因部署失败不执行（见 #6/#8 与架构文档「主机不可达」）；线上接口另见 #13 | `npm run check:market-age` |
+| 2 | 日报缺摘要 | **40 期 / 302 条**（20 期整期全空，20 期部分缺） | 读者看到标题+链接，页面已如实提示"本期没有摘要" | 需 LLM key（`digest-fetch --force`） | `node scripts/check-digest-placeholders.mjs --all` |
+| 3 | BLS 宏观快照变旧（成因是部署链断） | 仓库快照 `macro.fetched_at` = 2026-11-22（第 249 轮实测 8 天，超 7 天阈值）；参考期 CPI `2026-09` / 非农 `2026-11`（已是最新发布，内容本身不旧） | 页面正常显示，`check:market-age` 每周报 ❌ 太旧 | 部署流程里的行情自愈步骤因部署失败不执行（见 #6/#8 与架构文档「主机不可达」）；线上接口另见 #13 | `npm run check:market-age` |
 | 4 | ~~美股兜底快照陈旧~~ **已修** | 0 天 | 第 137 轮起宏观（BLS）与行情（东方财富）都由 Actions 每天自动刷新 | — | `npm run check:market-age` |
 | 5 | Node 版本低于要求 | 本机 **22.23.2**；要求来自 `@astrojs/prism` 的 `engines.node >=22.23.4`（第 250 轮定位），不是 Astro 本体 | `npm install` 会告警、依赖审计被拦；构建与全站门禁实测照常通过 | 升级本机 Node 到 22.23.4+（`nvm install 22.23.4`） | `node -v` + `npm ls @astrojs/prism` |
 | 6 | nginx 三项加固未做 | 3 条 | 权限位/缓存头/错误页 | 你（见 `docs/nginx-hardening.md`） | 手工 |
@@ -1414,3 +1414,15 @@ PLAYWRIGHT_BROWSERS_PATH=/tmp/pw-browsers node <探针>   # 每次现写现删
 |---|---|---|
 | 两个探针脚本入库两轮 | 已清 | `scripts/.probe254*.mjs` 已 `git rm`；`.gitignore` 加 `scripts/.probe*` / `scripts/.audit*`；测试断言守住 |
 | 其他临时产物模式 | 未覆盖 | 例如 `*.log`、`/tmp` 之外的手写脚本；如需更严可把 `scripts/.*` 全忽略（但要先确认没有正经隐藏脚本） |
+
+## 2026-12-07 复查（网站运行情况）
+
+| 项 | 现象 | 定位 | 状态 |
+|---|---|---|---|
+| 公网无法访问 | 所有公共 DNS 返回 SERVFAIL | TLD 委派仍是 `expire01/expire02.dnspod.net`（停放 NS，不应答）；权威侧 golf/train 与 f1g1ns1/2 都正常 | **等用户在 DNSPod 改 DNS 服务器** |
+| 线上内容冻结 10 天 | 线上构建 `a535e5de`（11-27 17:40 UTC），sitemap 最新内容 11-27；仓库已有 12-07 内容 | 部署在 `Unit and guard tests` 步骤失败：12-05/06 内容引入 `č ć ⁶ ♻`，字体覆盖清单没跟上 | **已修**：重跑 `subset-fonts.py` 更新清单 + 子集，测试 1146/0 |
+| 站内搜索新鲜度误报 | `check:search:dist` 红：最新日报排第 4 | pagefind 把 `2026-12-07` 与 `2026-07-12` 切成同一组 token（不保留顺序），旧期因页面更短胜出 | **已修**：`assertFreshHit` 对「日期数字相同的镜像期」豁免 + 3 条测试 |
+| `/api/market/indices` 取数失败 | `{"ok":false,"error":"RemoteDisconnected…"}`，连续 3 次 | 上游行情源主动断开（不是本站接口坏，接口 200 + JSON 契约正常） | **未修**（需上游/服务端排查；页面有 SSR 兜底，指数名仍在 HTML 里） |
+| `/api/market/us` | `ok:true` 但 `partial:true, stale:true` | 已知项（macro 走 BLS 快照） | 未变 |
+| 部署仍会失败 | 修完测试后下一个卡点是 `Deploy target preflight` | preflight 打生产 URL，而 DNS 不通 | **等 DNS 恢复** |
+

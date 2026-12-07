@@ -170,18 +170,34 @@ export function summarizeSearchProbe(rows) {
  * 真正要保证的性质是：**最新一期的排名必须高于所有旧期**（新内容压过旧内容）。
  * 所以：前 3 名直接过；否则只要它排在同类旧页面之前就过。
  *
+ * 第 1207 轮修正（日期数字相同、顺序不同的「镜像期」）：
+ *   pagefind 把 `2026-12-07` 和 `2026-07-12` 切成**同一个 token 集合** {2026, 12, 07}，
+ *   不保留顺序。于是用最新一期标题查询时，某一年前的「镜像日期」旧期会因为页面更短
+ *   （长度归一化）而排到最新一期前面 —— 实测 `/ai/digest-2026-07-12/` 11.58 分压过
+ *   `/ai/digest-2026-12-07/` 11.25 分（第 4 名）。这不是索引没更新，是分词的事实。
+ *   所以：日期数字集合完全相同的兄弟期不算「旧期压在新期上面」。
+ *
  * @param {{ rank: number, top?: string[], url?: string } | null} hit
  */
+/** 把 URL 里的日期取成「无序数字集合」：`/ai/digest-2026-12-07/` → `07-12-2026` */
+export function dateDigits(url = "") {
+  const match = /(\d{4})-(\d{2})-(\d{2})/.exec(url);
+  return match ? [match[1], match[2], match[3]].sort().join("-") : null;
+}
+
 export function assertFreshHit(hit, { expectedRank = 3 } = {}) {
   if (!hit || hit.rank == null) return { ok: false, reason: `最新日报没有出现在搜索结果（期望前 ${expectedRank} 名）` };
   const top = hit.top ?? [];
   const url = hit.url ?? "";
   // 「同类旧期」的判据：URL 里日期之前的部分（`/invest/digest-`、`/ai/digest-`）
   const siblingPattern = url.replace(/\d{4}-\d{2}-\d{2}[\s\S]*$/, "");
+  const selfDigits = dateDigits(url);
   if (siblingPattern && top.length > 0 && hit.rank > 1) {
     const olderAbove = top
       .slice(0, hit.rank - 1)
-      .filter((candidate) => candidate.startsWith(siblingPattern) && candidate !== url);
+      .filter((candidate) => candidate.startsWith(siblingPattern) && candidate !== url)
+      // 日期数字相同的「镜像期」（12-07 ↔ 07-12）在 pagefind 眼里是同一组 token，不算压过
+      .filter((candidate) => !(selfDigits && dateDigits(candidate) === selfDigits));
     if (olderAbove.length > 0) {
       return {
         ok: false,

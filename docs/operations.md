@@ -99,6 +99,33 @@ location = /en/photography/ { return 301 /en/photo/; }
 
 加完后桩页仍可保留（作为没配 nginx 的环境兜底），两者不冲突。
 
+### 2026-12-07 复查：域名续费了，但委派还停在停放 NS
+
+现象：`https://www.zorotreeking.online` 从公网打不开，但**源站是活的**（下面有证据）。
+
+诊断顺序（照着查一遍就能定位到该找谁）：
+
+| 检查 | 命令 | 12-07 结果 | 含义 |
+|---|---|---|---|
+| 域名状态 | `whois zorotreeking.online` | `ok` + `autoRenewPeriod`，到期 2027-11-26 | 域名已续费，不在赎回期 |
+| 公共解析 | `dig @223.5.5.5 www.zorotreeking.online` | **SERVFAIL** | 解析链断了，不是 HTTPS/服务器问题 |
+| TLD 委派 | `dig @ns01.trs-dns.com zorotreeking.online NS +norec` | `expire01.dnspod.net` / `expire02.dnspod.net` | **注册局的委派仍指向「过期停放」NS** |
+| 停放 NS 是否应答 | `dig @expire01.dnspod.net www.zorotreeking.online` | 无响应 | 所以公网只能拿到 SERVFAIL |
+| 权威 NS（新） | `dig @golf.dnspod.net www.zorotreeking.online` | `110.40.142.199` ✅ | DNSPod 面板里的 zone 是好的（golf/train） |
+| 权威 NS（旧） | `dig @f1g1ns1.dnspod.net …` | `110.40.142.199` ✅ | 老一对 NS 也在正常提供解析 |
+
+结论与动作：**在 DNSPod 控制台把「DNS 服务器」从 `expire01/expire02.dnspod.net`
+改回 `golf.dnspod.net` + `train.dnspod.net`（或原来的 `f1g1ns1/f1g1ns2`）**。
+这一步只能由域名持有人操作；改完 TLD 委派生效通常几分钟到数小时。
+
+源站实测（绕过 DNS，直接打 IP 并带 Host 头，作为对照证据）：
+
+```bash
+curl -sk --resolve www.zorotreeking.online:443:110.40.142.199 \
+  -o /dev/null -w "%{http_code} %{size_download}\n" https://www.zorotreeking.online/
+# → 200 145227
+```
+
 ### 站点健康报警（第 256 轮）
 
 `freshness-watch` 每个工作日跑一次，其中一步会执行
