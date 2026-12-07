@@ -7,17 +7,24 @@
  * "字段全不全、能不能算 ratio"，也不看**数据多旧**。
  *
  * 判定只看接口自己带的时间戳，不看 HTTP 状态（状态 200 + 三个月前的数字，才是最危险的）。
- * **永不失败**：陈旧是上游/服务器问题，挡发布只会让内容一起停更（第 159/163 轮同一原则）。
+ * **默认永不失败**：陈旧是上游/服务器问题，挡发布只会让内容一起停更（第 159/163 轮同一原则）。
+ *
+ * 第 1208 轮加了升级开关 `--strict`：默认仍在部署里当观测（只发 warning），
+ * 但人工巡检 / 周报可以加 `--strict` 让"数据过旧"变成退出码 1 —— 观测要能被认真对待，
+ * 只是不该绑在发布上。
  *
  * 用法：
  *   node scripts/check-api-freshness.mjs --base=https://www.zorotreeking.online
  *   node scripts/check-api-freshness.mjs --base=... --json
+ *   node scripts/check-api-freshness.mjs --base=... --strict   # 有陈旧项就退出 1
  */
 const BASE = (() => {
   const arg = process.argv.find((a) => a.startsWith("--base="));
   return arg ? arg.slice("--base=".length).replace(/\/$/, "") : "https://www.zorotreeking.online";
 })();
 const JSON_OUT = process.argv.includes("--json");
+/** `--strict`：人工巡检用，把"数据过旧"升级为退出码 1；部署流程不用这个开关。 */
+const STRICT = process.argv.includes("--strict");
 const DAY = 86_400_000;
 
 /**
@@ -74,7 +81,11 @@ async function main() {
         .join("；")} —— 页面有静态快照兜底，但这说明服务端抓取链路停了`,
     );
   }
-  // 永远 exit 0：这是观测，不是闸门
+  if (STRICT && stale.length) {
+    console.error(`\n✗ --strict：${stale.length} 项数据过旧，退出 1（哪一项见上表）`);
+    process.exit(1); // 只在 --strict 下生效：默认仍是观测，不是闸门
+  }
+  // 默认永远 exit 0：这是观测，不是闸门
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) await main();

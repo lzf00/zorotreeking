@@ -61,6 +61,10 @@ test("部署流程里跑它，且永不失败", async () => {
   assert.match(step.run ?? "", /GITHUB_STEP_SUMMARY/);
 
   const script = await read("scripts/check-api-freshness.mjs");
-  assert.doesNotMatch(script, /process\.exit\(1\)/, "观测不是闸门");
   assert.match(script, /::warning title=线上行情接口过旧::/);
+  // 第 1208 轮：升级为 `--strict` 手动开关。默认路径仍然不许失败（观测不是闸门），
+  // 所以把 strict 那段抠掉后，脚本里不该再有别的 exit 1。
+  assert.match(script, /if \(STRICT && stale\.length\)/, "要有人工升级开关");
+  const withoutStrict = script.replace(/if \(STRICT && stale\.length\)[\s\S]{0,240}/, "");
+  assert.doesNotMatch(withoutStrict, /process\.exit\(1\)/, "默认路径不能 exit 1：观测不是闸门");
 });

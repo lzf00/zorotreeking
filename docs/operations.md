@@ -99,6 +99,30 @@ location = /en/photography/ { return 301 /en/photo/; }
 
 加完后桩页仍可保留（作为没配 nginx 的环境兜底），两者不冲突。
 
+### 后端代码改完怎么上线：`npm run sync:server-api`（第 1208 轮）
+
+`ops/ai-agent/deepseek_chat_app.py` 是权威副本，但上线一直靠"手工四步 + 记性"。现在一条命令：
+
+```bash
+npm run sync:server-api                 # 比对 sha → 备份 → 上传 → py_compile → 重启 → 自检 → 探针
+npm run sync:server-api -- --check      # 只查仓库与线上是否漂移（不一致退出 1）
+npm run sync:server-api -- --dry-run    # 只打印要做的事
+npm run sync:server-api -- --force      # 内容一致也强制重推
+```
+
+脚本（`scripts/sync-server-api.mjs`）里写死的安全网：
+
+| 步骤 | 作用 | 失败时 |
+|---|---|---|
+| sha256 比对 | 内容一致就不重启（避免无意义抖动） | 读不到线上 sha → 按需要同步处理 |
+| 备份 | `<远程路径>.bak.YYYYmmdd_HHMMSS` | 备份失败直接中止，不冒险上传 |
+| `py_compile` | 坏文件不能进生产 | 回滚 |
+| `systemctl restart` + 等 active | 变更真正生效 | 回滚 |
+| 打 `127.0.0.1:8800/api/market/indices` | 后端真的活着（不是 nginx 200 就完事） | 回滚 |
+| `verify-api-surface`（12 条） | 接口面没退化 | 回滚 |
+
+回滚 = 把备份 scp 回去再重启，退出码 1，并把备份路径打出来。
+
 ### 部署探针的两档判定：什么该阻塞发布（第 1207 轮）
 
 `node scripts/verify-api-surface.mjs --base=https://www.zorotreeking.online` 现在的退出码规则：
@@ -120,6 +144,18 @@ location = /en/photography/ { return 301 /en/photo/; }
 # 起一个只回 ok:false 的假接口，探针应当退出 0 并打出一行 warning 注解
 node scripts/verify-api-surface.mjs --base=http://127.0.0.1:8800 --only=market/indices
 ```
+
+### 数据新鲜度：默认只观测，巡检用 `--strict`（第 1208 轮）
+
+```bash
+node scripts/check-api-freshness.mjs                 # 部署里跑这个：只发 warning，退出码 0
+node scripts/check-api-freshness.mjs --strict        # 人工巡检/周报：有过旧数据就退出 1
+```
+
+为什么分两个开关：陈旧是上游或服务器抓取链路的问题，拿它挡发布只会让内容一起停更
+（第 159/163/1207 轮同一原则）；但"只发 warning"又容易被忽略。所以默认保持观测，
+需要认真对待时手动加 `--strict`。当前实测：美股宏观（BLS）117 天、美股行情时间戳读不出来 ——
+都属上游长期问题，页面有静态快照兜底。
 
 ### release 保留数：20 → 6（第 1207 轮）
 

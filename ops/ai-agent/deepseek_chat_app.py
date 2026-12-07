@@ -2134,6 +2134,48 @@ TENCENT_INDEX_SYMBOLS = {
 INDICES_LAST_GOOD_FILE = "/opt/ai-agent/indices-last-good.json"
 
 
+# 腾讯源没有纳斯达克100（`usNDX` 空返回），新浪的美股接口有 `gb_$ndx`。
+# 两个源都从这台机器实测可用（2026-12-07）。
+SINA_INDEX_SYMBOLS = {
+    "100.NDX": "gb_$ndx",     # 纳斯达克100
+}
+
+
+def _fetch_sina_indices(secids: List[str]) -> Dict[str, Dict[str, Any]]:
+    """新浪美股接口补充腾讯缺的指数，返回 {secid: {price, change, change_pct}}，失败抛异常。
+
+    返回格式：`var hq_str_gb_$ndx="纳斯达克100,26895.3871,-2.59,时间,-715.6057,开,高,低,…"`
+    字段：0 名称 / 1 现价 / 2 涨跌幅% / 3 时间 / 4 涨跌额。
+    """
+    symbols = [SINA_INDEX_SYMBOLS[secid] for secid in secids if secid in SINA_INDEX_SYMBOLS]
+    if not symbols:
+        return {}
+    r = requests.get(
+        "https://hq.sinajs.cn/list=" + ",".join(symbols),
+        timeout=5,
+        headers={"Referer": "https://finance.sina.com.cn", "User-Agent": "Mozilla/5.0 Chrome/120.0"},
+    )
+    text = r.content.decode("gbk", "ignore")
+    by_symbol: Dict[str, Dict[str, float]] = {}
+    for line in text.split(";"):
+        if "hq_str_" not in line or "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        symbol = key.split("hq_str_")[-1].strip()
+        parts = val.strip().strip('"').split(",")
+        if len(parts) < 5:
+            continue
+        try:
+            by_symbol[symbol] = {
+                "price": float(parts[1]),
+                "change_pct": float(parts[2]),
+                "change": float(parts[4]),
+            }
+        except (TypeError, ValueError):
+            continue
+    return {secid: by_symbol[sym] for secid, sym in SINA_INDEX_SYMBOLS.items() if secid in secids and sym in by_symbol}
+
+
 def _fetch_tencent_indices() -> Dict[str, Dict[str, Any]]:
     """腾讯行情备用源，返回 {secid: {price, change, change_pct}}，失败抛异常。"""
     symbols = ",".join(TENCENT_INDEX_SYMBOLS.values())
@@ -2192,11 +2234,21 @@ async def market_indices():
             tq = _fetch_tencent_indices()
         except Exception:
             tq = {}
+        sources = ["tencent"] if tq else []
+        missing = [secid for secid, _, _ in INDICES if secid not in tq]
+        if missing:
+            try:
+                extra = _fetch_sina_indices(missing)
+            except Exception:
+                extra = {}
+            if extra:
+                tq.update(extra)
+                sources.append("sina")
         if len(tq) >= 5:
             result = {
                 "ok": True,
                 "ts": int(time.time()),
-                "source": "tencent",
+                "source": "+".join(sources) if sources else "unknown",
                 "indices": [
                     {
                         "code": secid.split(".")[-1],

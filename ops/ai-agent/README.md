@@ -36,7 +36,13 @@ AI 聊天挂件、文章反馈、留言板、访问统计、后台运维接口�
 `US_MACRO_CONSENSUS_JSON`、`US_MACRO_FALLBACK_PATH`、`YINGJI_ENABLED`，
 以及 drop-in 里的 `ETF_OPS_DIR` / `ETF_REGISTRY_PATH` / `ETF_STATUS_PATH` / `ETF_STATE_DB`。
 
-## 改完怎么上线（手动，没有 CI 自动同步）
+## 改完怎么上线
+
+一键同步（推荐）：`npm run sync:server-api` —— 比对 sha → 备份 → 上传 → `py_compile` →
+重启 → 本机自检 → 12 条接口面探针，任何一步失败**自动回滚**到备份。
+`npm run sync:server-api -- --check` 只查漂移（不一致退出 1）。
+
+手工命令（脚本坏了时的退路）：
 
 ```bash
 # 1. 在仓库里改 ops/ai-agent/deepseek_chat_app.py
@@ -62,4 +68,4 @@ node scripts/verify-api-surface.mjs --base=https://www.zorotreeking.online
 |---|---|---|
 | 东方财富按出口 IP 封禁 | `/api/market/indices` 回 `ok:false` + `RemoteDisconnected`，同一 URL 换个出口 IP 正常 | 代码里有腾讯行情备用源 `_fetch_tencent_indices()`，返回体带 `"source":"tencent"` |
 | 重启后内存缓存清空 | 重启瞬间上游又抽风时，接口没有任何可回退数据 | `_market_cache` 之外还把"最近一次成功"落盘到 `/opt/ai-agent/indices-last-good.json` |
-| 腾讯源没有纳斯达克100 | 备用源只有 6/7 个指数（`usNDX` 空返回） | 页面按 code 渲染，缺一格不影响 |
+| 腾讯源没有纳斯达克100 | 腾讯 `usNDX` 空返回 | 用新浪 `gb_$ndx` 补上（`_fetch_sina_indices`），现在 7/7 |

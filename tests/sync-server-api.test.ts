@@ -1,0 +1,83 @@
+/**
+ * 后端同步脚本的判定逻辑与安全网（第 1208 轮）。
+ *
+ * 这个脚本会**直接改生产**：上传、重启、必要时回滚。它的风险不在"功能对不对"，
+ * 而在"某天有人顺手删掉一行备份/回滚，没人发现"。所以这里钉两件事：
+ *   1) 纯逻辑（什么时候该同步、什么时候该跳过）必须可测，不能靠跑一遍线上验证；
+ *   2) 安全网（sha 比对、备份、py_compile、restart、自检、探针、回滚）必须在源码里可见。
+ */
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { test } from "node:test";
+
+import { backupStamp, decide, DEFAULT_HOST, DEFAULT_REMOTE, LOCAL_FILE, parseArgs, sha256 } from "../scripts/sync-server-api.mjs";
+
+const text = await readFile(new URL("../scripts/sync-server-api.mjs", import.meta.url), "utf8");
+
+test("sha 一致就跳过：不做无意义的重启", () => {
+  const plan = decide({ localSha: "aaa", remoteSha: "aaa" });
+  assert.equal(plan.action, "skip");
+  assert.match(plan.reason, /一致/);
+});
+
+test("sha 不同就要同步，并说清两边各是哪一版", () => {
+  const plan = decide({ localSha: "aaaaaaaaaaaaaaaa", remoteSha: "bbbbbbbbbbbbbbbb" });
+  assert.equal(plan.action, "sync");
+  assert.match(plan.reason, /aaaaaaaaaaaa/);
+  assert.match(plan.reason, /bbbbbbbbbbbb/);
+});
+
+test("--force 时内容一致也重推；读不到线上 sha 时按需要同步处理", () => {
+  assert.equal(decide({ localSha: "aaa", remoteSha: "aaa", force: true }).action, "sync");
+  assert.equal(decide({ localSha: "aaa", remoteSha: "" }).action, "sync");
+  assert.match(decide({ localSha: "aaa", remoteSha: "" }).reason, /读不到/);
+});
+
+test("参数解析：默认值与覆盖", () => {
+  const defaults = parseArgs([]);
+  assert.equal(defaults.check, false);
+  assert.equal(defaults.dryRun, false);
+  assert.equal(defaults.force, false);
+  assert.equal(defaults.host, DEFAULT_HOST);
+  assert.equal(defaults.remote, DEFAULT_REMOTE);
+  assert.equal(LOCAL_FILE, "ops/ai-agent/deepseek_chat_app.py", "同步的必须就是仓库里那份权威副本");
+
+  const custom = parseArgs(["--check", "--dry-run", "--force", "--host=1.2.3.4", "--user=deploy", "--remote=/tmp/x.py"]);
+  assert.equal(custom.check, true);
+  assert.equal(custom.dryRun, true);
+  assert.equal(custom.force, true);
+  assert.equal(custom.host, "1.2.3.4");
+  assert.equal(custom.user, "deploy");
+  assert.equal(custom.remote, "/tmp/x.py");
+});
+
+test("sha256 与备份时间戳格式稳定（备份名要能被人肉认出来）", () => {
+  assert.equal(sha256("abc"), sha256("abc"));
+  assert.notEqual(sha256("abc"), sha256("abd"));
+  assert.equal(backupStamp(new Date(2026, 11, 7, 15, 20, 2)), "20261207_152002");
+});
+
+test("安全网齐全：备份 → 上传 → 编译 → 重启 → 自检 → 探针 → 回滚", () => {
+  const rails = [
+    [/sha256sum/, "比对 sha 的步骤"],
+    [/\.bak\./, "带时间戳的备份名"],
+    [/py_compile/, "语法检查（坏文件不能直接上生产）"],
+    [/systemctl restart/, "重启服务"],
+    [/api\/market\/indices/, "本机接口自检（后端真正活着的证据）"],
+    [/verify-api-surface\.mjs/, "12 条接口面探针"],
+    [/rollback|回滚/, "失败自动回滚"],
+    [/scp/, "上传/回滚都用 scp"],
+  ];
+  for (const [pattern, hint] of rails) {
+    assert.match(text, pattern, `缺少${hint}：生产脚本不能只靠人记得`);
+  }
+  assert.match(text, /--check/, "要能只查漂移不改线上");
+  assert.match(text, /--dry-run/, "要能先看再做");
+  assert.match(text, /fileURLToPath\(import\.meta\.url\)/, "被测试 import 的脚本必须有 main guard");
+});
+
+test("仓库里登记了这两个命令（否则等于没写）", async () => {
+  const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
+  assert.match(pkg.scripts["sync:server-api"] ?? "", /sync-server-api\.mjs/);
+  assert.match(pkg.scripts["check:server-api-drift"] ?? "", /sync-server-api\.mjs --check/);
+});
