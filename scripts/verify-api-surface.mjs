@@ -124,24 +124,55 @@ export function validateAuthGuard(endpoint, status, payload) {
   return problems;
 }
 
-/** 单条校验：返回问题描述数组，空数组表示健康。 */
-export function validatePayload(endpoint, status, payload) {
-  const problems = [];
+/**
+ * 单条校验，分成「硬失败」和「软降级」两档（第 1207 轮）。
+ *
+ * 硬失败 = 接口契约 / 发布完整性坏了：非 200、不是 JSON、缺字段 —— 这类必须顶红部署。
+ *
+ * 软降级 = 接口应声正常（200 + 字段齐），只是数据源当前取不到数（`ok:false`）。
+ * 页面本来就有静态快照兜底，用户看到的不是白屏。2026-12-07 的实操事故：
+ * 东方财富按服务器出口 IP 封禁 → `ok:false` → 探针把整条部署顶红 → 自动回滚，
+ * 内容又停在 11-27 那一版。**数据源归数据源，发布归发布，不该互相绑死。**
+ */
+export function classifyPayload(endpoint, status, payload) {
+  const hard = [];
+  const soft = [];
   if (status !== 200) {
-    problems.push(`HTTP ${status}`);
-    return problems;
+    hard.push(`HTTP ${status}`);
+    return { hard, soft };
   }
   if (!payload || typeof payload !== "object") {
-    problems.push("响应不是 JSON 对象");
-    return problems;
+    hard.push("响应不是 JSON 对象");
+    return { hard, soft };
   }
   if (endpoint.requireOk !== false && payload.ok !== true) {
-    problems.push(`ok=${JSON.stringify(payload.ok)}${payload.error ? `（${payload.error}）` : ""}`);
+    soft.push(`ok=${JSON.stringify(payload.ok)}${payload.error ? `（${payload.error}）` : ""}`);
   }
   for (const key of endpoint.keys) {
-    if (!(key in payload)) problems.push(`缺字段 ${key}`);
+    if (!(key in payload)) hard.push(`缺字段 ${key}`);
   }
-  return problems;
+  return { hard, soft };
+}
+
+/** 老调用方兼容：硬软合并成一个数组（语义同第 105 轮）。 */
+export function validatePayload(endpoint, status, payload) {
+  const { hard, soft } = classifyPayload(endpoint, status, payload);
+  return [...hard, ...soft];
+}
+
+/** 纯逻辑：一批探针结果 → 发布判定。只有硬失败才算坏，软降级只告警。 */
+export function summarizeProbe(results = []) {
+  const hard = results.filter((r) => (r.problems ?? []).length > 0);
+  const soft = results.filter((r) => (r.problems ?? []).length === 0 && (r.degraded ?? []).length > 0);
+  return {
+    total: results.length,
+    healthy: results.length - hard.length - soft.length,
+    hard: hard.length,
+    soft: soft.length,
+    ok: hard.length === 0,
+    hardNames: hard.map((r) => r.name),
+    softNames: soft.map((r) => r.name),
+  };
 }
 
 async function hit(base, endpoint) {
@@ -156,7 +187,8 @@ async function hit(base, endpoint) {
   } catch {
     payload = null;
   }
-  return { url, status: response.status, payload, problems: validatePayload(endpoint, response.status, payload) };
+  const { hard, soft } = classifyPayload(endpoint, response.status, payload);
+  return { url, status: response.status, payload, problems: hard, degraded: soft };
 }
 
 async function main() {
@@ -178,6 +210,8 @@ async function main() {
       let result = await hit(base, endpoint);
       // 第 150 轮：上游数据源偶尔抽一下（东方财富/公告接口），一次失败就把整条部署顶红。
       // 重试一次再判死刑 —— 真挂了重试也过不去，抖一下就能过。
+      // 第 1207 轮起 problems 只剩硬失败（非 200 / 非 JSON / 缺字段），ok:false 走 degraded 不重试，
+      // 免得为了一个被上游封掉的数据源反复打同一个 IP。
       let retried = false;
       if (result.problems.length > 0) {
         retried = true;
@@ -192,6 +226,7 @@ async function main() {
         status: 0,
         payload: null,
         problems: [`请求失败：${error?.message ?? error}`],
+        degraded: [],
         powers: endpoint.powers,
       });
     }
@@ -211,31 +246,37 @@ async function main() {
         status: response.status,
         payload,
         problems: validateAuthGuard(guard, response.status, payload),
+        degraded: [],
         powers: `${guard.powers}（鉴权守卫）`,
       });
     } catch (error) {
-      results.push({ name: guard.name, url, status: 0, payload: null, problems: [`请求失败：${error?.message ?? error}`], powers: guard.powers });
+      results.push({ name: guard.name, url, status: 0, payload: null, problems: [`请求失败：${error?.message ?? error}`], degraded: [], powers: guard.powers });
     }
   }
 
-  const failed = results.filter((r) => r.problems.length > 0);
+  const verdict = summarizeProbe(results);
   if (json) {
-    console.log(JSON.stringify({ base, results, failed: failed.length }, null, 2));
+    console.log(JSON.stringify({ base, results, failed: verdict.hard, degraded: verdict.soft, verdict }, null, 2));
   } else {
     for (const r of results) {
-      if (r.problems.length === 0) {
+      if (r.problems.length > 0) {
+        console.error(`✗ ${r.name.padEnd(17)} ${r.problems.join("；")}  ← ${r.powers}`);
+      } else if ((r.degraded ?? []).length > 0) {
+        // 接口活着、只是数据源这会儿没数：写成警告，别让它顶红发布
+        console.warn(`⚠ ${r.name.padEnd(17)} ${r.status}  ${r.powers}  ← 上游数据源降级：${r.degraded.join("；")}（页面走静态快照兜底）`);
+        console.log(`::warning title=接口数据源降级::${r.name} ${r.degraded.join("；")}（接口契约正常，页面有静态快照兜底，不阻塞发布）`);
+      } else {
         // 重试才通过的接口要标出来：那是上游在抖，不是我们的胜利
         const note = r.retried ? "  （第一次失败，重试通过 —— 上游抖动）" : "";
         console.log(`✓ ${r.name.padEnd(17)} ${r.status}  ${r.powers}${note}`);
-      } else {
-        console.error(`✗ ${r.name.padEnd(17)} ${r.problems.join("；")}  ← ${r.powers}`);
       }
     }
     const retriedCount = results.filter((r) => r.retried).length;
     const retryNote = retriedCount > 0 ? `（其中 ${retriedCount} 个是重试后通过）` : "";
-    console.log(`\n${results.length - failed.length}/${results.length} 个接口正常${retryNote}（base=${base}）`);
+    const softNote = verdict.soft > 0 ? `；${verdict.soft} 个上游数据源降级（不阻塞发布）` : "";
+    console.log(`\n${verdict.healthy + verdict.soft}/${verdict.total} 个接口应声正常${retryNote}${softNote}（base=${base}）`);
   }
-  process.exit(failed.length > 0 ? 1 : 0);
+  process.exit(verdict.ok ? 0 : 1);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

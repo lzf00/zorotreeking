@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import { test } from "node:test";
 
-import { AUTH_GUARDS, ENDPOINTS, UNPROBED, validateAuthGuard, validatePayload } from "../scripts/verify-api-surface.mjs";
+import { AUTH_GUARDS, ENDPOINTS, UNPROBED, classifyPayload, summarizeProbe, validateAuthGuard, validatePayload } from "../scripts/verify-api-surface.mjs";
 
 const root = new URL("../", import.meta.url);
 
@@ -82,4 +82,46 @@ test("上游抖动不该顶红整条部署：失败接口重试一次（第 150 
   assert.match(source, /retried = true/, "没有重试标记");
   assert.match(source, /setTimeout\(resolve, 2_000\)/, "重试前要等一拍，别立刻打同一个上游");
   assert.match(source, /重试通过 —— 上游抖动/, "重试通过必须写在输出里，否则等于悄悄吞掉异常");
+});
+
+/**
+ * 硬失败 / 软降级分开（第 1207 轮）。
+ *
+ * 2026-12-07 实操事故：东方财富按服务器出口 IP 封禁 → `/api/market/indices` 回
+ * `ok:false` → 探针退出码 1 → 部署第 38 步失败 → **自动回滚**，内容又停在 11-27。
+ * 页面其实有静态快照兜底，用户没白屏，但整站发布被一个第三方数据源卡死。
+ * 所以：契约坏了（非 200 / 非 JSON / 缺字段）才顶红，`ok:false` 只告警。
+ */
+test("ok:false 只算软降级，不再顶红发布", () => {
+  const indices = ENDPOINTS.find((e) => e.name === "market/indices");
+  const { hard, soft } = classifyPayload(indices, 200, { ok: false, error: "RemoteDisconnected", indices: [] });
+  assert.deepEqual(hard, [], "上游取不到数不是契约问题，不能算硬失败");
+  assert.match(soft.join(), /ok=false.*RemoteDisconnected/);
+});
+
+test("契约坏了仍然是硬失败：非 200 / 非 JSON / 缺字段", () => {
+  const indices = ENDPOINTS.find((e) => e.name === "market/indices");
+  assert.match(classifyPayload(indices, 502, null).hard.join(), /HTTP 502/);
+  assert.match(classifyPayload(indices, 200, "html").hard.join(), /不是 JSON/);
+  assert.match(classifyPayload(indices, 200, { ok: true }).hard.join(), /缺字段 indices/);
+});
+
+test("软降级不影响退出码，硬失败才退出 1", () => {
+  const softOnly = summarizeProbe([
+    { name: "market/indices", problems: [], degraded: ["ok=false（RemoteDisconnected）"] },
+    { name: "market/etf", problems: [], degraded: [] },
+  ]);
+  assert.equal(softOnly.ok, true, "只有上游降级时不能阻塞发布");
+  assert.equal(softOnly.soft, 1);
+  assert.equal(softOnly.healthy, 1);
+
+  const hard = summarizeProbe([{ name: "market/etf", problems: ["HTTP 502"], degraded: [] }]);
+  assert.equal(hard.ok, false);
+  assert.deepEqual(hard.hardNames, ["market/etf"]);
+});
+
+test("降级要写进 CI 注解，不能被悄悄吞掉", async () => {
+  const source = await readFile(new URL("../scripts/verify-api-surface.mjs", import.meta.url), "utf8");
+  assert.match(source, /::warning title=接口数据源降级::/, "降级必须出现在 GitHub 注解里");
+  assert.match(source, /页面走静态快照兜底/, "输出里要说明为什么降级不影响用户");
 });

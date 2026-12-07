@@ -2,7 +2,8 @@
  * 用本地桩服务验证探针脚本本身（第 105 轮）。
  *
  * 探针跑在部署验收里、打的是线上，本机 IP 又被站点频控 —— 所以逻辑必须能在本地自证：
- * 起一个桩服务返回正常 JSON，脚本要全绿；把其中一条改成 `ok:false`，脚本必须变红。
+ * 起一个桩服务返回正常 JSON，脚本要全绿；把契约改坏（缺字段）脚本必须变红；
+ * 只把数据源改坏（`ok:false`）则只降级告警、不阻塞发布（第 1207 轮的分档）。
  * 否则"探针脚本自己写错了"会变成"线上永远红"或者"线上永远绿"。
  */
 import assert from "node:assert/strict";
@@ -64,16 +65,27 @@ test("桩服务正常时脚本全绿", async () => {
   await withServer(GOOD, async (base) => {
     const { code, stdout } = await run(base);
     assert.equal(code, 0, `脚本对健康接口报错了：\n${stdout}`);
-    assert.match(stdout, /12\/12 个接口正常/);
+    assert.match(stdout, /12\/12 个接口应声正常/);
   });
 });
 
-test("任一接口 ok:false 时脚本必须红", async () => {
-  await withServer({ ...GOOD, "/api/market/sentiment": { ok: false, error: "upstream boom" } }, async (base) => {
+test("上游数据源 ok:false：只降级告警，不阻塞发布", async () => {
+  // 字段齐、契约好，只是这一路取不到数 —— 不能因此回滚整站发布（12-07 的事故）
+  await withServer({ ...GOOD, "/api/market/sentiment": { ok: false, error: "upstream boom", breadth: {} } }, async (base) => {
+    const { code, stdout, stderr } = await run(base);
+    assert.equal(code, 0, `上游降级不该顶红发布：\n${stdout}\n${stderr}`);
+    assert.match(stderr, /market\/sentiment/);
+    assert.match(stderr, /上游数据源降级/);
+    assert.match(stderr, /upstream boom/);
+    assert.match(stdout, /::warning title=接口数据源降级::/, "降级必须出现在 CI 注解里，不能被悄悄吞掉");
+  });
+});
+
+test("契约坏了（缺字段）仍然必须红", async () => {
+  await withServer({ ...GOOD, "/api/market/sentiment": { ok: true } }, async (base) => {
     const { code, stderr } = await run(base);
     assert.equal(code, 1);
-    assert.match(stderr, /market\/sentiment/);
-    assert.match(stderr, /upstream boom/);
+    assert.match(stderr, /缺字段 breadth/);
   });
 });
 

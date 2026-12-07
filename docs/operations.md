@@ -99,6 +99,43 @@ location = /en/photography/ { return 301 /en/photo/; }
 
 加完后桩页仍可保留（作为没配 nginx 的环境兜底），两者不冲突。
 
+### 部署探针的两档判定：什么该阻塞发布（第 1207 轮）
+
+`node scripts/verify-api-surface.mjs --base=https://www.zorotreeking.online` 现在的退出码规则：
+
+| 档位 | 判据 | 输出 | 退出码 |
+|---|---|---|---|
+| 硬失败 | 非 200 / 响应不是 JSON / 缺契约字段 / 后台接口没被鉴权拦下 / 请求发不出去 | `✗` | **1（阻塞发布）** |
+| 软降级 | HTTP 200 + 字段齐，但 `ok:false`（上游数据源当前无数据） | `⚠` + `::warning::` 注解 | **0（不阻塞）** |
+
+为什么改：12-07 当天东方财富按出口 IP 封禁 `/api/market/indices`，接口回 `ok:false`，
+探针退出码 1 → 部署第 38 步失败 → 自动回滚，内容又停在 11-27。页面本身有静态快照兜底，
+用户没白屏 —— 拿一个第三方数据源的状态去否决整站发布，代价和收益不成比例。
+
+重试策略也跟着改了：只对硬失败重试一次（软降级不重试，免得为被上游封掉的 IP 反复打）。
+
+验证方式（本地假接口即可跑，不用碰线上）：
+
+```bash
+# 起一个只回 ok:false 的假接口，探针应当退出 0 并打出一行 warning 注解
+node scripts/verify-api-surface.mjs --base=http://127.0.0.1:8800 --only=market/indices
+```
+
+### release 保留数：20 → 6（第 1207 轮）
+
+磁盘一度到 30G/40G（74%），`/www/wwwroot/zorotreeking/releases` 占 4.6GB（20 个 release × 约 273MB）。
+回滚实际只需要 `current` + `previous` + 几个近邻，`.github/workflows/deploy.yml` 的
+`Prune old releases` 步从 `keep=20` 改成 `keep=6`，并手工清了一次存量：
+
+```bash
+ssh root@110.40.142.199 'for d in /www/wwwroot/zorotreeking/releases/*/; do
+  # 保留 current/previous + 最新 4 个，其余删除（只处理 40 位 sha 目录名）
+  ...
+done'
+```
+
+结果：releases 4.6GB → **1.5GB**，磁盘 74% → **66%**，release 数 20 → 6。
+
 ### 2026-12-07 下午：实例续费重启 + 行情接口被上游按 IP 封禁
 
 **时间线**（一条链解释当天所有现象）：

@@ -705,14 +705,17 @@ jobs:
 
       - name: Prune old releases
         # 每个 release 约 3000 个文件（大部分是 --link/hardlink 共享），但目录会无限堆积：
-        # 2026-11 时已有 1343 个 release / 6.1GB。保留最近 20 个，current 与 previous
-        # 指向的永远不删。失败不阻塞部署。
+        # 2026-11 时已有 1343 个 release / 6.1GB。
+        # 第 1207 轮：磁盘一度到 74%（30G/40G），把"保留 20 个"降到 6 个 ——
+        # 20 个 release 占 4.6GB，其中 14 个是近几天的重复内容，回滚最多只需要
+        # current + previous + 几个近邻，6 个够用。实测清完 4.6GB → 1.5GB、磁盘 74% → 66%。
+        # current 与 previous 指向的永远不删。失败不阻塞部署。
         continue-on-error: true
         run: |
           release_root="${DEPLOY_PATH%/}"
           release_root="${release_root%/dist}"
           ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new "$SSH_USER@$SSH_HOST" \
-            sh -s -- "$release_root" 20 <<'SH'
+            sh -s -- "$release_root" 6 <<'SH'
           set -eu
           root=$1
           keep=$2
