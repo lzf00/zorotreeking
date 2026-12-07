@@ -1426,3 +1426,13 @@ PLAYWRIGHT_BROWSERS_PATH=/tmp/pw-browsers node <探针>   # 每次现写现删
 | `/api/market/us` | `ok:true` 但 `partial:true, stale:true` | 已知项（macro 走 BLS 快照） | 未变 |
 | 部署仍会失败 | 修完测试后下一个卡点是 `Deploy target preflight` | preflight 打生产 URL，而 DNS 不通 | **等 DNS 恢复** |
 
+
+## 2026-12-07 下午：实例重启与行情备用源
+
+| 项 | 现象 | 定位 | 状态 |
+|---|---|---|---|
+| 实例过期停机 | 11-28 09:14 → 12-07 11:48 整台机器不在线，部署 preflight 一直失败 | 云实例到期，续费后自动开机；服务全部 `enabled` 自启 | 已恢复 |
+| eastmoney 按 IP 封禁 | `/api/market/indices` 间歇 `RemoteDisconnected`；同一 URL 在别的出口 IP 正常 | 服务器出口 IP 被上游拒服务（TLS 通、请求即断） | 已加腾讯备用源 |
+| 行情接口代码不在仓库 | `/opt/ai-agent/deepseek_chat_app.py` 手工维护，改动只有本机备份可追溯 | 站点仓库只管静态前端与探针 | **技术债**：建议把 API 纳入版本管理 |
+| 腾讯源缺纳斯达克100 | 备用源只有 6/7 个指数 | 腾讯公开接口无 `usNDX` | 已知，页面正常 |
+| 部署探针依赖外部行情 | `verify-api-surface` 里 `market/indices` 是硬失败项，上游抖动会导致部署自动回滚 | 探针把"数据源状态"和"接口契约"混在一起 | 待定：是否对上游连接类失败降级为警告 |

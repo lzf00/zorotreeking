@@ -99,6 +99,55 @@ location = /en/photography/ { return 301 /en/photo/; }
 
 加完后桩页仍可保留（作为没配 nginx 的环境兜底），两者不冲突。
 
+### 2026-12-07 下午：实例续费重启 + 行情接口被上游按 IP 封禁
+
+**时间线**（一条链解释当天所有现象）：
+
+| 时间 | 事件 |
+|---|---|
+| 11-28 09:14 | 云实例到期停机（`journalctl --list-boots` 上一段 boot 到此结束），站内容从此不再更新 |
+| 12-07 11:48 | 续费后实例开机，nginx / docker / ai-agent 全自动拉起（都是 `enabled`，容器 `unless-stopped`） |
+| 12-07 ~13:00 | DNSPod 的 DNS 服务器改回 `golf/train.dnspod.net`，TLD 委派生效，公网恢复 |
+| 12-07 13:05 / 14:05 | 两次部署成功，线上构建从 11-27 的 `a535e5de` 前进到 `2f3fe661` |
+| 12-07 15:14 | 手工 `systemctl reboot`（用户要求），约 40 秒恢复，服务/容器全部自启 |
+
+重启后的验证清单（照着敲一遍即可）：
+
+```bash
+ssh root@110.40.142.199 'who -b; uptime;
+  for s in nginx docker ai-agent; do printf "%-10s %s\n" $s "$(systemctl is-active $s)"; done;
+  docker ps --format "{{.Names}}\t{{.Status}}" | head;
+  readlink /www/wwwroot/zorotreeking/current'
+curl -s -o /dev/null -w "%{http_code} %{time_total}s\n" https://www.zorotreeking.online/
+node scripts/verify-api-surface.mjs --base=https://www.zorotreeking.online   # 12/12 才算过
+```
+
+**重启后暴露的真问题：`/api/market/indices` 挂了。**
+接口返回 `{"ok":false,"error":"('Connection aborted.', RemoteDisconnected(...))"}`。
+
+定位过程（关键是**换出口 IP 对照**）：
+
+| 检查 | Mac（家用出口） | 服务器（110.40.142.199） |
+|---|---|---|
+| `curl https://push2delay.eastmoney.com/...` | **200 / 0.09 s** | **000 / 0.06 s** |
+| `curl -v` 细节 | 正常返回 | TLS 握手成功、请求已发出，**对方直接断开** |
+| `curl https://qt.gtimg.cn/q=sh000001`（腾讯） | — | **200** |
+
+结论：不是 DNS、不是 IPv6、不是代码 bug，是 **eastmoney 对这台机器的出口 IP 整段拒服务**
+（当天 14:24 还好好的，15:15 就开始了，属于按 IP 的限流/封禁，会随上游策略反复）。
+
+**处置**（改动在服务器上，仓库里只有这份记录）：
+
+- `/opt/ai-agent/deepseek_chat_app.py`：`_fetch_eastmoney_ulist` 失败后增加腾讯行情备用源
+  `_fetch_tencent_indices()`，返回体带 `"source":"tencent"`，页面无需改动；
+  同时把"最近一次成功"落盘到 `/opt/ai-agent/indices-last-good.json`，
+  **重启后不再因为内存缓存清空而直接 `ok:false`**。
+  改动前备份：`/opt/ai-agent/deepseek_chat_app.py.bak.20261207_152002`。
+- 腾讯公开源没有纳斯达克100（`usNDX` 空返回），所以备用源只有 6 个指数，缺一格不影响页面。
+
+验证：本机与公网 `/api/market/indices` 均 `ok:true`；`verify-api-surface` **12/12 通过**
+（这条以前是部署的硬门禁，挂了会触发自动回滚）；`/invest/` 渲染出 6 个指数、无 NaN、无控制台报错。
+
 ### 2026-12-07 复查：域名续费了，但委派还停在停放 NS
 
 现象：`https://www.zorotreeking.online` 从公网打不开，但**源站是活的**（下面有证据）。
