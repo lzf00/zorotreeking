@@ -1444,3 +1444,15 @@ PLAYWRIGHT_BROWSERS_PATH=/tmp/pw-browsers node <探针>   # 每次现写现删
 | 仓库副本 / 线上副本靠手动同步 | `ops/ai-agent/` 是权威副本，但同步靠手敲命令 | 已闭环：`npm run sync:server-api`（sha 比对 → 备份 → 上传 → py_compile → 重启 → 自检 → 探针，失败自动回滚）+ `--check`；部署流程第 39 步自动比对漂移（`continue-on-error`，只发 warning） |
 | 腾讯源缺纳斯达克100 | 备用源只有 6 个指数 | 已补新浪 `gb_$ndx`：7/7，返回体标 `source: tencent+sina` |
 | 软降级可能长期无人看 | `ok:false` 只发 warning，若上游长期挂掉，指数格会一直用静态快照 | 已加 `check-api-freshness --strict`（人工巡检/周报用，过旧即退出 1）；默认部署仍是观测 |
+
+### 2026-12-08：nginx 三项落地、日报链路诊断补强
+
+| 项 | 之前 | 现在 |
+|---|---|---|
+| `/index.html` 200（同一内容两个 URL） | 缓存 / canonical / 统计各算一遍 | 301 到目录；踩坑记录在 `docs/nginx-hardening.md`（`index` 内部重定向会让 location 正则把 `/` 打到死循环，必须用 `$request_uri`） |
+| 指纹资源 / 图片两行 `cache-control` | `expires` + `add_header` 叠加，值还不一致 | 只留一条完整 cache-control；pagefind/rss/sitemap/admin 里的 `expires` 一并清掉 |
+| `/api/market/*` 无缓存 | 开盘时每次进 ETF 页都回源打后端 | 30 秒短路缓存 + `stale-while-revalidate=60`（同时显式 include 安全头） |
+| brotli | 只有 gzip | **未解**：当前 nginx 没有 `ngx_brotli` 模块（也无 `.so` 可 load_module）。退而把 `gzip_comp_level` 提到 6（29680→29304 B，-1.3%）；brotli 约 24KB（-19%），要换构建才值得 |
+| 日报定时任务失败不可诊断 | 只知道 run 红了；`gh run view --log` 非管理员 403 | fetcher 日志 `tee` 到文件，失败时写 step summary + 上传 `digest-diagnostics` artifact |
+| 2026-12-08 日报缺失 | 两次定时运行都失败 | 已用服务器 LLM key 本地补生成 zh+en（12-08 两篇），随本轮一并部署 |
+| `reports/digest-sources-*.json` 不进仓库 | 逐源体检只在 runner 本地生成，失败即丢 | 现在作为 artifact 留存；是否入库仍待定（含源站噪声） |

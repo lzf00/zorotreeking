@@ -129,6 +129,28 @@ npm run sync:server-api -- --force      # 内容一致也强制重推
 `exit 0` —— 漂移本身不让站点坏，但必须在流水线里留下证据。`--check` 的退出码：
 `0` 一致 / `1` 不一致 / `2` 读不到（区分"不一致"和"ssh 不通"，避免 CI 误报）。
 
+### nginx 加固落地（第 1209 轮，2026-12-08）
+
+体检命令 `npm run check:server` 从「3 条必须修、3 条建议」变为「全部通过、1 条建议（brotli）」。
+改动都在服务器 `/www/server/panel/vhost/nginx/zorotreeking.conf`，细节与踩坑见
+`docs/nginx-hardening.md` 的「现状」段。三条要点：
+
+- `index.html` 用 server 级 `$request_uri` 判定 301，**不能**写成 location 正则（会把 `/` 打到死循环）；
+- 删掉 `expires`，每个 location 只留一条完整 `cache-control`（两行值不一致时中间层各取一行）；
+- `/api/market/` 加 30 秒短路缓存时要同时 include 安全头（`add_header` 不继承）。
+
+### 日报定时任务失败要能自证（第 1209 轮）
+
+2026-12-08 两次定时 `Daily digest` 都在「Run digest fetcher」18 秒内失败，而
+`gh run view --log` 对非管理员返回 403 —— 等于只知道红了、不知道为什么红。现在：
+
+- fetcher 输出 `tee` 到 `/tmp/digest-fetch.log`；
+- 失败时把日志尾部 + `reports/digest-sources-*.json`（逐源条数）写进 **step summary**；
+- 同时上传 `digest-diagnostics` artifact（保留 14 天）。
+
+这样下次看 run 页面就能直接区分「源连不上」和「摘要全失败」——这两类修法完全不同。
+本次缺的 12-08 日报已用服务器 `/opt/ai-agent/.env` 里的 LLM key 在本地补生成并翻译（zh+en）。
+
 ### 部署探针的两档判定：什么该阻塞发布（第 1207 轮）
 
 `node scripts/verify-api-surface.mjs --base=https://www.zorotreeking.online` 现在的退出码规则：

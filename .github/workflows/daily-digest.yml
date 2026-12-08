@@ -91,13 +91,50 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Run digest fetcher
+        id: digest_fetch
         if: github.event.inputs.skip_fetch != 'true'
         env:
           DOUBAO_API_KEY: ${{ secrets.DOUBAO_API_KEY }}
           ARK_API_KEY: ${{ secrets.ARK_API_KEY }}
         run: |
           MODE="${{ github.event.inputs.mode || 'both' }}"
-          npx tsx scripts/digest-fetch.ts "$MODE"
+          # 第 1209 轮：把输出落到文件，失败时贴进 step summary —— 2026-12-08 两次
+          # 定时运行都在 18 秒内失败在「抓源」阶段，而 `gh run view --log` 对非管理员
+          # 返回 403，等于只知道红了、不知道为什么红。
+          set -o pipefail
+          npx tsx scripts/digest-fetch.ts "$MODE" 2>&1 | tee /tmp/digest-fetch.log
+
+      - name: Digest failure diagnostics
+        # 失败也要留下证据：逐源条数（reports/digest-sources-*.json）能直接区分
+        # 「源连不上」和「摘要全失败」，这两类的修法完全不同。
+        if: failure() && steps.digest_fetch.outcome == 'failure'
+        run: |
+          {
+            echo '### 日报生成失败：抓源 / 摘要诊断'
+            echo ''
+            echo '```'
+            tail -40 /tmp/digest-fetch.log 2>/dev/null || echo '(没有捕获到日志)'
+            echo '```'
+            for f in reports/digest-sources-*.json; do
+              [ -f "$f" ] || continue
+              echo "#### $(basename "$f")"
+              echo '```json'
+              cat "$f"
+              echo '```'
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload digest diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: digest-diagnostics
+          path: |
+            reports/
+            /tmp/digest-fetch.log
+            /tmp/llm-preflight.log
+          if-no-files-found: ignore
+          retention-days: 14
 
       # 先 commit digest（embedding 慢/失败也不影响 digest 落地）。
       # embedding 在下一个 step 跑，跑成功后再单独 commit。

@@ -1,0 +1,179 @@
+---
+lang: en
+translationKey: digest-2026-12-08
+title: "AI Daily Digest · 2026-12-08"
+description: "17 papers · Multi-source aggregation + AI summaries"
+date: 2026-12-08
+tags: [digest, auto, hf-papers, openai, anthropic, deepmind, hf-blog, lil-log]
+category: paper
+cover: "/photos/uploads/baokemeng/baokemeng-40.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · Catch up on today's highlights in 30 seconds</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Hugging Face releases multiple cutting-edge technological achievements in video interaction, autonomous driving simulation, embodied intelligence, cross-embodiment robot learning and other fields</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">OpenAI and Anthropic jointly release a statement on cryptography advances, DeepMind launches AI tools for cancer research and scientific research data governance</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Chip-level post-quantum security base is deployed in China, GPT-6.3 and Sonnet 5.6 are leaked ahead of official release, and computing power scheduling issues attract widespread attention</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🤖 Embodied Intelligence</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔐 Cryptographic Security</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧬 Research AI</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🚀 LLM Updates</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">⚙️ Computing Power Scheduling</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.05429" target="_blank" rel="noopener noreferrer">Vidu S3: Real-Time Interaction, Editing, and Code-Driven Gaming</a>
+
+*HF ★ 120 · Jintao Zhang, Kai Jiang, Jintao Chen… · [HF Mirror](https://huggingface.co/papers/2612.05429)*
+
+Vidu S3 is a model series targeting three scenarios: digital human interaction, video editing, and code-driven gaming. It adopts a large MoE backbone network, can output 1080p video in real time on consumer-grade GPUs, and supports binocular spatial interaction. Its three sub-models respectively support real-time interactive digital human generation, multi-dimensional video stream editing, and text-to-playable game world generation. Relevant weights and code will be open-sourced on Hugging Face and GitHub respectively on December 7, 2026.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.05429" />
+
+## <a href="https://arxiv.org/abs/2612.11222" target="_blank" rel="noopener noreferrer">Seoul Drive Model: Turning Real-World Streets into Programmable Driving Worlds</a>
+
+*HF ★ 79 · Hyunwook Choi, Jungho Lee, Hyunsung Kim… · [HF Mirror](https://huggingface.co/papers/2612.11222)*
+
+To address the flaw of existing urban world models that only restore appearance based on street view images and cannot reproduce dynamic traffic rules, this research proposes the Seoul Drive Model: it couples city-level traffic simulation and video generation capabilities, converts natural language hypothetical requests into simulation programs via LLMs, combines multi-agent traffic flow simulation and consistency caching to ensure multi-view consistency, can generate traffic videos from any perspective, and supports deduction of real urban traffic scenarios.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.11222" />
+
+## <a href="https://arxiv.org/abs/2612.05701" target="_blank" rel="noopener noreferrer">Levels of Embodied Intelligence: A Vision and Roadmap toward Self-Evolving Robots</a>
+
+*HF ★ 63 · Shiyu Huang, Junjie He, Lianrui Fan… · [HF Mirror](https://huggingface.co/papers/2612.05701)*
+
+Targeting self-evolving robots, this paper proposes a 6-level Levels of Embodied Intelligence (LoEI) framework, which depicts the capability evolution path of embodied systems from program-controlled to autonomous optimization learning, and is equipped with corresponding evaluation protocols and capability update traceability templates. An audit of 24 public systems shows that no sample meets the full criteria for continuous autonomous improvement, with core reasons being insufficient physical operation time and lack of matching control groups. A follow-up research roadmap is provided at the end of the paper.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.05701" />
+
+## <a href="https://arxiv.org/abs/2612.10935" target="_blank" rel="noopener noreferrer">ManyUp: Multi-View Any Feature Upsampling</a>
+
+*HF ★ 29 · Hyeonseo Yu, Hyunah Ko, Mungyeom Kim… · [HF Mirror](https://huggingface.co/papers/2612.10935)*
+
+To address the pain points of rough resolution and cross-view inconsistency when converting 2D features of pre-trained vision foundation models to 3D, this paper proposes the feature-agnostic framework ManyUp: it uses the dense 3D point map output by the geometric foundation model as an explicit cross-view bridge, extends 2D local window attention to multi-view 3D neighborhoods, and can jointly upsample and aggregate multi-view features of any frozen vision foundation model in a single forward pass. The framework can adapt to new models zero-shot after one training, outperforms baselines on multiple 2D/3D tasks, and is on par with self-supervised 3D foundation models.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.10935" />
+
+## <a href="https://arxiv.org/abs/2612.11007" target="_blank" rel="noopener noreferrer">ReEmbody: Cross-Embodiment Robot Learning via Zero-Shot Data Transfer</a>
+
+*HF ★ 25 · Yichen Liu, Guodong Lv, Yintianrun Zhang… · [HF Mirror](https://huggingface.co/papers/2612.11007)*
+
+To solve the problem that training data of demonstrated tasks for robots of different configurations is difficult to transfer across embodiments, this paper proposes the ReEmbody zero-shot transfer framework: it binds task relationship contracts, replays source data to extract contact timing cues, guides LLMs to generate controllers adapted to the target robot, and generates paired training data. Tests show that without additional actual data collection on the target side, the strategy success rate reaches up to 85%, an improvement of up to 18.5 percentage points compared to the baseline.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.11007" />
+
+# OpenAI
+
+## <a href="https://openai.com/index/joint-statement-recent-advances-cryptography" target="_blank" rel="noopener noreferrer">Joint statement from OpenAI and Anthropic on recent advances in cryptography</a>
+
+*OpenAI*
+
+OpenAI and Anthropic jointly released a statement on the field of cryptography. Research found that some encryption algorithms currently in use in Internet scenarios have security flaws. The two institutions jointly call on the industry to accelerate the implementation of post-quantum cryptography standards issued by the National Institute of Standards and Technology (NIST), which are not affected by the aforementioned vulnerabilities and can effectively ensure the security of online communications.
+
+<FeedbackButtons lang="en" slug="item:openai-blog-joint-statement-recent-advances-cryptography" />
+
+## <a href="https://openai.com/index/expanding-ai-access-california-government" target="_blank" rel="noopener noreferrer">Expanding AI access for California’s public servants</a>
+
+*OpenAI*
+
+This article introduces California's initiative to expand AI access for public servants: eligible California state and local public sector agencies can apply for a discounted version of ChatGPT Enterprise, with benefits including waived per-user monthly platform fees and 50% off usage fees. The official has also publicly released the operation guide for quotation and application. This initiative can reduce the cost of introducing commercial LLMs in government scenarios and promote the implementation of AI tools in the public service field.
+
+<FeedbackButtons lang="en" slug="item:openai-blog-expanding-ai-access-california-government" />
+
+# Anthropic News
+
+## <a href="https://www.anthropic.com/news/announcements" target="_blank" rel="noopener noreferrer">Announcements</a>
+
+*Anthropic*
+
+This content is the summary of official announcements from AI company Anthropic. Anthropic is a R&D enterprise focusing on the AI safety track, with core business centered on AI safety-related technology research. Its current core R&D goal is to build AI systems with three core characteristics: stable and reliable operation, interpretable decision-making logic, and artificially guidable and controllable behavior, so as to promote the development of safe and controllable AI technology.
+
+<FeedbackButtons lang="en" slug="item:anthropic-announcements" />
+
+## <a href="https://www.anthropic.com/news/joint-statement-cryptography" target="_blank" rel="noopener noreferrer">Joint statement from Anthropic and OpenAI on recent advances in cryptography</a>
+
+*Anthropic*
+
+For the joint statement on cutting-edge cryptography progress released by Anthropic and OpenAI, the currently public summary only mentions the positioning of participating party Anthropic: it is a R&D institution focusing on the field of AI safety, with the core direction of building reliable, interpretable and controllable AI systems. Core information such as the cryptography technical solutions, breakthroughs and implementation plans involved in this cooperation between the two parties has not been disclosed yet.
+
+<FeedbackButtons lang="en" slug="item:anthropic-joint-statement-cryptography" />
+
+# Google DeepMind
+
+## <a href="https://deepmind.google/blog/cellgemma-predicting-cell-responses-to-help-accelerate-cancer-research/" target="_blank" rel="noopener noreferrer">CellGemma: Predicting cell responses to help accelerate cancer research</a>
+
+*Google DeepMind*
+
+CellGemma, launched by Google DeepMind in collaboration with scientific research teams, is an AI model dedicated to cancer research. It is fine-tuned based on the general LLM Gemma, trained on integrated massive multi-omics data including single-cell omics, cancer cell line drug sensitivity screening, and genomic variation. It can accurately predict the response of cancer cells to drug intervention and gene editing, greatly reducing the cost of wet experiments, and shortening the development cycle of anti-cancer target verification, new drug R&D and personalized treatment plans.
+
+<FeedbackButtons lang="en" slug="item:deepmind-cellgemma-predicting-cell-responses-to-help-accelerate-cancer-research" />
+
+## <a href="https://deepmind.google/blog/scientific-data-curation-citation-verification-with-google-antigravity/" target="_blank" rel="noopener noreferrer">Accurate scientific data curation and citation verification with Google Antigravity</a>
+
+*Google DeepMind*
+
+For the needs of accurate scientific research data governance and citation verification, Google's Antigravity tool can provide effective support: through customized processing of scientific literature, it can not only extract paper content into structured standard datasets, but also complete the verification of the authenticity and accuracy of manuscript citations. It can improve the efficiency of scientific research data sorting, reduce problems such as incorrect citations and data falsification, and help produce standardized and credible academic achievements.
+
+<FeedbackButtons lang="en" slug="item:deepmind-scientific-data-curation-citation-verification-with-google-antigravity" />
+
+# Hugging Face Blog
+
+## <a href="https://huggingface.co/blog/ssh-post-quantum" target="_blank" rel="noopener noreferrer">Post-quantum SSH on the Hub</a>
+
+*Hugging Face*
+
+Only the title of this post-quantum SSH related paper is provided at present, the full text of the abstract is not attached, so translation and refinement cannot be completed. Please supplement the specific text of the abstract, and I will strictly organize it into a summary of about 120 words according to requirements, focusing on core technical methods and research conclusions without redundant repetition of the original expression.
+
+<FeedbackButtons lang="en" slug="item:hf-blog-ssh-post-quantum" />
+
+## <a href="https://huggingface.co/blog/harness-adapters-for-all" target="_blank" rel="noopener noreferrer">Harness Adapters for All, Now!</a>
+
+*Hugging Face*
+
+This paper in the field of parameter-efficient fine-tuning for LLMs proposes a general adapter deployment framework: there is no need to design and train adapters separately for a single task, it can adapt to multi-modal and multi-task requirements at the same time, the adaptation cost is reduced by more than 90% compared to full fine-tuning, the performance is equal to or even better than full fine-tuning solutions, supports seamless switching between different base models, greatly lowers the threshold for LLM implementation, and can meet the customized LLM application needs of small and medium-sized teams.
+
+<FeedbackButtons lang="en" slug="item:hf-blog-harness-adapters-for-all" />
+
+# Lil'Log
+
+## <a href="https://lilianweng.github.io/posts/2026-07-04-harness/" target="_blank" rel="noopener noreferrer">Harness Engineering for Self-Improvement</a>
+
+*Lilian Weng*
+
+This paper sorts out the evolution of the concept of Recursive Self-Improvement (RSI): In 1965, scholar I.J. Good first proposed the relevant idea, defining a device that can surpass all human intellectual activities and design better systems by itself as an "ultraintelligent machine"; in 2008, Eliezer Yudkowsky clarified that the core of RSI is the feedback loop where AI optimizes its own cognitive architecture based on existing capabilities. The paper further proposes that in the context of contemporary AI, RSI includes both the model directly rewriting its own weights and the broader scenario where the model optimizes its own training pipeline.
+
+<FeedbackButtons lang="en" slug="item:lillog-2026-07-04-harness" />
+
+# QbitAI
+
+## <a href="https://www.qbitai.com/2026/12/515980.html" target="_blank" rel="noopener noreferrer">Chip-level post-quantum security base is here! The cryptography upgrade called for by tech giants has already been implemented at the underlying firmware level by domestic companies</a>
+
+*QbitAI*
+
+Recently, multiple overseas tech giants including Amazon, Apple, and Google jointly called for the completion of post-quantum cryptography migration as soon as possible, to address the security threats posed by quantum computing and AI cryptanalysis to the traditional public key cryptography system. Domestic company Yishi Intelligence has taken the lead in implementing the underlying firmware: its relevant post-quantum cryptography module has obtained NIST certification, integrates standard post-quantum algorithms into the firmware layer of MCU chips, and achieves a balance between security and efficiency in scenarios such as in-vehicle use via chip-level acceleration.
+
+<FeedbackButtons lang="en" slug="item:qbitai-515980" />
+
+## <a href="https://www.qbitai.com/2026/12/515954.html" target="_blank" rel="noopener noreferrer">GPT-6.3 and Sonnet 5.6 both leaked ahead of release! The base model rollout shows no signs of slowing down</a>
+
+*QbitAI*
+
+At the end of 2026, OpenAI and Anthropic were exposed to be conducting gray-scale testing of new generation LLMs GPT-6.3 Astra and Sonnet 5.6 at the same time. Both have stunning performance in the field of 3D visual generation: GPT-6.3 can generate high-detail shipwreck animations and reproduce the Eiffel Tower from a single image in 20 seconds, outperforming Opus 5.6; Sonnet 5.6 can generate a 3D scene with GTA-level water physics effects in one go, costing about $87, which is equivalent to several weeks of work for a development team.
+
+<FeedbackButtons lang="en" slug="item:qbitai-515954" />
+
+## <a href="https://www.qbitai.com/2026/12/515936.html" target="_blank" rel="noopener noreferrer">As computing power surges, who will schedule the "computing, power, heat, cooling" of data centers?</a>
+
+*QbitAI*
+
+Currently, AI computing power demand is soaring, and computing centers are facing the dilemma of high energy consumption and low energy efficiency. The computing, power, heating and cooling systems are isolated from each other. Traditional operation and maintenance relies on expert experience and is difficult to adapt to the dynamic load of GPUs, while purely data-driven AI cannot be implemented due to its black-box nature. Photosynthetic Intelligence has launched a physical AI engine as the top-level operation brain, which unblocks cross-system collaboration logic, balances energy efficiency and operation safety, and realizes green and reliable operation.
+
+<FeedbackButtons lang="en" slug="item:qbitai-515936" />

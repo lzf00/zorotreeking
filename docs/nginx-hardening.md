@@ -120,8 +120,26 @@ sudo nginx -t && sudo systemctl reload nginx
 npm run check:server              # 期望：3 条 fail 全部转 ok
 ```
 
-## 现状
+## 现状（2026-12-08 已落地）
 
-- **未应用**：这些都是服务器侧改动，我没有主机权限，本轮只交付了「探测 + 配置 + 验证」三件套。
-- 改完把 `npm run check:server` 的输出贴回来即可确认；`--strict` 模式可以接进 CI，
-  但因为需要公网可达，目前只在每周巡检报告里提示，不阻塞发布。
+`npm run check:server` 从「3 条必须修、3 条建议」变成「**全部通过、1 条建议**」：
+
+| 项 | 改法 | 验证 |
+|---|---|---|
+| `/index.html` 200 | server 级 `if ($request_uri ~ ^/(?<dir>.*/)?index\.html$) { return 301 /$dir; }` | `/index.html` → 301 `/`；`/en/index.html` → 301 `/en/`；`/photo/index.html` → 301 `/photo/` |
+| 指纹资源两行 cache-control | 删 `expires 1y;`，只留 `add_header Cache-Control "public, max-age=31536000, immutable" always;` | 只剩 1 行 |
+| 图片两行 cache-control | 删 `expires 30d;`，留 `public, max-age=2592000` | 只剩 1 行；pagefind / rss / sitemap / admin 里的 `expires` 一并清掉（同样会叠第二行） |
+| `/api/market/*` 无缓存 | 加 `public, max-age=30, stale-while-revalidate=60`，**并显式 include 安全头** | 行情接口现在同时有 cache-control + HSTS/nosniff/referrer |
+| brotli | **仍然没有**：`nginx -V` 里没有 `ngx_brotli`，服务器上也没有可 `load_module` 的 `.so`（只有 `brotli`/`brotli-devel` 库） | 退而把 `gzip_comp_level` 从默认 1 提到 6：首页 gzip 29680 → 29304 B（-1.3%）；brotli 本可到约 24KB（-19%），要换带模块的 nginx 构建才值得 |
+
+两个踩过的坑，写在这里省得下次再踩：
+
+1. **`index` 指令会做内部重定向**：写成 `location ~ ^/(?<dir>.*/)?index\.html$ { return 301 /$dir; }`
+   之后，访问 `/` 会被 index 模块内部重定向到 `/index.html`，再命中这条正则 → `/` 自己 301
+   到自己 → 首页死循环（实测线上 301 环）。必须用 `$request_uri`（客户端原始请求行，
+   内部重定向不会改它）判定，放在 server 级 `if` 里。
+2. **`add_header` 不继承**：在 `/api/market/` 加 `add_header Cache-Control` 会顺手把服务级的
+   安全头全部取消继承，所以必须同时 `include .../zorotreeking_security_headers.conf`。
+
+运维操作留痕：改前备份在 `/www/server/panel/vhost/nginx/zorotreeking.conf.bak.20261208_161829`，
+`nginx -t` 通过后 `systemctl reload nginx`（不是 restart，避免断连）。
