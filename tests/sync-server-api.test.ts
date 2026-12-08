@@ -81,3 +81,28 @@ test("仓库里登记了这两个命令（否则等于没写）", async () => {
   assert.match(pkg.scripts["sync:server-api"] ?? "", /sync-server-api\.mjs/);
   assert.match(pkg.scripts["check:server-api-drift"] ?? "", /sync-server-api\.mjs --check/);
 });
+
+test("支持 CI 用临时私钥：--key 或 SSH_KEY", () => {
+  assert.equal(parseArgs(["--key=/tmp/deploy_key"]).key, "/tmp/deploy_key");
+  assert.equal(parseArgs([]).key, process.env.SSH_KEY ?? "");
+  assert.match(text, /"-i"/, "ssh/scp 要能带私钥：CI 的密钥在 ~/.ssh/deploy_key，不是默认位置");
+});
+
+test("--check 不把『读不到』当成『不一致』：CI 里这类误报会天天响", () => {
+  assert.match(text, /无法判断是否漂移/);
+  assert.match(text, /if \(!remote\)[\s\S]{0,200}return 2/, "读不到要给独立的退出码，不能混成漂移");
+});
+
+test("部署流程里跑漂移检查，但只发 warning、不阻塞发布（第 1208 轮）", async () => {
+  const { parse } = await import("yaml");
+  const wf = parse(await readFile(new URL("../.github/workflows/deploy.yml", import.meta.url), "utf8"));
+  const steps = wf.jobs["build-and-deploy"].steps as { name?: string; run?: string; "continue-on-error"?: boolean; env?: Record<string, string> }[];
+  const step = steps.find((s) => (s.name ?? "").startsWith("Backend code drift"));
+  assert.ok(step, "部署流程里要有后端副本漂移检查");
+  assert.equal(step["continue-on-error"], true, "漂移检查不能阻塞发布");
+  assert.match(step.run ?? "", /sync-server-api\.mjs --check/);
+  assert.match(step.run ?? "", /GITHUB_STEP_SUMMARY/, "结果要写进 step summary，否则没人看");
+  assert.match(step.run ?? "", /::warning title=后端副本漂移::/);
+  assert.match(step.run ?? "", /exit 0/, "无论结果如何都不能让这步失败");
+  assert.ok(step.env?.SERVER_HOST, "要复用部署用的 SSH_HOST，别另起一套配置");
+});

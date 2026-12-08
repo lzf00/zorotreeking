@@ -812,6 +812,43 @@ jobs:
             node scripts/check-api-freshness.mjs --base=https://www.zorotreeking.online 2>&1 | head -12
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Backend code drift (warn only)
+        # 第 1208 轮：`ops/ai-agent/deepseek_chat_app.py` 是权威副本，但上线靠
+        # scripts/sync-server-api.mjs 手动执行。有人在服务器上热修却忘了补回仓库时，
+        # 两边会悄悄分叉 —— 下一个人（或三个月后的我）看到的是两份不一样的代码。
+        # 只发 warning、不阻塞发布：漂移本身不让站点坏掉，但必须留下证据。
+        continue-on-error: true
+        env:
+          SERVER_HOST: ${{ secrets.SSH_HOST }}
+          SERVER_USER: ${{ secrets.SSH_USER }}
+        run: |
+          set +e
+          if [ -z "$SERVER_HOST" ] || [ -z "$SERVER_USER" ]; then
+            echo "⏭ 没配 SSH_HOST / SSH_USER，跳过后端漂移检查"
+            exit 0
+          fi
+          node scripts/sync-server-api.mjs --check \
+            --host="$SERVER_HOST" --user="$SERVER_USER" --key="$HOME/.ssh/deploy_key"
+          code=$?
+          {
+            echo '### 后端副本漂移检查'
+            echo ''
+            case "$code" in
+              0) echo '✅ 仓库与服务器上的 `ops/ai-agent/deepseek_chat_app.py` 内容一致' ;;
+              1) echo '⚠️ 仓库与服务器上的后端代码**不一致**（不阻塞发布）'
+                 echo ''
+                 echo '处理：本地跑 npm run sync:server-api 把仓库版本推上去；'
+                 echo '或把线上热修的改动补回 `ops/ai-agent/deepseek_chat_app.py`。' ;;
+              *) echo '❔ 读不到服务器上的文件（ssh 不可用 / 没权限），无法判断是否漂移' ;;
+            esac
+          } >> "$GITHUB_STEP_SUMMARY"
+          case "$code" in
+            0) ;;
+            1) echo "::warning title=后端副本漂移::仓库与服务器后端代码不一致（详见 step summary）" ;;
+            *) echo "::warning title=后端副本漂移检查失败::读不到服务器上的文件，无法判断（详见 step summary）" ;;
+          esac
+          exit 0
+
       - name: Production acceptance smoke test
         run: |
           python3 - <<'PY'

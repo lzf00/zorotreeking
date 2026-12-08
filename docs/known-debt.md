@@ -1441,6 +1441,6 @@ PLAYWRIGHT_BROWSERS_PATH=/tmp/pw-browsers node <探针>   # 每次现写现删
 
 | 项 | 说明 | 建议 |
 |---|---|---|
-| 仓库副本 / 线上副本靠手动同步 | `ops/ai-agent/` 是权威副本，但同步靠手敲命令 | 已加 `npm run sync:server-api`（sha 比对 → 备份 → 上传 → py_compile → 重启 → 自检 → 探针，失败自动回滚）与 `--check` 漂移检查；**CI 还不会自动比对**，属于约定 |
+| 仓库副本 / 线上副本靠手动同步 | `ops/ai-agent/` 是权威副本，但同步靠手敲命令 | 已闭环：`npm run sync:server-api`（sha 比对 → 备份 → 上传 → py_compile → 重启 → 自检 → 探针，失败自动回滚）+ `--check`；部署流程第 39 步自动比对漂移（`continue-on-error`，只发 warning） |
 | 腾讯源缺纳斯达克100 | 备用源只有 6 个指数 | 已补新浪 `gb_$ndx`：7/7，返回体标 `source: tencent+sina` |
 | 软降级可能长期无人看 | `ok:false` 只发 warning，若上游长期挂掉，指数格会一直用静态快照 | 已加 `check-api-freshness --strict`（人工巡检/周报用，过旧即退出 1）；默认部署仍是观测 |

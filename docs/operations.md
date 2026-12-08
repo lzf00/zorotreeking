@@ -123,6 +123,12 @@ npm run sync:server-api -- --force      # 内容一致也强制重推
 
 回滚 = 把备份 scp 回去再重启，退出码 1，并把备份路径打出来。
 
+**CI 里的重复保护**：部署流程第 39 步 `Backend code drift (warn only)` 会用
+`--check` 比对仓库与服务器（复用 `SSH_HOST` / `SSH_USER` / `~/.ssh/deploy_key`），
+结果写进 step summary：一致 `✅`、不一致 `⚠️`（`::warning`）、读不到 `❔`。三种情况都
+`exit 0` —— 漂移本身不让站点坏，但必须在流水线里留下证据。`--check` 的退出码：
+`0` 一致 / `1` 不一致 / `2` 读不到（区分"不一致"和"ssh 不通"，避免 CI 误报）。
+
 ### 部署探针的两档判定：什么该阻塞发布（第 1207 轮）
 
 `node scripts/verify-api-surface.mjs --base=https://www.zorotreeking.online` 现在的退出码规则：

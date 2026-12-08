@@ -21,7 +21,9 @@
  *   npm run sync:server-api -- --check      # 只查漂移，不改线上（漂移则退出 1）
  *   npm run sync:server-api -- --dry-run    # 只打印要做的事
  *   npm run sync:server-api -- --force      # 内容一致也重推
- *   npm run sync:server-api -- --host=1.2.3.4 --user=root
+ *   npm run sync:server-api -- --host=1.2.3.4 --user=root --key=~/.ssh/deploy_key
+ *
+ * 部署流程（CI）里只用 `--check`：漂移只发 warning，不阻塞发布。
  */
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -52,6 +54,8 @@ export function parseArgs(argv = []) {
     host: valueOf("host") ?? DEFAULT_HOST,
     user: valueOf("user") ?? DEFAULT_USER,
     remote: valueOf("remote") ?? DEFAULT_REMOTE,
+    // CI 用的密钥在临时路径（~/.ssh/deploy_key），所以支持显式指定
+    key: valueOf("key") ?? process.env.SSH_KEY ?? "",
   };
 }
 
@@ -92,9 +96,16 @@ function run(command, args, { capture = false, cwd = ROOT } = {}) {
   });
 }
 
+/** ssh/scp 的公共参数：非交互 + 可选私钥（CI 里密钥在临时路径）。 */
+function commonOptions(args) {
+  const options = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "-o", "StrictHostKeyChecking=accept-new"];
+  if (args.key) options.push("-i", args.key);
+  return options;
+}
+
 function sshTarget(args, extra = []) {
   // 注意 StrictHostKeyChecking=accept-new：首次连接不卡在交互式确认上
-  return ["-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "-o", "StrictHostKeyChecking=accept-new", `${args.user}@${args.host}`, ...extra];
+  return [...commonOptions(args), `${args.user}@${args.host}`, ...extra];
 }
 
 async function remoteSha(args) {
@@ -127,6 +138,11 @@ async function main() {
   console.log(`判定：${plan.reason}`);
 
   if (args.check) {
+    // 读不到 ≠ 漂移：ssh 不通/没权限时不能冤枉线上（CI 里这类误报会天天响）
+    if (!remote) {
+      console.log("⚠ 读不到服务器上的这份文件（ssh 不可用 / 没权限），无法判断是否漂移");
+      return 2;
+    }
     console.log(plan.action === "skip" ? "✓ 没有漂移" : "✗ 有漂移：跑 npm run sync:server-api 同步");
     return plan.action === "skip" ? 0 : 1;
   }
@@ -150,7 +166,7 @@ async function main() {
 
   const rollback = async (why) => {
     console.error(`\n✗ ${why} —— 开始回滚`);
-    const restored = await run("scp", ["-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=accept-new", `${args.user}@${args.host}:${backup}`, args.remote], { capture: true });
+    const restored = await run("scp", [...commonOptions(args), `${args.user}@${args.host}:${backup}`, args.remote], { capture: true });
     const restarted = await run("ssh", sshTarget(args, [`systemctl restart ${SERVICE} && sleep 5 && systemctl is-active ${SERVICE}`]), { capture: true });
     console.error(`  回滚文件：${restored.code === 0 ? "完成" : `失败（${restored.stderr}）`}`);
     console.error(`  重启服务：${restarted.stdout || restarted.stderr}`);
@@ -159,7 +175,7 @@ async function main() {
 
   console.log("[2/5] 上传");
   const localPath = fileURLToPath(new URL(`../${LOCAL_FILE}`, import.meta.url));
-  const uploaded = await run("scp", ["-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=accept-new", localPath, `${args.user}@${args.host}:${args.remote}`], { capture: true });
+  const uploaded = await run("scp", [...commonOptions(args), localPath, `${args.user}@${args.host}:${args.remote}`], { capture: true });
   if (uploaded.code !== 0) return rollback(`上传失败：${uploaded.stderr}`);
 
   console.log("[3/5] 语法检查 + 重启服务");
