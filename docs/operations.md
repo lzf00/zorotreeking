@@ -143,8 +143,12 @@ npm run sync:server-api -- --force      # 内容一致也强制重推
 
 | 工作流 | 触发 | 干什么 |
 |---|---|---|
-| `Digest source probe`（`digest-probe.yml`） | push 探针脚本 / 手动 | 在 runner 上逐源跑一遍，把 `reports/digest-probe.json` 提交到 `diag/digest-probe` 分支。不生成内容、不部署 |
-| `Digest E2E (temporary)`（`digest-e2e.yml`） | push 自身 / 手动 | runner 上真跑 `digest-fetch both --force`，断言中文摘要条数，产物只进 `diag/digest-e2e` 分支。验完即删 |
+| `Digest source probe`（`digest-probe.yml`） | push 探针脚本 / 手动 | 在 runner 上逐源跑一遍，把 `reports/digest-probe.json` 提交到 `diag/digest-probe` 分支。加 `--digest` 时**额外真跑一次 `digest-fetch both --force`**，把退出码和「每条日报有多少条带中文摘要」一起写进同一份 JSON |
+
+`--digest` 这一步是第 1211 轮加的：单独开一个 e2e workflow 跑完整日报时，
+失败了我们看不到日志（非 admin 一律 403），也不知道卡在哪；把 digest-fetch 收进探针后，
+结果落在 JSON 里、JSON 通过 diag 分支就能取 —— 等于自建了一条不要 admin 的观测通道。
+一次性 workflow 于验证后删除，避免多一个长期要维护的入口。
 
 为什么要提交到分支而不是只传 artifact：`gh run view --log` 与
 `GET /actions/jobs/{id}/logs` 对非 admin 一律 403，而 `git fetch` 一个公开分支不需要任何权限。

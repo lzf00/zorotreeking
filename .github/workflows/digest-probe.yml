@@ -51,7 +51,7 @@ jobs:
           ARK_BASE_URL: https://www.zorotreeking.online/llm-proxy/api/v3
         run: |
           set -o pipefail
-          npx tsx scripts/digest-probe.ts 2>&1 | tee /tmp/probe.log
+          npx tsx scripts/digest-probe.ts --digest 2>&1 | tee /tmp/probe.log
 
       - name: Publish probe report to diag branch
         # 报告要能被「没有 admin 权限的人」读到，所以落成 commit 而不是 artifact：

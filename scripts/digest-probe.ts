@@ -16,10 +16,18 @@
  * 用法：
  *   npx tsx scripts/digest-probe.ts            # 人类可读
  *   npx tsx scripts/digest-probe.ts --json     # 只打 JSON（给 workflow 用）
+ *   npx tsx scripts/digest-probe.ts --digest   # 再加一步：真跑一次 digest-fetch（端到端自证）
+ *
+ * `--digest` 是第 1211 轮加的：探针能证明「源通、LLM 通」，但证明不了「整条日报流水线
+ * 在 runner 上跑得完」。单独跑一个 e2e workflow 时，失败了我们看不到日志
+ * （`gh run view --log` 对非 admin 是 403），也不知道卡在哪一步。
+ * 所以把 digest-fetch 放进探针里当子进程跑，结果写进 JSON —— JSON 是能通过
+ * diag 分支拿到的，等于给自己留了一条不用 admin 权限的观测通道。
  *
  * 退出码恒为 0（它是诊断工具，红不红由 workflow 自己判断），除非加 `--strict`。
  */
-import { mkdir, writeFile } from "node:fs/promises";
+import { spawn } from "node:child_process";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -45,6 +53,14 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "reports", "digest-probe.json");
 
 type Stream = "ai" | "invest";
+type DigestRun = {
+  attempted: boolean;
+  exitCode: number | null;
+  ms: number;
+  tail: string;
+  files: { stream: "ai" | "invest"; file: string; exists: boolean; items: number; withSummary: number }[];
+};
+
 type Row = {
   stream: Stream;
   name: string;
@@ -147,6 +163,48 @@ async function llmCheck(): Promise<{
   }
 }
 
+/** 真跑一次 `digest-fetch`（子进程），把退出码/耗时/产物条数写进报告。 */
+async function runDigest(): Promise<DigestRun> {
+  const started = Date.now();
+  const out = await new Promise<{ code: number | null; tail: string }>((resolve) => {
+    const child = spawn(process.execPath, ["--import", "tsx", "scripts/digest-fetch.ts", "both", "--force"], {
+      cwd: ROOT,
+      env: { ...process.env, TZ: process.env.TZ ?? "Asia/Shanghai" },
+    });
+    let buffer = "";
+    child.stdout.on("data", (chunk) => {
+      buffer = `${buffer}${String(chunk)}`.slice(-4000);
+    });
+    child.stderr.on("data", (chunk) => {
+      buffer = `${buffer}${String(chunk)}`.slice(-4000);
+    });
+    child.on("close", (code) => resolve({ code, tail: buffer.split("\n").slice(-12).join("\n") }));
+    child.on("error", () => resolve({ code: null, tail: "spawn 失败" }));
+  });
+
+  // 产物核对：今天的 zh mdx 是否存在、条目里有多少条带中文摘要
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai" }).format(new Date());
+  const files: DigestRun["files"] = [];
+  for (const stream of ["ai", "invest"] as const) {
+    const rel = `src/content/${stream}/digest-${today}.zh.mdx`;
+    try {
+      const text = await readFile(path.join(ROOT, rel), "utf8");
+      const chunks = text.split(/\n## /).slice(1).filter((c) => c.trimStart().startsWith("<a href="));
+      const withSummary = chunks.filter((chunk) => {
+        const body = chunk.split("\n").slice(2).join("\n");
+        const para =
+          body.split("\n").find((line) => line.trim() && !line.trimStart().startsWith("*") && !line.trimStart().startsWith("<")) ??
+          "";
+        return /[\u4e00-\u9fff]/.test(para);
+      }).length;
+      files.push({ stream, file: rel, exists: true, items: chunks.length, withSummary });
+    } catch {
+      files.push({ stream, file: rel, exists: false, items: 0, withSummary: 0 });
+    }
+  }
+  return { attempted: true, exitCode: out.code, ms: Date.now() - started, tail: out.tail, files };
+}
+
 async function main(): Promise<void> {
   const jsonOnly = process.argv.includes("--json");
   const rows: Row[] = [];
@@ -170,6 +228,7 @@ async function main(): Promise<void> {
     invest: starvationReason("invest", toResult(invest, "invest"), 3) ?? null,
   };
   const [llm, reach] = await Promise.all([llmCheck(), llmReachability()]);
+  const digest = process.argv.includes("--digest") ? await runDigest() : null;
 
   const report = {
     at: new Date().toISOString(),
@@ -187,6 +246,7 @@ async function main(): Promise<void> {
     },
     starvation: verdict,
     llm: { ...llm, reachability: reach },
+    ...(digest ? { digest } : {}),
   };
 
   await mkdir(path.dirname(OUT), { recursive: true });
@@ -203,11 +263,21 @@ async function main(): Promise<void> {
       `LLM：${llm.attempted ? (llm.ok ? "通" : `失败（${llm.error}）`) : "未尝试"} ${llm.ms}ms；` +
         `直连 ${llm.host}：${reach.ok ? "可达" : "不可达"}（${reach.detail}）`,
     );
+    if (digest) {
+      console.log(
+        `端到端：digest-fetch 退出码 ${digest.exitCode}（${digest.ms}ms）` +
+          digest.files.map((f) => `；${f.stream} ${f.exists ? `${f.items} 条 / ${f.withSummary} 条有摘要` : "没产物"}`).join(""),
+      );
+    }
     console.log(`报告已写 ${path.relative(ROOT, OUT)}`);
   }
 
   if (process.argv.includes("--strict")) {
-    const fatal = verdict.ai || verdict.invest || (llm.attempted && !llm.ok);
+    const fatal =
+      verdict.ai ||
+      verdict.invest ||
+      (llm.attempted && !llm.ok) ||
+      (digest ? digest.exitCode !== 0 || digest.files.some((f) => !f.exists || f.withSummary === 0) : false);
     if (fatal) process.exit(1);
   }
 }
