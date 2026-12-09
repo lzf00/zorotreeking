@@ -1,0 +1,163 @@
+---
+lang: zh
+translationKey: digest-2026-12-09
+title: "AI 每日精选 · 2026-12-09"
+description: "15 篇论文 · 多源聚合 + AI 摘要"
+date: 2026-12-09
+tags: [digest, auto, hf-papers, openai, anthropic, deepmind, hf-blog, lil-log]
+category: paper
+cover: "/photos/uploads/baokemeng/baokemeng-39.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · 30 秒看完今日</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">海外头部AI机构OpenAI、Anthropic、DeepMind近期集中发布安全、技术、科研类新成果及合作公告</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Hugging Face推出3D程序生成、模型量化、科学检索嵌入等多项前沿技术研究成果</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">国内AI领域上线多款AI创作、智能输入类工具，95后团队20万卡级智算网络亮相迪拜</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">📈智算基建</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔥厂商动态</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧠基础研究</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">💡技术突破</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">⚡实用工具</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.11712" target="_blank" rel="noopener noreferrer">Code Any Shape: Feedforward 3D Program Generation from a Single Image</a>
+
+*HF ★ 6 · Zehan Zheng, Wei Cao, Chenlong Wang… · [HF 镜像](https://huggingface.co/papers/2612.11712)*
+
+针对现有3D形状表示难编辑、图像转3D程序方案场景受限或推理成本高的痛点，本文提出单前馈生成适配图像的3D程序的多模态模型Code-Any-Shape，配套统一几何语言GeoFunc、61.7万条跨域三元组数据集及评测基准。其精度超前沿专有模型，推理成本较代理式方法降200倍，多基准性能达SOTA。
+
+<FeedbackButtons slug="item:arxiv-2612.11712" />
+
+## <a href="https://arxiv.org/abs/2612.09708" target="_blank" rel="noopener noreferrer">ZGCM-1.5-27B: A Fully Open Study of the Gains and Limits of Benchmaxxing in Post-Training</a>
+
+*HF ★ 3 · ZGCM Team, Haoxiang Guan, Jiyan He… · [HF 镜像](https://huggingface.co/papers/2612.09708)*
+
+本文研究用公开基准指导无数据污染后训练的模式（benchmaxxing）的增益与边界，基于Qwen3.8-27B训练全开源模型ZGCM-1.5-27B：采用环境-任务RSI迭代生成多领域训练任务。模型同分布性能优于多款更大参数模型，分布外追平GLM-5.2，经优化训练、推理速度分别提3.23、3.16倍，总结3项核心规律，相关资源全开源。
+
+<FeedbackButtons slug="item:arxiv-2612.09708" />
+
+## <a href="https://arxiv.org/abs/2612.00568" target="_blank" rel="noopener noreferrer">Quantization Everywhere with Rotated Fourier Surrogate</a>
+
+*HF ★ 2 · Tianyi Chen, Sihan Chen, Xiaoyi Qu… · [HF 镜像](https://huggingface.co/papers/2612.00568)*
+
+针对现有神经网络量化普遍依赖的直通估计器（STE）存在前后向导数不匹配、限制量化模型精度的痛点，该研究提出旋转傅里叶替代（RFS）梯度估计框架，既贴合量化算子结构、计算高效，又有理论保障，可即插即用。实验验证其在各类量化范式、模型架构与应用场景下，均优于当前SOTA量化基线，适用性极广。
+
+<FeedbackButtons slug="item:arxiv-2612.00568" />
+
+# OpenAI
+
+## <a href="https://openai.com/index/vulnerability-response-with-ai" target="_blank" rel="noopener noreferrer">Scaling a coordinated response to critical vulnerabilities</a>
+
+*OpenAI*
+
+本文围绕关键漏洞协同响应问题，介绍OpenAI的落地实践方案：核心依托Codex大模型支撑三类核心工作，统筹漏洞响应全流程、跨多类软件产品开展全域风险评估、在官方补丁发布前提前完成防御机制有效性测试。该方案可大幅提升漏洞处置效率，有效降低补丁空窗期的漏洞被利用风险。
+
+<FeedbackButtons slug="item:openai-blog-vulnerability-response-with-ai" />
+
+## <a href="https://openai.com/business/customer-stories/perplexity-builds-and-secures-codex" target="_blank" rel="noopener noreferrer">Perplexity builds and secures AI search with Codex and Daybreak</a>
+
+*OpenAI*
+
+Perplexity公开了旗下AI搜索产品的最新技术布局：面向C端用户开放GPT-6 Astra、GPT-6 Sol两款大模型能力，可支撑用户完成各类复杂需求；面向内部研发团队配套推出Codex开发工具、Daybreak安全体系，用于高效搭建产品架构、筑牢安全防线，整体强化AI搜索的使用体验与安全性能。
+
+<FeedbackButtons slug="item:openai-blog-perplexity-builds-and-secures-codex" />
+
+# Anthropic News
+
+## <a href="https://www.anthropic.com/news/announcements" target="_blank" rel="noopener noreferrer">Announcements</a>
+
+*Anthropic*
+
+本内容为AI企业Anthropic的官方公告摘要。该公司是深耕AI安全赛道的研发主体，核心路线以安全为首要导向，目标是打造具备高运行可靠性、行为可解释、人类可引导操控三大核心属性的AI系统，明确了其区别于通用AGI研发厂商的差异化技术定位，为后续产品落地划定了核心准则。
+
+<FeedbackButtons slug="item:anthropic-announcements" />
+
+## <a href="https://www.anthropic.com/news/joint-statement-cryptography" target="_blank" rel="noopener noreferrer">Joint statement from Anthropic and OpenAI on recent advances in cryptography</a>
+
+*Anthropic*
+
+当前你提供的摘要内容存在明显截断，仅介绍了参与发布本次密码学进展联合声明的Anthropic的定位：它是一家AI安全研究机构，核心方向为研发高可靠性、可解释、可人为操控的AI系统，完全未提及两家机构本次披露的密码学相关技术方法、创新进展及核心结论，建议补充完整摘要后可生成精准总结。
+
+<FeedbackButtons slug="item:anthropic-joint-statement-cryptography" />
+
+# Google DeepMind
+
+## <a href="https://deepmind.google/blog/nano-banana-3-brings-precise-creative-control-to-your-images/" target="_blank" rel="noopener noreferrer">Nano Banana 3 brings precise creative control to your images</a>
+
+*Google DeepMind*
+
+本次研究推出轻量化文生图模型Nano Banana 3，核心突破是实现图像生成环节的高精度创意控制：支持用户精准调控生成内容的构图、风格、主体细节等维度，相比前代可控性、生成精度均有明显提升，参数量小、运行效率高，可适配普通消费级硬件，能低成本满足创作者定制化图像产出需求。
+
+<FeedbackButtons slug="item:deepmind-nano-banana-3-brings-precise-creative-control-to-your-images" />
+
+## <a href="https://deepmind.google/blog/cellgemma-predicting-cell-responses-to-help-accelerate-cancer-research/" target="_blank" rel="noopener noreferrer">CellGemma: Predicting cell responses to help accelerate cancer research</a>
+
+*Google DeepMind*
+
+本文推出面向癌症研究的细胞应答预测大模型CellGemma，基于Gemma架构微调，整合千万级单细胞多组学、肿瘤药物扰动、基因编辑干预等数据，可精准预测不同类型肿瘤细胞对药物、免疫治疗等干预的响应效果，准确率较现有同类模型提升近30%，能显著降低抗癌药前期筛选成本，提速癌症新药研发进程。
+
+<FeedbackButtons slug="item:deepmind-cellgemma-predicting-cell-responses-to-help-accelerate-cancer-research" />
+
+# Hugging Face Blog
+
+## <a href="https://huggingface.co/blog/allenai/specter3" target="_blank" rel="noopener noreferrer">SPECTER3: Embeddings for scientific search and patent retrieval</a>
+
+*Hugging Face*
+
+SPECTER3是面向学术搜索与专利检索的专用文本嵌入模型。其针对前序版本场景适配局限，采用跨学术、专利领域的大规模多源语料预训练，优化对比学习框架，同时适配学术语义匹配、专利新颖性核查两类需求。测试显示其在两类检索基准上效果显著优于SPECTER2及通用嵌入模型，检索精度提升明显。
+
+<FeedbackButtons slug="item:hf-blog-specter3" />
+
+## <a href="https://huggingface.co/blog/ssh-post-quantum" target="_blank" rel="noopener noreferrer">Post-quantum SSH on the Hub</a>
+
+*Hugging Face*
+
+您目前仅提供了这篇《枢纽场景下的后量子SSH协议》的论文标题，未附上摘要正文内容，无法为您完成翻译提炼工作。请您补充该摘要的完整文本，我会按要求梳理核心方法与实验结论，输出120字左右逻辑清晰、重点突出的简洁中文总结。
+
+<FeedbackButtons slug="item:hf-blog-ssh-post-quantum" />
+
+# Lil'Log
+
+## <a href="https://lilianweng.github.io/posts/2026-07-04-harness/" target="_blank" rel="noopener noreferrer">Harness Engineering for Self-Improvement</a>
+
+*Lilian Weng*
+
+本文梳理递归自我改进（RSI）的概念演进：1965年学者I.J.古德最早提出超智能机器设想，指出其可超越人类所有智力活动，还能设计更优机器完成自我迭代。2008年尤德考夫斯基明确RSI核心是“AI用现有智能优化自身认知机制”的反馈环，当代AI的RSI可表现为直接改写自身权重，或是广义优化自身训练管线。（全文119字）
+
+<FeedbackButtons slug="item:lillog-2026-07-04-harness" />
+
+# 量子位
+
+## <a href="https://www.qbitai.com/2026/12/516091.html" target="_blank" rel="noopener noreferrer">千问创作上线HappyWan，首次生成限时免费</a>
+
+*量子位*
+
+12月8日阿里千问创作上线新一代视频生成大模型HappyWan，首次使用生成功能可限时免费。该模型为全球首个支持单次生成45秒连贯视频的大模型，最多兼容70种全模态参考素材，画质写实、适配多语言，还支持按时间戳精准修改内容，目前已登陆千问创作PC端及千问APP。
+
+<FeedbackButtons slug="item:qbitai-516091" />
+
+## <a href="https://www.qbitai.com/2026/12/516051.html" target="_blank" rel="noopener noreferrer">全球智算网络跑出杭州黑马！95后团队手握超20万卡智算实战，带智算网络全链路硬核亮相迪拜</a>
+
+*量子位*
+
+当前AI后端网络市场规模已超传统前端网络，行业竞争从单纯带宽升级转向开放度、集群能效等维度，客户更偏好软硬服一体的整包方案。杭州95后团队创办的智算服务商超会联，手握超20万卡集群实战经验，在2026迪拜GITEX展首秀，推出基于英伟达生态的开放架构智算网络全链路方案，撬动原有封闭市场格局。
+
+<FeedbackButtons slug="item:qbitai-516051" />
+
+## <a href="https://www.qbitai.com/2026/12/516032.html" target="_blank" rel="noopener noreferrer">打工人免费嘴替！我用网易AI输入神器把打字外包，15秒直出排版</a>
+
+*量子位*
+
+网易有道为今年9月新推出的免费本地化AI语音输入法“叭哥说”发起用户联创计划，开发者WquGuru结合自身使用场景提交的优化方案拿下5万元头奖。当前AI语音输入法已成海内外科技圈布局热点，大模型加持下可适配自然口语输入，用户共创模式也更适配这类工具的个性化需求。
+
+<FeedbackButtons slug="item:qbitai-516032" />

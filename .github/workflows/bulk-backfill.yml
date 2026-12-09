@@ -78,6 +78,9 @@ jobs:
         env:
           DOUBAO_API_KEY: ${{ secrets.DOUBAO_API_KEY }}
           ARK_API_KEY: ${{ secrets.ARK_API_KEY }}
+          # 第 1211 轮：runner 直连 ark.cn-beijing.volces.com 会 ETIMEDOUT，
+          # 改走本站 nginx 的 /llm-proxy/（境内出网）。不配则仍直连。
+          ARK_BASE_URL: https://www.zorotreeking.online/llm-proxy/api/v3
         continue-on-error: true
         run: |
           set -e
@@ -114,6 +117,9 @@ jobs:
         env:
           DOUBAO_API_KEY: ${{ secrets.DOUBAO_API_KEY }}
           ARK_API_KEY: ${{ secrets.ARK_API_KEY }}
+          # 第 1211 轮：runner 直连 ark.cn-beijing.volces.com 会 ETIMEDOUT，
+          # 改走本站 nginx 的 /llm-proxy/（境内出网）。不配则仍直连。
+          ARK_BASE_URL: https://www.zorotreeking.online/llm-proxy/api/v3
         continue-on-error: true
         run: |
           set -e
@@ -151,6 +157,9 @@ jobs:
         env:
           DOUBAO_API_KEY: ${{ secrets.DOUBAO_API_KEY }}
           ARK_API_KEY: ${{ secrets.ARK_API_KEY }}
+          # 第 1211 轮：runner 直连 ark.cn-beijing.volces.com 会 ETIMEDOUT，
+          # 改走本站 nginx 的 /llm-proxy/（境内出网）。不配则仍直连。
+          ARK_BASE_URL: https://www.zorotreeking.online/llm-proxy/api/v3
           DOUBAO_EMBEDDING_MODEL: ${{ vars.DOUBAO_EMBEDDING_MODEL }}
         continue-on-error: true
         run: npx tsx scripts/generate-embeddings.ts

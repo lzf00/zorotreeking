@@ -1,0 +1,93 @@
+name: Digest E2E (temporary)
+
+# 第 1211 轮的一次性验证：把「runner 上能不能真的生成带中文摘要的日报」这件事
+# 端到端跑一遍 —— 抓源 + LLM 摘要 + TL;DR 全走真代码路径，产物只提交到
+# `diag/digest-e2e` 分支，**不碰 main**。
+#
+# 背景：2026-12-08 两次定时运行都在抓源阶段 18 秒内失败，探针证明 13 个源全通、
+# 只有 `ark.cn-beijing.volces.com` 在 runner 上 ETIMEDOUT。修法是给 llm.ts 加
+# ARK_BASE_URL，让它走本站 nginx 的 /llm-proxy/。这个 workflow 就是验收证据。
+#
+# 验完即删（连同本文件），不要留着每天跑一遍烧 token。
+
+on:
+  workflow_dispatch: {}
+  push:
+    paths:
+      - ".github/workflows/digest-e2e.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: digest-e2e
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install deps
+        run: npm ci
+
+      - name: Generate today's digest through the proxy (no main writes)
+        env:
+          DOUBAO_API_KEY: ${{ secrets.DOUBAO_API_KEY }}
+          ARK_API_KEY: ${{ secrets.ARK_API_KEY }}
+          ARK_BASE_URL: https://www.zorotreeking.online/llm-proxy/api/v3
+        run: |
+          set -o pipefail
+          npx tsx scripts/digest-fetch.ts both --force 2>&1 | tee /tmp/e2e.log
+
+      - name: Assert summaries are real Chinese prose
+        run: |
+          node - <<'NODE'
+          const fs = require("fs");
+          const dirs = ["src/content/ai", "src/content/invest"];
+          const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+          let ok = 0, bad = 0;
+          for (const dir of dirs) {
+            const file = `${dir}/digest-${today}.zh.mdx`;
+            if (!fs.existsSync(file)) { console.log(`✗ 缺文件 ${file}`); process.exitCode = 1; continue; }
+            const text = fs.readFileSync(file, "utf8");
+            const chunks = text.split(/\n## /).slice(1).filter((c) => c.trimStart().startsWith("<a href="));
+            for (const chunk of chunks) {
+              const body = chunk.split("\n").slice(2).join("\n");
+              const para = body.split("\n").find((l) => l.trim() && !l.trimStart().startsWith("*") && !l.trimStart().startsWith("<")) || "";
+              if (/[\u4e00-\u9fff]/.test(para)) ok += 1; else bad += 1;
+            }
+            console.log(`${file}: 条目 ${chunks.length}`);
+          }
+          console.log(`中文摘要 ${ok} 条，缺 ${bad} 条`);
+          if (bad > 0) { console.error("✗ 仍有条目没有中文摘要"); process.exitCode = 1; }
+          NODE
+
+      - name: Publish result to diag branch
+        if: always()
+        run: |
+          {
+            echo '### 端到端生成结果（runner + /llm-proxy/）'
+            echo ''
+            echo '```'
+            tail -30 /tmp/e2e.log || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          git config user.name "zorotreeking-bot"
+          git config user.email "bot@zorotreeking.online"
+          git add src/content/ai src/content/invest reports 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "没有产物差异"
+          else
+            git commit -m "diag(digest): e2e generation for run ${{ github.run_id }}"
+            git push -f origin HEAD:refs/heads/diag/digest-e2e
+          fi

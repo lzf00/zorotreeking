@@ -5,9 +5,25 @@
  */
 
 // 豆包（Doubao-Seed-2.0-Pro）：reasoning model，适合 digest 这类离线任务。
-const MODEL_URL = "https://ark.cn-beijing.volces.com/api/v3/chat/completions";
+const DEFAULT_BASE_URL = "https://ark.cn-beijing.volces.com/api/v3";
 const MODEL_NAME = "doubao-seed-2-0-pro-260215";
 const API_KEY_ENV = "DOUBAO_API_KEY";
+
+/**
+ * 第 1211 轮：GitHub Actions runner 到 `ark.cn-beijing.volces.com` 的 TCP 连接开始超时
+ * （第 1210 轮的探针实测：13 个抓取源全通，唯独 LLM 主机 `fetch failed | code=ETIMEDOUT`），
+ * 于是所有摘要失败 → `assertSummaryHealth` 抛错 → 日报停更。站点服务器在境内、到方舟正常，
+ * 所以允许用 `ARK_BASE_URL` 指向一个反向代理（nginx `/llm-proxy/`）。
+ * 不配这个变量时行为与以前完全一致（直连方舟）。
+ */
+export function baseUrl(): string {
+  const raw = (process.env.ARK_BASE_URL || "").trim();
+  return (raw || DEFAULT_BASE_URL).replace(/\/+$/, "");
+}
+
+export function chatUrl(): string {
+  return `${baseUrl()}/chat/completions`;
+}
 
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
@@ -22,7 +38,7 @@ export async function chat(
   const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? 90_000);
 
   try {
-    const resp = await fetch(MODEL_URL, {
+    const resp = await fetch(chatUrl(), {
       method: "POST",
       headers: {
         Authorization: `Bearer ${apiKey}`,

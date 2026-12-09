@@ -80,6 +80,9 @@ jobs:
         env:
           DOUBAO_API_KEY: ${{ secrets.DOUBAO_API_KEY }}
           ARK_API_KEY: ${{ secrets.ARK_API_KEY }}
+          # 第 1211 轮：runner 直连 ark.cn-beijing.volces.com 会 ETIMEDOUT，
+          # 改走本站 nginx 的 /llm-proxy/（境内出网）。不配则仍直连。
+          ARK_BASE_URL: https://www.zorotreeking.online/llm-proxy/api/v3
         run: |
           npx tsx scripts/digest-preflight.ts | tee /tmp/llm-preflight.log
           {
@@ -96,6 +99,9 @@ jobs:
         env:
           DOUBAO_API_KEY: ${{ secrets.DOUBAO_API_KEY }}
           ARK_API_KEY: ${{ secrets.ARK_API_KEY }}
+          # 第 1211 轮：runner 直连 ark.cn-beijing.volces.com 会 ETIMEDOUT，
+          # 改走本站 nginx 的 /llm-proxy/（境内出网）。不配则仍直连。
+          ARK_BASE_URL: https://www.zorotreeking.online/llm-proxy/api/v3
         run: |
           MODE="${{ github.event.inputs.mode || 'both' }}"
           # 第 1209 轮：把输出落到文件，失败时贴进 step summary —— 2026-12-08 两次
@@ -176,6 +182,9 @@ jobs:
         env:
           DOUBAO_API_KEY: ${{ secrets.DOUBAO_API_KEY }}
           ARK_API_KEY: ${{ secrets.ARK_API_KEY }}
+          # 第 1211 轮：runner 直连 ark.cn-beijing.volces.com 会 ETIMEDOUT，
+          # 改走本站 nginx 的 /llm-proxy/（境内出网）。不配则仍直连。
+          ARK_BASE_URL: https://www.zorotreeking.online/llm-proxy/api/v3
         continue-on-error: true
         run: |
           LIMIT="${{ github.event.inputs.translate_limit }}"
@@ -219,6 +228,9 @@ jobs:
         env:
           DOUBAO_API_KEY: ${{ secrets.DOUBAO_API_KEY }}
           ARK_API_KEY: ${{ secrets.ARK_API_KEY }}
+          # 第 1211 轮：runner 直连 ark.cn-beijing.volces.com 会 ETIMEDOUT，
+          # 改走本站 nginx 的 /llm-proxy/（境内出网）。不配则仍直连。
+          ARK_BASE_URL: https://www.zorotreeking.online/llm-proxy/api/v3
           # ARK embedding 多数模型必须走 endpoint 调用，在 console 创建后
           # 把 ep-xxxxxxxx-xxxxx 配到 GitHub repo Variables → DOUBAO_EMBEDDING_MODEL
           DOUBAO_EMBEDDING_MODEL: ${{ vars.DOUBAO_EMBEDDING_MODEL }}

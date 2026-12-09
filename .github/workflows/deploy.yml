@@ -1113,6 +1113,9 @@ jobs:
         env:
           DOUBAO_API_KEY: ${{ secrets.DOUBAO_API_KEY }}
           ARK_API_KEY: ${{ secrets.ARK_API_KEY }}
+          # 第 1211 轮：runner 直连 ark.cn-beijing.volces.com 会 ETIMEDOUT，
+          # 改走本站 nginx 的 /llm-proxy/（境内出网）。不配则仍直连。
+          ARK_BASE_URL: https://www.zorotreeking.online/llm-proxy/api/v3
         run: |
           set +e
           # 日志排障：这个仓库的 Actions 日志接口是 403，只能看 annotations。
@@ -1198,6 +1201,9 @@ jobs:
         env:
           DOUBAO_API_KEY: ${{ secrets.DOUBAO_API_KEY }}
           ARK_API_KEY: ${{ secrets.ARK_API_KEY }}
+          # 第 1211 轮：runner 直连 ark.cn-beijing.volces.com 会 ETIMEDOUT，
+          # 改走本站 nginx 的 /llm-proxy/（境内出网）。不配则仍直连。
+          ARK_BASE_URL: https://www.zorotreeking.online/llm-proxy/api/v3
         run: |
           set +e
           note() { echo "$1"; echo "$1" >> "$GITHUB_STEP_SUMMARY"; }

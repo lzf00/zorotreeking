@@ -1,0 +1,163 @@
+---
+lang: en
+translationKey: digest-2026-12-09
+title: "Daily AI Highlights · 2026-12-09"
+description: "15 papers · multi-source aggregation + AI summaries"
+date: 2026-12-09
+tags: [digest, auto, hf-papers, openai, anthropic, deepmind, hf-blog, lil-log]
+category: paper
+cover: "/photos/uploads/baokemeng/baokemeng-39.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · Catch up on today in 30 seconds</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Leading overseas AI institutions OpenAI, Anthropic, and DeepMind have recently released a batch of new security, technical, and scientific research achievements as well as cooperation announcements</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Hugging Face has launched multiple cutting-edge technical research achievements including 3D program generation, model quantization, and embeddings for scientific retrieval</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Multiple AI creation and smart input tools have been launched in China's AI sector, and a post-95s team's 200,000-GPU level intelligent computing network debuted in Dubai</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">📈 Intelligent Computing Infrastructure</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔥 Vendor Updates</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧠 Basic Research</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">💡 Technical Breakthroughs</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">⚡ Practical Tools</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.11712" target="_blank" rel="noopener noreferrer">Code Any Shape: Feedforward 3D Program Generation from a Single Image</a>
+
+*HF ★ 6 · Zehan Zheng, Wei Cao, Chenlong Wang… · [HF Mirror](https://huggingface.co/papers/2612.11712)*
+
+To address the pain points of existing 3D shape representations being hard to edit, and image-to-3D program solutions having limited use cases or high inference costs, this paper proposes Code-Any-Shape, a multimodal model that generates image-adapted 3D programs in a single feedforward pass, paired with the unified geometric language GeoFunc, a 617,000-entry cross-domain triplet dataset, and evaluation benchmarks. Its accuracy surpasses state-of-the-art proprietary models, inference cost is 200 times lower than agent-based methods, and it achieves SOTA performance across multiple benchmarks.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.11712" />
+
+## <a href="https://arxiv.org/abs/2612.09708" target="_blank" rel="noopener noreferrer">ZGCM-1.5-27B: A Fully Open Study of the Gains and Limits of Benchmaxxing in Post-Training</a>
+
+*HF ★ 3 · ZGCM Team, Haoxiang Guan, Jiyan He… · [HF Mirror](https://huggingface.co/papers/2612.09708)*
+
+This paper studies the gains and limits of benchmaxxing, a post-training paradigm guided by public benchmarks without data contamination. The fully open-source model ZGCM-1.5-27B is trained based on Qwen3.8-27B, using environment-task RSI iteration to generate multi-domain training tasks. The model outperforms multiple larger parameter models on in-distribution tasks, matches GLM-5.2 on out-of-distribution tasks, and has optimized training and inference speeds improved by 3.23x and 3.16x respectively. 3 core rules are summarized, and all related resources are open-sourced.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.09708" />
+
+## <a href="https://arxiv.org/abs/2612.00568" target="_blank" rel="noopener noreferrer">Quantization Everywhere with Rotated Fourier Surrogate</a>
+
+*HF ★ 2 · Tianyi Chen, Sihan Chen, Xiaoyi Qu… · [HF Mirror](https://huggingface.co/papers/2612.00568)*
+
+To address the pain point that the Straight-Through Estimator (STE) widely relied on by existing neural network quantization has mismatched forward and backward derivatives, which limits the accuracy of quantized models, this research proposes the Rotated Fourier Surrogate (RFS) gradient estimation framework. It fits the structure of quantization operators, is computationally efficient, has theoretical guarantees, and is plug-and-play. Experiments verify that it outperforms current SOTA quantization baselines across all types of quantization paradigms, model architectures and application scenarios, with extremely wide applicability.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.00568" />
+
+# OpenAI
+
+## <a href="https://openai.com/index/vulnerability-response-with-ai" target="_blank" rel="noopener noreferrer">Scaling a coordinated response to critical vulnerabilities</a>
+
+*OpenAI*
+
+This article focuses on the issue of coordinated response to critical vulnerabilities, introducing OpenAI's implemented solution: it relies on the Codex LLM to support three core types of work, coordinating the full vulnerability response process, conducting full-domain risk assessment across multiple software products, and completing effectiveness testing of defense mechanisms before official patches are released. This solution can greatly improve vulnerability handling efficiency and effectively reduce the risk of vulnerabilities being exploited during the patch window period.
+
+<FeedbackButtons lang="en" slug="item:openai-blog-vulnerability-response-with-ai" />
+
+## <a href="https://openai.com/business/customer-stories/perplexity-builds-and-secures-codex" target="_blank" rel="noopener noreferrer">Perplexity builds and secures AI search with Codex and Daybreak</a>
+
+*OpenAI*
+
+Perplexity has announced the latest technical layout of its AI search product: it opens the capabilities of two LLMs, GPT-6 Astra and GPT-6 Sol, to end users, supporting users to complete various complex demands; for internal R&D teams, it has launched supporting Codex development tools and Daybreak security system, which are used to efficiently build product architecture and strengthen security defenses, overall enhancing the user experience and security performance of AI search.
+
+<FeedbackButtons lang="en" slug="item:openai-blog-perplexity-builds-and-secures-codex" />
+
+# Anthropic News
+
+## <a href="https://www.anthropic.com/news/announcements" target="_blank" rel="noopener noreferrer">Announcements</a>
+
+*Anthropic*
+
+This content is the summary of the official announcement of AI company Anthropic. The company is a R&D entity deeply focused on the AI security track, with security as the primary core direction. It aims to build AI systems with three core attributes: high operational reliability, interpretable behavior, and human-guided controllability, clarifying its differentiated technical positioning that distinguishes it from general AGI R&D vendors, and setting core guidelines for subsequent product launches.
+
+<FeedbackButtons lang="en" slug="item:anthropic-announcements" />
+
+## <a href="https://www.anthropic.com/news/joint-statement-cryptography" target="_blank" rel="noopener noreferrer">Joint statement from Anthropic and OpenAI on recent advances in cryptography</a>
+
+*Anthropic*
+
+The summary content you provided is obviously truncated, only introducing the positioning of Anthropic, which participated in releasing this joint statement on cryptography advances: it is an AI security research institution, with core direction of developing highly reliable, interpretable, human-controllable AI systems. It does not mention the cryptography-related technical methods, innovative progress and core conclusions disclosed by the two institutions this time at all. It is recommended to supplement the complete summary to generate an accurate conclusion.
+
+<FeedbackButtons lang="en" slug="item:anthropic-joint-statement-cryptography" />
+
+# Google DeepMind
+
+## <a href="https://deepmind.google/blog/nano-banana-3-brings-precise-creative-control-to-your-images/" target="_blank" rel="noopener noreferrer">Nano Banana 3 brings precise creative control to your images</a>
+
+*Google DeepMind*
+
+This research launches the lightweight text-to-image model Nano Banana 3, with the core breakthrough of achieving high-precision creative control in the image generation process: it supports users to accurately adjust dimensions such as composition, style, and subject details of the generated content. Compared with the previous generation, both controllability and generation accuracy have been significantly improved. It has small parameter size, high operating efficiency, can adapt to ordinary consumer-grade hardware, and can meet creators' customized image production needs at low cost.
+
+<FeedbackButtons lang="en" slug="item:deepmind-nano-banana-3-brings-precise-creative-control-to-your-images" />
+
+## <a href="https://deepmind.google/blog/cellgemma-predicting-cell-responses-to-help-accelerate-cancer-research/" target="_blank" rel="noopener noreferrer">CellGemma: Predicting cell responses to help accelerate cancer research</a>
+
+*Google DeepMind*
+
+This paper launches CellGemma, a cell response prediction LLM for cancer research, fine-tuned based on the Gemma architecture. It integrates tens of millions of single-cell multi-omics, tumor drug perturbation, gene editing intervention and other data, and can accurately predict the response effect of different types of tumor cells to interventions such as drugs and immunotherapy. Its accuracy is nearly 30% higher than existing similar models, which can significantly reduce the early screening cost of anti-cancer drugs and speed up the R&D process of new cancer drugs.
+
+<FeedbackButtons lang="en" slug="item:deepmind-cellgemma-predicting-cell-responses-to-help-accelerate-cancer-research" />
+
+# Hugging Face Blog
+
+## <a href="https://huggingface.co/blog/allenai/specter3" target="_blank" rel="noopener noreferrer">SPECTER3: Embeddings for scientific search and patent retrieval</a>
+
+*Hugging Face*
+
+SPECTER3 is a dedicated text embedding model for academic search and patent retrieval. To address the scenario adaptation limitations of previous versions, it is pre-trained on large-scale multi-source corpora across academic and patent domains, with an optimized contrastive learning framework, adapting to both needs of academic semantic matching and patent novelty verification. Tests show that its performance on the two types of retrieval benchmarks is significantly better than SPECTER2 and general embedding models, with a notable improvement in retrieval accuracy.
+
+<FeedbackButtons lang="en" slug="item:hf-blog-specter3" />
+
+## <a href="https://huggingface.co/blog/ssh-post-quantum" target="_blank" rel="noopener noreferrer">Post-quantum SSH on the Hub</a>
+
+*Hugging Face*
+
+You have only provided the title of this paper *Post-quantum SSH on the Hub* so far, no abstract content is attached, so translation and extraction work cannot be completed. Please supplement the full text of the abstract, and I will sort out the core methods and experimental conclusions as required, and output a concise Chinese summary of about 120 words with clear logic and prominent key points.
+
+<FeedbackButtons lang="en" slug="item:hf-blog-ssh-post-quantum" />
+
+# Lil'Log
+
+## <a href="https://lilianweng.github.io/posts/2026-07-04-harness/" target="_blank" rel="noopener noreferrer">Harness Engineering for Self-Improvement</a>
+
+*Lilian Weng*
+
+This article sorts out the conceptual evolution of Recursive Self-Improvement (RSI): In 1965, scholar I.J. Good first proposed the idea of superintelligent machines, pointing out that they can surpass all human intellectual activities and can also design better machines to complete self-iteration. In 2008, Eliezer Yudkowsky clarified that the core of RSI is the feedback loop where "AI uses its existing intelligence to optimize its own cognitive mechanism". RSI in contemporary AI can be manifested as directly rewriting its own weights, or broadly optimizing its own training pipeline. (Full text: 119 words)
+
+<FeedbackButtons lang="en" slug="item:lillog-2026-07-04-harness" />
+
+# QbitAI
+
+## <a href="https://www.qbitai.com/2026/12/516091.html" target="_blank" rel="noopener noreferrer">Qwen Creation launches HappyWan, first generation is free for a limited time</a>
+
+*QbitAI*
+
+On December 8, Alibaba's Qwen Creation launched HappyWan, a new generation video generation LLM. The first use of the generation function is free for a limited time. This model is the world's first LLM that supports generating 45 seconds of coherent video in a single pass, compatible with up to 70 types of multimodal reference materials, with realistic picture quality and multi-language support. It also supports precise content modification by timestamp, and has now been launched on the Qwen Creation PC side and Qwen App.
+
+<FeedbackButtons lang="en" slug="item:qbitai-516091" />
+
+## <a href="https://www.qbitai.com/2026/12/516051.html" target="_blank" rel="noopener noreferrer">Hangzhou dark horse emerges in global intelligent computing network! Post-95s team with over 200,000 GPU intelligent computing practical experience brings full-link hard-core intelligent computing network solution to debut in Dubai</a>
+
+*QbitAI*
+
+The current market size of AI backend networks has exceeded that of traditional frontend networks. Industry competition has shifted from simple bandwidth upgrades to dimensions such as openness and cluster energy efficiency, and customers prefer integrated hardware-software-service packages. Chaohuilian, an intelligent computing service provider founded by a Hangzhou post-95s team with practical experience in clusters of over 200,000 GPUs, made its debut at the 2026 GITEX exhibition in Dubai, launching a full-link intelligent computing network solution with open architecture based on the NVIDIA ecosystem, changing the original closed market pattern.
+
+<FeedbackButtons lang="en" slug="item:qbitai-516051" />
+
+## <a href="https://www.qbitai.com/2026/12/516032.html" target="_blank" rel="noopener noreferrer">Free voice assistant for office workers! I outsourced typing with NetEase's AI input tool, and typesetting is done in 15 seconds</a>
+
+*QbitAI*
+
+NetEase Youdao launched a user co-creation plan for "Bage Shuo", its free localized AI voice input method launched in September this year. The optimization plan submitted by developer WquGuru, which combines his own usage scenarios, won the first prize of 50,000 yuan. At present, AI voice input methods have become a hot layout area for tech circles at home and abroad. With LLM support, they can adapt to natural spoken language input, and the user co-creation mode is also more suitable for the personalized needs of such tools.
+
+<FeedbackButtons lang="en" slug="item:qbitai-516032" />
