@@ -89,19 +89,61 @@ async function one(spec: (typeof SOURCES)[number]): Promise<Row> {
   }
 }
 
+/**
+ * Node 的 undici 抛出的是 `TypeError: fetch failed`，真正的原因藏在 `error.cause`
+ * （code / syscall / hostname）。第 1210 轮踩过：只打 message 就等于什么都没说。
+ */
+export function describeFetchError(error: unknown): string {
+  const parts: string[] = [];
+  let cursor: unknown = error;
+  for (let depth = 0; depth < 4 && cursor; depth += 1) {
+    const err = cursor as { message?: string; code?: unknown; syscall?: unknown; hostname?: unknown; cause?: unknown };
+    if (err.message) parts.push(err.message);
+    if (err.code) parts.push(`code=${String(err.code)}`);
+    if (err.syscall) parts.push(`syscall=${String(err.syscall)}`);
+    if (err.hostname) parts.push(`host=${String(err.hostname)}`);
+    cursor = err.cause;
+  }
+  return parts.join(" | ").slice(0, 300) || String(error).slice(0, 300);
+}
+
+const LLM_HOST = "ark.cn-beijing.volces.com";
+
+/** 直连一次 LLM 主机（不带密钥），把 DNS / TCP / TLS 哪一层断的说清楚。 */
+async function llmReachability(): Promise<{ ok: boolean; ms: number; detail: string }> {
+  const started = Date.now();
+  try {
+    const resp = await fetch(`https://${LLM_HOST}/api/v3/models`, {
+      method: "GET",
+      signal: AbortSignal.timeout(10_000),
+    });
+    return { ok: true, ms: Date.now() - started, detail: `HTTP ${resp.status}（有应答即视为网络可达）` };
+  } catch (error) {
+    return { ok: false, ms: Date.now() - started, detail: describeFetchError(error) };
+  }
+}
+
 /** 一次最小 LLM 调用：能通说明「摘要全失败」不是 runner 的网络问题。 */
-async function llmCheck(): Promise<{ attempted: boolean; ok: boolean; ms: number; error?: string }> {
+async function llmCheck(): Promise<{
+  attempted: boolean;
+  ok: boolean;
+  ms: number;
+  error?: string;
+  host: string;
+}> {
   const keyed = Boolean(process.env.DOUBAO_API_KEY || process.env.ARK_API_KEY);
-  if (!keyed) return { attempted: false, ok: false, ms: 0, error: "没有 DOUBAO_API_KEY / ARK_API_KEY" };
+  if (!keyed) {
+    return { attempted: false, ok: false, ms: 0, error: "没有 DOUBAO_API_KEY / ARK_API_KEY", host: LLM_HOST };
+  }
   const started = Date.now();
   try {
     const out = await summarizeToChinese("Title: ping\n\nAbstract: Reply with the single word ok.", {
       kind: "paper",
       lengthHint: "两个字以内",
     });
-    return { attempted: true, ok: out.length > 0, ms: Date.now() - started };
+    return { attempted: true, ok: out.length > 0, ms: Date.now() - started, host: LLM_HOST };
   } catch (error) {
-    return { attempted: true, ok: false, ms: Date.now() - started, error: (error as Error).message.slice(0, 300) };
+    return { attempted: true, ok: false, ms: Date.now() - started, error: describeFetchError(error), host: LLM_HOST };
   }
 }
 
@@ -127,7 +169,7 @@ async function main(): Promise<void> {
     ai: starvationReason("ai", toResult(ai, "ai"), 3) ?? null,
     invest: starvationReason("invest", toResult(invest, "invest"), 3) ?? null,
   };
-  const llm = await llmCheck();
+  const [llm, reach] = await Promise.all([llmCheck(), llmReachability()]);
 
   const report = {
     at: new Date().toISOString(),
@@ -144,7 +186,7 @@ async function main(): Promise<void> {
       invest: { items: invest.reduce((sum, r) => sum + r.count, 0), sources: invest.filter((r) => r.count > 0).length },
     },
     starvation: verdict,
-    llm,
+    llm: { ...llm, reachability: reach },
   };
 
   await mkdir(path.dirname(OUT), { recursive: true });
@@ -157,7 +199,10 @@ async function main(): Promise<void> {
     console.log(`AI 合计 ${report.totals.ai.items} 条 / ${report.totals.ai.sources} 个源有货`);
     console.log(`投资合计 ${report.totals.invest.items} 条 / ${report.totals.invest.sources} 个源有货`);
     console.log(`判死：${JSON.stringify(verdict)}`);
-    console.log(`LLM：${llm.attempted ? (llm.ok ? "通" : `失败（${llm.error}）`) : "未尝试"} ${llm.ms}ms`);
+    console.log(
+      `LLM：${llm.attempted ? (llm.ok ? "通" : `失败（${llm.error}）`) : "未尝试"} ${llm.ms}ms；` +
+        `直连 ${llm.host}：${reach.ok ? "可达" : "不可达"}（${reach.detail}）`,
+    );
     console.log(`报告已写 ${path.relative(ROOT, OUT)}`);
   }
 
