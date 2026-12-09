@@ -75,6 +75,7 @@ jobs:
       - name: Publish result to diag branch
         if: always()
         run: |
+          set -x
           {
             echo '### 端到端生成结果（runner + /llm-proxy/）'
             echo ''
@@ -84,10 +85,19 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           git config user.name "zorotreeking-bot"
           git config user.email "bot@zorotreeking.online"
-          git add src/content/ai src/content/invest reports 2>/dev/null || true
-          if git diff --cached --quiet; then
-            echo "没有产物差异"
-          else
-            git commit -m "diag(digest): e2e generation for run ${{ github.run_id }}"
-            git push -f origin HEAD:refs/heads/diag/digest-e2e
-          fi
+          # 无论断言是否通过都留一份可读结果：分支比 artifact 更容易拿到
+          # （`gh run view --log` 对非 admin 是 403）。
+          mkdir -p reports
+          node -e '
+            const fs = require("fs");
+            fs.writeFileSync("reports/digest-e2e.json", JSON.stringify({
+              run_id: process.env.GITHUB_RUN_ID,
+              sha: process.env.GITHUB_SHA,
+              at: new Date().toISOString(),
+            }, null, 2) + "\n");
+          '
+          git checkout -B diag/digest-e2e
+          git add -A src/content reports
+          git status --short | head -20
+          git commit -m "diag(digest): e2e generation for run ${{ github.run_id }}" || echo "没有产物差异，但结果文件已写入"
+          git push -f origin diag/digest-e2e
