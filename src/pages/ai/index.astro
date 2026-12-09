@@ -3,6 +3,7 @@ import { siteDateString } from "@/lib/site-date";
 import { getCollection } from "astro:content";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import PostCard from "@/components/PostCard.astro";
+import AiLearningPanel from "@/components/AiLearningPanel.astro";
 import { useTranslations, pathWithLang } from "@/i18n/ui";
 import { sectionDescription } from "@/lib/descriptions";
 import { lightCover } from "@/lib/cover-src";
@@ -34,6 +35,9 @@ const recentDigests = digests.slice(0, 3);
     <h1 class="font-serif text-5xl sm:text-6xl leading-[0.95] tracking-tight" style="color:rgb(var(--section-ai-rgb))">{t("section.ai.title")}</h1>
     <p class="mt-2 text-[var(--text-secondary)]">{t("section.ai.desc")}</p>
   </section>
+
+  <!-- ── 学习面板：学习路径 / 主题矩阵 / 本周必读（数据来自构建期索引） ── -->
+  <AiLearningPanel lang={lang} />
 
   <!-- ── 区一：原创笔记（个人观点，慢速产出） ── -->
   <section class="max-w-3xl mx-auto px-5">

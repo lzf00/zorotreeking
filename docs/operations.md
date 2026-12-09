@@ -27,6 +27,41 @@
 `workflow_call` 调用 —— 所以「内容提交也能发布」靠的是这条链，链上任何一环的权限缺口都会让
 内容流水线直接 `startup_failure`（2026-11-19 就是这样静默了三天）。
 
+## AI 学习板块：构建期索引 + 跨期去重（第 1212 轮）
+
+参考 AIHOT（`github.com/KKKKhazix/AIHOT`）的架构：worker 产出「公开读取层」，页面只读
+已经算好的结果、不调模型。我们没有数据库和 worker，等价物是**构建期脚本 + 一份 JSON**。
+
+| 位置 | 作用 |
+|---|---|
+| `scripts/lib/ai-topics.ts` | 9 个主题的关键词与两轴评分（严谨度 / 实用性）+ 3 条学习路径配置 |
+| `scripts/build-ai-index.ts` | 扫 `src/content/ai/*.zh.mdx`（205 期 / 3526 条）→ `src/data/ai-index.json`（15 KB） |
+| `src/components/AiLearningPanel.astro` | 学习路径 / 主题矩阵 / 本周必读，zh 与 en 共用一份，靠 `lang` 切换文案 |
+| `scripts/lib/digest-freshness.ts` | 跨期去重（最近 7 期已用 URL）+ 时效门槛（14 天） |
+
+重新生成索引：
+
+```bash
+npm run build:ai-index     # 已挂在 npm run build 里，正常构建不用手动跑
+```
+
+数据口径：
+
+- **主题**：`classifyTopic()` 按关键词命中数归到 9 个主题之一，一个都没命中归「产业与产品」；
+  主题数刻意控制在 9，多了等于没有主题。
+- **本周必读**：最近 7 期里两轴均分 ≥70 的条目，按 URL 去重后取前 6。分数是规则算的
+  （来源分级 + 研究性/工程性措辞），不是模型打分 —— 页面上也这么写，读者可以点原文核对。
+- **repeats（不渲染）**：跨期重复出现的链接，纯诊断数据。实测最高的
+  `lilianweng.github.io/posts/2026-07-04-harness/` 出现了 **152 次**、anthropic
+  `hard-questions` 46 次 —— 原因是博客源窗口开到 180 天、又只做当日去重。
+  修复是从第 1212 轮起在 `digest-fetch.ts` 里加两道闸：
+  「最近 7 期用过的 URL 不再收」（AIHOT 的 7 期规则）+「发布超过 14 天的不当今天」
+  （AIHOT 是 48 小时，我们放宽到 14 天，否则低频博客源会被饿死）。
+  HF Daily / arXiv 是当日榜，不做时效判断；新鲜条目不足 3 条时用"只是旧、不重复"的补齐。
+
+**历史期刊改不了**：`digest-fetch.ts` 只支持生成当天，没有 `--date`，所以 152 次那种
+重复只会在新一期消失，旧的 205 期保持原样。这一点在 `docs/known-debt.md` 里也记了。
+
 ## 2. 门禁（本地 `npm run gate`）
 
 约 2 分 40 秒，425 条测试。顺序与含义：

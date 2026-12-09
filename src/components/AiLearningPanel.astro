@@ -1,0 +1,148 @@
+---
+/**
+ * AI 学习面板（第 1212 轮）：学习路径 + 主题矩阵 + 本周必读。
+ *
+ * 数据全部来自构建期生成的 `src/data/ai-index.json`（见 scripts/build-ai-index.ts），
+ * 页面不做分类、不打分、不调模型 —— 这一条是照搬 AIHOT 的架构约定：
+ * 「页面不调模型，读者打开页面只读已经算好的结果」。
+ *
+ * 为什么要有这块：原来的 /ai/ 只有「原创笔记 + 205 期日报列表」，读者进来看到的是
+ * 一串日期，没有任何「该从哪读起」的信号。205 期 × 平均 17 条 = 3526 条内容，
+ * 没有主题入口就等于没有导航。
+ */
+import { pathWithLang, type Lang } from "@/i18n/ui";
+import aiIndex from "@/data/ai-index.json";
+
+type Props = { lang: Lang };
+const { lang } = Astro.props;
+
+const isZh = lang === "zh";
+const txt = (zh: string, en: string) => (isZh ? zh : en);
+
+const TOPIC_EMOJI: Record<string, string> = {
+  foundation: "🧱",
+  reasoning: "⚙️",
+  multimodal: "🎨",
+  agents: "🤖",
+  evaluation: "📏",
+  safety: "🛡️",
+  opensource: "🌱",
+  industry: "🏭",
+  infra: "🏗️",
+};
+
+const topics = aiIndex.topics;
+const picks = aiIndex.picks;
+const paths = aiIndex.paths;
+const topicLabel = (slug: string) => {
+  const topic = topics.find((entry) => entry.slug === slug);
+  return topic ? (isZh ? topic.zh : topic.en) : slug;
+};
+const dateLabel = (date: string) => date.slice(5); // MM-DD
+---
+
+{/* 区一：三条学习路径 */}
+<section class="max-w-3xl mx-auto px-5 mt-14">
+  <div class="flex items-baseline justify-between mb-4 pb-2 border-b border-[var(--border)]">
+    <h2 class="text-lg font-semibold tracking-tight">{txt("🧭 三条学习路径", "🧭 Three reading paths")}</h2>
+    <span class="text-xs text-[var(--text-tertiary)] font-mono">
+      {txt(`${topics.length} 个主题 · ${aiIndex.meta.items} 条`, `${topics.length} topics · ${aiIndex.meta.items} items`)}
+    </span>
+  </div>
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+    {paths.map((path) => (
+      <div class="rounded-lg border border-[var(--border)] p-4 flex flex-col">
+        <div class="text-sm font-semibold text-section-ai">{isZh ? path.zh : path.en}</div>
+        <p class="mt-1 text-xs leading-relaxed text-[var(--text-secondary)] flex-1">{isZh ? path.zhNote : path.enNote}</p>
+        <ol class="mt-3 space-y-1.5 text-xs">
+          {path.steps.map((step, i) => (
+            <li class="flex items-baseline gap-1.5">
+              <span class="font-mono text-[10px] text-[var(--text-tertiary)]">{i + 1}</span>
+              <a href={`#topic-${step}`} class="hover:text-section-ai transition-colors underline decoration-dotted">
+                {topicLabel(step)}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </div>
+    ))}
+  </div>
+</section>
+
+{/* 区二：主题矩阵（9 个主题，每个给最新两条入口） */}
+<section class="max-w-3xl mx-auto px-5 mt-16">
+  <div class="flex items-baseline justify-between mb-4 pb-2 border-b border-[var(--border)]">
+    <h2 class="text-lg font-semibold tracking-tight">{txt("🗂 按主题读", "🗂 Read by topic")}</h2>
+    <span class="text-xs text-[var(--text-tertiary)] font-mono">
+      {txt(`覆盖 ${aiIndex.meta.digests} 期日报`, `across ${aiIndex.meta.digests} digests`)}
+    </span>
+  </div>
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    {topics.map((topic) => (
+      <div id={`topic-${topic.slug}`} class="scroll-mt-24 rounded-lg border border-[var(--border)] p-4 hover:border-section-ai transition-colors">
+        <div class="flex items-baseline justify-between gap-2">
+          <h3 class="text-sm font-semibold tracking-tight">
+            <span aria-hidden="true">{TOPIC_EMOJI[topic.slug] ?? "📄"}</span>
+            {" "}{isZh ? topic.zh : topic.en}
+          </h3>
+          <span class="shrink-0 font-mono text-[11px] text-[var(--text-tertiary)]">
+            {topic.count}{txt(" 条", "")}{topic.week > 0 && <span class="text-section-ai">{txt(` · 本周 +${topic.week}`, ` · +${topic.week} this week`)}</span>}
+            {!isZh && ` items`}
+          </span>
+        </div>
+        <p class="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">{isZh ? topic.zhDesc : topic.enDesc}</p>
+        <ul class="mt-3 space-y-1.5">
+          {topic.latest.slice(0, 2).map((item) => (
+            <li class="text-xs leading-snug">
+              <span class="font-mono text-[10px] text-[var(--text-tertiary)] mr-1">{dateLabel(item.d)}</span>
+              <a href={item.u} target="_blank" rel="noopener noreferrer" class="hover:text-section-ai transition-colors">
+                {item.t}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))}
+  </div>
+</section>
+
+{/* 区三：本周必读（两轴评分 ≥70，按分数排） */}
+{picks.length > 0 && (
+  <section class="max-w-3xl mx-auto px-5 mt-16">
+    <div class="flex items-baseline justify-between mb-4 pb-2 border-b border-[var(--border)]">
+      <h2 class="text-lg font-semibold tracking-tight">{txt("🏆 本周必读", "🏆 Must-read this week")}</h2>
+      <span class="text-xs text-[var(--text-tertiary)] font-mono">
+        {txt("严谨度 × 实用性 均分 ≥70", "rigor × utility average ≥70")}
+      </span>
+    </div>
+    <ol class="space-y-3">
+      {picks.map((item) => (
+        <li class="flex items-start gap-3">
+          <span class="shrink-0 mt-0.5 font-mono text-[11px] px-1.5 py-0.5 rounded border border-[var(--border)] text-section-ai">
+            {item.score}
+          </span>
+          <div class="min-w-0">
+            <a href={item.u} target="_blank" rel="noopener noreferrer" class="text-sm font-medium leading-snug hover:text-section-ai transition-colors">
+              {item.t}
+            </a>
+            <div class="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-[var(--text-tertiary)] font-mono">
+              <span>{item.d}</span>
+              <span aria-hidden="true">·</span>
+              <span>{topicLabel(item.topic)}</span>
+              <span aria-hidden="true">·</span>
+              <a href={pathWithLang(`/ai/digest-${item.d}`, lang)} class="underline decoration-dotted hover:text-section-ai">
+                {txt("本期日报", "in that digest")}
+              </a>
+            </div>
+          </div>
+        </li>
+      ))}
+    </ol>
+    <p class="mt-3 text-[11px] text-[var(--text-tertiary)] leading-relaxed">
+      {txt(
+        "分数是规则算的（来源分级 + 研究性/工程性措辞），不是模型打分；想核对就点开原文。",
+        "Scores are rule-based (source tier plus research/engineering wording), not model judgment — open the original to verify.",
+      )}
+    </p>
+  </section>
+)}

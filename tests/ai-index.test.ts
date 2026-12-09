@@ -1,0 +1,101 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+import { LEARN_PATHS, TOPICS, classifyTopic, scoreItem } from "../scripts/lib/ai-topics.ts";
+import { guessSource, parseDigestMdx } from "../scripts/build-ai-index.ts";
+
+test("主题分类：论文/工程/产业各归其位", () => {
+  assert.equal(classifyTopic("Scaling laws for pretraining a 1T parameter MoE model"), "foundation");
+  assert.equal(classifyTopic("INT4 量化与 KV cache 压缩，把推理延迟降到一半"), "reasoning");
+  assert.equal(classifyTopic("Video generation with diffusion transformers"), "multimodal");
+  assert.equal(classifyTopic("Building an agent with MCP tool use and RAG"), "agents");
+  assert.equal(classifyTopic("新基准 benchmark 发布，榜单前三名差距缩小"), "evaluation");
+  assert.equal(classifyTopic("越狱攻击与对齐红队：安全监管新规"), "safety");
+  assert.equal(classifyTopic("开源权重与许可证变更，Hugging Face 数据集上新"), "opensource");
+  assert.equal(classifyTopic("公司完成新一轮融资，产品正式上线并公布定价"), "industry");
+  assert.equal(classifyTopic("HBM 供应紧张，智算中心与 GPU 集群扩张"), "infra");
+});
+
+test("分类兜底：一个关键词都没命中时归到「产业与产品」，不返回空", () => {
+  assert.equal(classifyTopic("Zzz"), "industry");
+});
+
+test("两轴评分：学术一手 > 媒体二手；必读门槛 70", () => {
+  const paper = scoreItem({
+    source: "arxiv",
+    title: "A benchmark and ablation study of sparse attention",
+    summary: "我们提出方法并做了对比实验，附代码与数据集。",
+  });
+  const media = scoreItem({ source: "qbitai", title: "某公司或将于下周发布新模型（据称）", summary: "观点与传闻。" });
+  assert.ok(paper.score >= 70, `论文应到必读档，实际 ${paper.score}`);
+  assert.equal(paper.band, "must");
+  assert.ok(media.score < 55, `传闻类媒体稿应落在参考档，实际 ${media.score}`);
+  assert.equal(media.band, "ref");
+  assert.ok(paper.rigor > media.rigor);
+});
+
+test("每条学习路径的每一步都指向真实存在的主题", () => {
+  const slugs = new Set(TOPICS.map((topic) => topic.slug));
+  for (const path of LEARN_PATHS) {
+    assert.ok(path.steps.length >= 2, `${path.slug} 步骤太少`);
+    for (const step of path.steps) assert.ok(slugs.has(step), `${path.slug} 指向了不存在的主题 ${step}`);
+  }
+});
+
+test("主题 slug 不重复，中英文名都不为空", () => {
+  const slugs = TOPICS.map((topic) => topic.slug);
+  assert.equal(new Set(slugs).size, slugs.length);
+  for (const topic of TOPICS) {
+    assert.ok(topic.zh.length > 0 && topic.en.length > 0, `${topic.slug} 缺名字`);
+    assert.ok(topic.keywords.length >= 5, `${topic.slug} 关键词太少，分类会不稳`);
+  }
+});
+
+test("parseDigestMdx 能取到期号、标题与摘要首段", () => {
+  const mdx = [
+    "---",
+    "lang: zh",
+    "date: 2026-12-09",
+    "---",
+    "",
+    '## <a href="https://arxiv.org/abs/2612.01111" target="_blank" rel="noopener">Paper Title</a>',
+    "",
+    "*HF ★ 26 · 作者*",
+    "",
+    "这是中文摘要。",
+    "",
+    '<FeedbackButtons slug="item:x" />',
+  ].join("\n");
+  const parsed = parseDigestMdx(mdx);
+  assert.equal(parsed.date, "2026-12-09");
+  assert.equal(parsed.items.length, 1);
+  assert.equal(parsed.items[0].title, "Paper Title");
+  assert.equal(parsed.items[0].summary, "这是中文摘要。");
+});
+
+test("guessSource 按域名判来源，认不出来也不崩", () => {
+  assert.equal(guessSource("https://huggingface.co/papers/2612.01111", ""), "hf-daily");
+  assert.equal(guessSource("https://arxiv.org/abs/2612.01111", ""), "arxiv");
+  assert.equal(guessSource("https://openai.com/index/x", ""), "openai-blog");
+  assert.equal(guessSource("https://www.qbitai.com/2026/12/x.html", ""), "qbitai");
+  assert.equal(guessSource("not a url", ""), "other");
+});
+
+test("构建产物 ai-index.json 与内容对得上（防止忘了重新生成）", async () => {
+  const raw = JSON.parse(await readFile(new URL("../src/data/ai-index.json", import.meta.url), "utf8"));
+  assert.equal(raw.topics.length, TOPICS.length, "主题数与配置不一致，跑一次 npm run build:ai-index");
+  assert.ok(raw.meta.items > 3000, `条目数异常：${raw.meta.items}`);
+  assert.ok(raw.meta.digests > 150, `期数异常：${raw.meta.digests}`);
+  assert.ok(raw.picks.length <= 6);
+  // picks 必须都是「必读」档，且不重复引用同一篇
+  const urls = new Set<string>();
+  for (const pick of raw.picks) {
+    assert.equal(pick.band, "must");
+    assert.ok(pick.score >= 70);
+    assert.ok(!urls.has(pick.u), `picks 里重复了 ${pick.u}`);
+    urls.add(pick.u);
+  }
+  // repeats 只是诊断数据，页面不渲染；但阈值要保证它真的只装"反复出现"的
+  for (const item of raw.repeats) assert.ok(item.count >= 3);
+});

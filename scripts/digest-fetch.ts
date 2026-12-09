@@ -21,6 +21,12 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import {
+  RECENT_DIGEST_WINDOW,
+  filterFresh,
+  itemUrlsFromMdx,
+} from "./lib/digest-freshness.ts";
+
 import { fetchHFDailyPapers, type Paper } from "./digest-sources/ai.ts";
 import { fetchArxivRSS } from "./digest-sources/ai-arxiv.ts";
 import {
@@ -173,6 +179,58 @@ async function writeIfNew(filePath: string, content: string): Promise<boolean> {
 
 // 多源收集 + 体检都在 lib/digest-collect.ts（可单测）。这里只负责把「源全挂」变成失败：
 // 以前 0 条时只打一行日志就 return、退出码 0，于是停更三天没人知道。
+/**
+ * 读最近 N 期日报里已经用过的条目 URL（第 1212 轮）。
+ *
+ * AIHOT 的规则是「最近 7 期报过的不再出现」（docs/selection.md 第 7 条）。
+ * 我们这边实测：`lilianweng.github.io` 那篇出现了 152 次、anthropic 的
+ * `hard-questions` 46 次 —— 因为博客源窗口开到 180 天、又只做当日去重。
+ * 读历史 mdx 建黑名单是最省的实现：不依赖数据库，也不改抓取源。
+ */
+async function recentDigestUrls(stream: "ai" | "invest", count = RECENT_DIGEST_WINDOW): Promise<Set<string>> {
+  const dir = path.join(CONTENT_DIR, stream);
+  const files = (await fs.readdir(dir).catch(() => [] as string[]))
+    .filter((file) => /^digest-.*\.zh\.mdx$/.test(file))
+    .sort()
+    .reverse()
+    .slice(0, count);
+  const urls = new Set<string>();
+  for (const file of files) {
+    const raw = await fs.readFile(path.join(dir, file), "utf8");
+    for (const url of itemUrlsFromMdx(raw)) urls.add(url);
+  }
+  return urls;
+}
+
+/**
+ * 跨期去重 + 时效门槛，返回要写的条目；低于 MIN_ITEMS 时用「只是旧、不重复」的条目补齐，
+ * 避免把日报饿成 1 条（那会让 check-digest-placeholders 的降级提示反复触发）。
+ */
+function applyFreshness<T extends { url: string; publishedAt?: string; source?: string }>(
+  items: T[],
+  recent: Set<string>,
+  today: string,
+  skipAgeSources: string[],
+  label: string,
+): T[] {
+  const { kept, dropped } = filterFresh(items, { recent, today, skipAgeSources });
+  const duplicates = dropped.filter((entry) => entry.reason === "duplicate").length;
+  const stale = dropped.length - duplicates;
+  let selected = kept;
+  if (selected.length < MIN_ITEMS) {
+    const topUp = dropped
+      .filter((entry) => entry.reason === "stale")
+      .map((entry) => entry.item)
+      .slice(0, MIN_ITEMS - selected.length);
+    if (topUp.length > 0) {
+      console.log(`  ${label}：新鲜条目只有 ${selected.length} 条，用 ${topUp.length} 条偏旧的补齐（不是重复稿）`);
+      selected = [...selected, ...topUp];
+    }
+  }
+  console.log(`  ${label}：跨期去重丢弃 ${duplicates} 条（最近 ${RECENT_DIGEST_WINDOW} 期已用）、过期 ${stale} 条，保留 ${selected.length} 条`);
+  return selected;
+}
+
 const MIN_ITEMS = 3;
 
 async function collectOrFail<T extends { url?: string }>(
@@ -215,12 +273,15 @@ async function buildAIDigest(date: string): Promise<void> {
     { name: "Lil'Log",            fetch: () => fetchLilLog(180, 1),       limit: 1 },
     { name: "量子位",              fetch: () => fetchQbitAI(3),            limit: 3 },
   ]);
-  console.log(`  total ${papers.length} papers after dedupe, summarizing...`);
+  const aiRecent = await recentDigestUrls("ai");
+  // HF Daily / arXiv 本身就是当日榜，不做 14 天时效判断（否则周五到周一容易空）
+  const freshPapers = applyFreshness(papers, aiRecent, date, ["hf-daily", "arxiv"], "AI 新鲜度");
+  console.log(`  total ${freshPapers.length} papers after dedupe, summarizing...`);
 
   const summaries: (Paper & { zhSummary: string })[] = [];
   let summaryFailures = 0;
-  for (let i = 0; i < papers.length; i++) {
-    const p = papers[i];
+  for (let i = 0; i < freshPapers.length; i++) {
+    const p = freshPapers[i];
     console.log(`  [${i + 1}/${papers.length}] (${p.source}) ${p.title.slice(0, 60)}`);
     const { text: summary, ok } = await summarizeSafe(
       `Title: ${p.title}\n\nAbstract:\n${p.abstract}`,
@@ -229,7 +290,7 @@ async function buildAIDigest(date: string): Promise<void> {
     );
     if (!ok) summaryFailures += 1;
     summaries.push({ ...p, zhSummary: summary });
-    if (i < papers.length - 1) await new Promise((r) => setTimeout(r, 500));
+    if (i < freshPapers.length - 1) await new Promise((r) => setTimeout(r, 500));
   }
   assertSummaryHealth("ai", summaryFailures, summaries.length);
 
@@ -331,17 +392,19 @@ async function buildInvestDigest(date: string): Promise<void> {
     { name: "东方财富 7×24",   fetch: () => fetchEastmoneyNews(8),    limit: 6 },
     { name: "Yahoo Finance", fetch: () => fetchYahooFinance(3),     limit: 3 },
   ]);
-  console.log(`  total ${news.length} news after dedupe, summarizing...`);
+  const investRecent = await recentDigestUrls("invest");
+  const freshNews = applyFreshness(news, investRecent, date, ["10jqka", "eastmoney", "yahoo-finance"], "投资新鲜度");
+  console.log(`  total ${freshNews.length} news after dedupe, summarizing...`);
 
   const items: (NewsItem & { zhSummary: string })[] = [];
   let summaryFailures = 0;
-  for (let i = 0; i < news.length; i++) {
-    const n = news[i];
+  for (let i = 0; i < freshNews.length; i++) {
+    const n = freshNews[i];
     console.log(`  [${i + 1}/${news.length}] (${n.source}) ${n.title.slice(0, 50)}`);
     const { text: summary, ok } = await summarizeSafe(`${n.title}\n\n${n.digest}`, "news", n.digest);
     if (!ok) summaryFailures += 1;
     items.push({ ...n, zhSummary: summary });
-    if (i < news.length - 1) await new Promise((r) => setTimeout(r, 500));
+    if (i < freshNews.length - 1) await new Promise((r) => setTimeout(r, 500));
   }
   assertSummaryHealth("invest", summaryFailures, items.length);
 
