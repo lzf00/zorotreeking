@@ -1,0 +1,75 @@
+name: Digest source probe
+
+# 为什么要单独一个 workflow（第 1210 轮）：
+# 2026-12-08 两次定时 `Daily digest` 都在抓源阶段 18 秒内失败，而
+# `gh run view --log` 与 `GET /actions/jobs/{id}/logs` 对非 admin 一律 403 ——
+# 也就是说「CI 上到底哪个源连不上」这件事，仓库里没有任何一份可读的证据。
+# 本地跑同一套源是好的，差异只可能在 runner 的出网环境。
+#
+# 于是：让 runner 自己跑一遍逐源探针，把结果 **提交到 `diag/digest-probe` 分支**。
+# 分支上的文件公开可读，不需要任何权限就能 `git fetch` 下来看。不生成内容、不部署。
+#
+# 触发：改探针脚本时自动跑一次；也可以手动 dispatch。
+
+on:
+  workflow_dispatch: {}
+  push:
+    paths:
+      - "scripts/digest-probe.ts"
+      - ".github/workflows/digest-probe.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: digest-probe
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install deps
+        run: npm ci
+
+      - name: Probe every digest source
+        env:
+          DOUBAO_API_KEY: ${{ secrets.DOUBAO_API_KEY }}
+          ARK_API_KEY: ${{ secrets.ARK_API_KEY }}
+        run: |
+          set -o pipefail
+          npx tsx scripts/digest-probe.ts 2>&1 | tee /tmp/probe.log
+
+      - name: Publish probe report to diag branch
+        # 报告要能被「没有 admin 权限的人」读到，所以落成 commit 而不是 artifact：
+        # artifact 下载同样要走 API 鉴权，而 git fetch 一个公开分支不需要。
+        run: |
+          {
+            echo '### 逐源探针（runner 视角）'
+            echo ''
+            echo '```'
+            cat /tmp/probe.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          git config user.name "zorotreeking-bot"
+          git config user.email "bot@zorotreeking.online"
+          # reports/ 在 .gitignore 里，必须 -f
+          git add -f reports/digest-probe.json
+          if git diff --cached --quiet; then
+            echo "报告与上次一致，跳过提交"
+            exit 0
+          fi
+          git commit -m "diag(digest): source probe for run ${{ github.run_id }}"
+          # 固定分支 + 强推：这是诊断快照，不需要历史
+          git push -f origin HEAD:refs/heads/diag/digest-probe

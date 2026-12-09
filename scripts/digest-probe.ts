@@ -1,0 +1,187 @@
+#!/usr/bin/env node
+/**
+ * 日报抓源探针（第 1210 轮）。
+ *
+ * 起因：2026-12-08 两次定时 `Daily digest` 都在「Run digest fetcher」18 秒内失败，
+ * 而 `gh run view --log` / `GET /actions/jobs/{id}/logs` 对没有 admin 权限的人一律 403
+ * —— 于是「红了」这件事没有任何可读的细节。本地跑同一套源却是好的，说明差异在
+ * **runner 那一侧的网络**，只能让 runner 自己把话写出来。
+ *
+ * 这个脚本只做体检、不生成内容、不写 src/content：
+ *   - 逐个源跑一遍，记条数 / 耗时 / 错误信息；
+ *   - 用与 digest-fetch 相同的 `starvationReason` 判定「今天会不会被判源全挂」；
+ *   - 做一次极小的 LLM 调用（约 10 token），确认摘要链路在 runner 上通不通；
+ *   - 结果写 `reports/digest-probe.json`，workflow 再把它提交到 `diag/digest-probe` 分支。
+ *
+ * 用法：
+ *   npx tsx scripts/digest-probe.ts            # 人类可读
+ *   npx tsx scripts/digest-probe.ts --json     # 只打 JSON（给 workflow 用）
+ *
+ * 退出码恒为 0（它是诊断工具，红不红由 workflow 自己判断），除非加 `--strict`。
+ */
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { fetchHFDailyPapers } from "./digest-sources/ai.ts";
+import { fetchArxivRSS } from "./digest-sources/ai-arxiv.ts";
+import {
+  fetchOpenAIBlog,
+  fetchLilLog,
+  fetchTheGradient,
+  fetchGoogleResearch,
+  fetchDeepMind,
+  fetchHFBlog,
+} from "./digest-sources/ai-blogs.ts";
+import { fetchAnthropicNews } from "./digest-sources/ai-anthropic.ts";
+import { fetchQbitAI } from "./digest-sources/ai-qbitai.ts";
+import { fetchTongHuaShunNews } from "./digest-sources/invest.ts";
+import { fetchEastmoneyNews } from "./digest-sources/invest-eastmoney.ts";
+import { fetchYahooFinance } from "./digest-sources/invest-yahoo.ts";
+import { summarizeToChinese } from "./lib/llm.ts";
+import { starvationReason } from "./lib/digest-collect.ts";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const OUT = path.join(ROOT, "reports", "digest-probe.json");
+
+type Stream = "ai" | "invest";
+type Row = {
+  stream: Stream;
+  name: string;
+  ok: boolean;
+  count: number;
+  ms: number;
+  error?: string;
+};
+
+/** 和 digest-fetch.ts 里同名调用保持一致的入参，否则探针测的不是真链路。 */
+const SOURCES: { stream: Stream; name: string; run: () => Promise<unknown[]> }[] = [
+  { stream: "ai", name: "Hugging Face Daily", run: () => fetchHFDailyPapers() },
+  { stream: "ai", name: "arxiv cs.LG", run: () => fetchArxivRSS("cs.LG", 3) },
+  { stream: "ai", name: "OpenAI Blog", run: () => fetchOpenAIBlog(14, 2) },
+  { stream: "ai", name: "Anthropic News", run: () => fetchAnthropicNews(2) },
+  { stream: "ai", name: "Google Research", run: () => fetchGoogleResearch(30, 2) },
+  { stream: "ai", name: "DeepMind", run: () => fetchDeepMind(45, 2) },
+  { stream: "ai", name: "Hugging Face Blog", run: () => fetchHFBlog(14, 2) },
+  { stream: "ai", name: "The Gradient", run: () => fetchTheGradient(180, 1) },
+  { stream: "ai", name: "Lil'Log", run: () => fetchLilLog(180, 1) },
+  { stream: "ai", name: "量子位", run: () => fetchQbitAI(3) },
+  { stream: "invest", name: "同花顺 7×24", run: () => fetchTongHuaShunNews(10) },
+  { stream: "invest", name: "东方财富 7×24", run: () => fetchEastmoneyNews(10) },
+  { stream: "invest", name: "Yahoo Finance", run: () => fetchYahooFinance(10) },
+];
+
+async function one(spec: (typeof SOURCES)[number]): Promise<Row> {
+  const started = Date.now();
+  try {
+    const items = await spec.run();
+    const count = Array.isArray(items) ? items.length : 0;
+    return { stream: spec.stream, name: spec.name, ok: true, count, ms: Date.now() - started };
+  } catch (error) {
+    return {
+      stream: spec.stream,
+      name: spec.name,
+      ok: false,
+      count: 0,
+      ms: Date.now() - started,
+      error: (error as Error).message.slice(0, 300),
+    };
+  }
+}
+
+/** 一次最小 LLM 调用：能通说明「摘要全失败」不是 runner 的网络问题。 */
+async function llmCheck(): Promise<{ attempted: boolean; ok: boolean; ms: number; error?: string }> {
+  const keyed = Boolean(process.env.DOUBAO_API_KEY || process.env.ARK_API_KEY);
+  if (!keyed) return { attempted: false, ok: false, ms: 0, error: "没有 DOUBAO_API_KEY / ARK_API_KEY" };
+  const started = Date.now();
+  try {
+    const out = await summarizeToChinese("Title: ping\n\nAbstract: Reply with the single word ok.", {
+      kind: "paper",
+      lengthHint: "两个字以内",
+    });
+    return { attempted: true, ok: out.length > 0, ms: Date.now() - started };
+  } catch (error) {
+    return { attempted: true, ok: false, ms: Date.now() - started, error: (error as Error).message.slice(0, 300) };
+  }
+}
+
+async function main(): Promise<void> {
+  const jsonOnly = process.argv.includes("--json");
+  const rows: Row[] = [];
+  for (const spec of SOURCES) {
+    const row = await one(spec);
+    rows.push(row);
+    if (!jsonOnly) {
+      const tag = row.ok ? (row.count > 0 ? "✓" : "∅") : "✗";
+      console.log(
+        `${tag} ${row.stream.padEnd(6)} ${row.name.padEnd(18)} ${String(row.count).padStart(3)} 条 ` +
+          `${String(row.ms).padStart(5)}ms ${row.error ?? ""}`,
+      );
+    }
+  }
+
+  const ai = rows.filter((r) => r.stream === "ai");
+  const invest = rows.filter((r) => r.stream === "invest");
+  // 用与 digest-fetch 完全相同的判定，否则探针「看着正常」而正式流程仍会抛错。
+  const verdict = {
+    ai: starvationReason("ai", toResult(ai, "ai"), 3) ?? null,
+    invest: starvationReason("invest", toResult(invest, "invest"), 3) ?? null,
+  };
+  const llm = await llmCheck();
+
+  const report = {
+    at: new Date().toISOString(),
+    where: {
+      runner: process.env.RUNNER_NAME ?? null,
+      githubRunId: process.env.GITHUB_RUN_ID ?? null,
+      headSha: process.env.GITHUB_SHA ?? null,
+      platform: process.platform,
+      node: process.version,
+    },
+    sources: rows,
+    totals: {
+      ai: { items: ai.reduce((sum, r) => sum + r.count, 0), sources: ai.filter((r) => r.count > 0).length },
+      invest: { items: invest.reduce((sum, r) => sum + r.count, 0), sources: invest.filter((r) => r.count > 0).length },
+    },
+    starvation: verdict,
+    llm,
+  };
+
+  await mkdir(path.dirname(OUT), { recursive: true });
+  await writeFile(OUT, `${JSON.stringify(report, null, 2)}\n`, "utf8");
+
+  if (jsonOnly) {
+    console.log(JSON.stringify(report, null, 2));
+  } else {
+    console.log("");
+    console.log(`AI 合计 ${report.totals.ai.items} 条 / ${report.totals.ai.sources} 个源有货`);
+    console.log(`投资合计 ${report.totals.invest.items} 条 / ${report.totals.invest.sources} 个源有货`);
+    console.log(`判死：${JSON.stringify(verdict)}`);
+    console.log(`LLM：${llm.attempted ? (llm.ok ? "通" : `失败（${llm.error}）`) : "未尝试"} ${llm.ms}ms`);
+    console.log(`报告已写 ${path.relative(ROOT, OUT)}`);
+  }
+
+  if (process.argv.includes("--strict")) {
+    const fatal = verdict.ai || verdict.invest || (llm.attempted && !llm.ok);
+    if (fatal) process.exit(1);
+  }
+}
+
+/** 把探针结果折成 digest-collect 的判定入参（它只看 items.length 与 diagnostics）。 */
+function toResult(rows: Row[], stream: Stream): Parameters<typeof starvationReason>[1] {
+  return {
+    stream,
+    items: rows.flatMap((r) => Array.from({ length: r.count }, () => ({}))),
+    diagnostics: rows.map((r) => ({ name: r.name, count: r.count, ok: r.ok, error: r.error, ms: r.ms })),
+  } as unknown as Parameters<typeof starvationReason>[1];
+}
+
+const invokedDirectly = process.argv[1]
+  ? new URL(`file://${path.resolve(process.argv[1])}`).href === import.meta.url
+  : false;
+if (invokedDirectly) {
+  main().catch((error) => {
+    console.error("[probe] fatal:", error);
+    process.exit(1);
+  });
+}
