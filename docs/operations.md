@@ -131,13 +131,40 @@ npm run sync:server-api -- --force      # 内容一致也强制重推
 
 ### nginx 加固落地（第 1209 轮，2026-12-08）
 
-体检命令 `npm run check:server` 从「3 条必须修、3 条建议」变为「全部通过、1 条建议（brotli）」。
+体检命令 `npm run check:server` 从「3 条必须修、3 条建议」变为「全部通过、0 条建议」（brotli 于第 1211 轮上线，见 `docs/nginx-hardening.md`）。
 改动都在服务器 `/www/server/panel/vhost/nginx/zorotreeking.conf`，细节与踩坑见
 `docs/nginx-hardening.md` 的「现状」段。三条要点：
 
 - `index.html` 用 server 级 `$request_uri` 判定 301，**不能**写成 location 正则（会把 `/` 打到死循环）；
 - 删掉 `expires`，每个 location 只留一条完整 `cache-control`（两行值不一致时中间层各取一行）；
 - `/api/market/` 加 30 秒短路缓存时要同时 include 安全头（`add_header` 不继承）。
+
+### 日报链路的两个诊断工作流（第 1211 轮）
+
+| 工作流 | 触发 | 干什么 |
+|---|---|---|
+| `Digest source probe`（`digest-probe.yml`） | push 探针脚本 / 手动 | 在 runner 上逐源跑一遍，把 `reports/digest-probe.json` 提交到 `diag/digest-probe` 分支。不生成内容、不部署 |
+| `Digest E2E (temporary)`（`digest-e2e.yml`） | push 自身 / 手动 | runner 上真跑 `digest-fetch both --force`，断言中文摘要条数，产物只进 `diag/digest-e2e` 分支。验完即删 |
+
+为什么要提交到分支而不是只传 artifact：`gh run view --log` 与
+`GET /actions/jobs/{id}/logs` 对非 admin 一律 403，而 `git fetch` 一个公开分支不需要任何权限。
+
+### 历史日报补摘要：只回填「有英文正文」的那批（第 1211 轮）
+
+`npx tsx scripts/backfill-digest-summaries.ts`（干跑）／加 `--apply` 才真写。
+判据在脚本里，单一来源：条目正文**非空且没有中文** → 可回填；正文为空 → 跳过。
+
+实测（2026-12-09）：
+
+| 项 | 数 |
+|---|---|
+| 缺中文摘要 | 283 条（40 期） |
+| 有英文正文、可回填 | 55 条 |
+| 回填成功 | **55 条** → 其中 5 条是「元评论」（『当前您提供的材料仅显示…』）被还原，净 50 条 |
+| 正文为空、故意不编 | 228 条（后复测 180 条，含被还原的 5 条中的英文残留） |
+
+脚本现在有一道质量守卫 `looksLikeMetaCommentary()`：命中就重试一次、仍命中就不改。
+历史日的源 feed 已经消失（`digest-fetch.ts` 只支持当天），所以只能就地补，不能重生成。
 
 ### 日报定时任务失败要能自证（第 1209 轮）
 

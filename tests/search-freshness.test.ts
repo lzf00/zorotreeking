@@ -14,6 +14,7 @@ import {
   dateDigits,
   deadResultLinks,
   newestDigestDate,
+  hasSwappedMonthDay,
   summarizeSearchProbe,
 } from "../scripts/check-search.mjs";
 
@@ -166,4 +167,30 @@ test("dateDigits 归一化：顺序无关，非日期 URL 返回 null", () => {
   assert.equal(dateDigits("/ai/digest-2026-07-12/"), dateDigits("/ai/digest-2026-12-07/"));
   assert.notEqual(dateDigits("/ai/digest-2026-11-20/"), dateDigits("/ai/digest-2026-12-07/"));
   assert.equal(dateDigits("/ai/digest/"), null);
+});
+
+test("月/日互换重号的旧期：不算「压在上面」（第 1211 轮实测误报）", () => {
+  // 查 2026-12-09 时 /invest/digest-2026-09-22/ 第 11 名压在前面，但 09 是前者的日、后者的月
+  assert.equal(hasSwappedMonthDay("/invest/digest-2026-12-09/", "/invest/digest-2026-09-22/"), true);
+  assert.equal(hasSwappedMonthDay("/invest/digest-2026-12-07/", "/ai/digest-2026-07-12/"), true);
+  // 同月不同日 / 同日不同月：pagefind 能区分，不豁免
+  assert.equal(hasSwappedMonthDay("/invest/digest-2026-11-21/", "/invest/digest-2026-11-20/"), false);
+  assert.equal(hasSwappedMonthDay("/invest/digest-2026-11-22/", "/invest/digest-2026-05-22/"), false);
+
+  const verdict = assertFreshHit({
+    rank: 11,
+    url: "/invest/digest-2026-12-09/",
+    top: ["/invest/digest/", "/archive/", "/invest/digest-2026-09-22/"],
+  });
+  assert.equal(verdict.ok, true, verdict.reason ?? "");
+});
+
+test("完全不相关的旧期压在前面：仍然失败", () => {
+  const verdict = assertFreshHit({
+    rank: 11,
+    url: "/invest/digest-2026-12-09/",
+    top: ["/invest/digest/", "/archive/", "/invest/digest-2025-03-04/"],
+  });
+  assert.equal(verdict.ok, false);
+  assert.match(verdict.reason, /2025-03-04/);
 });

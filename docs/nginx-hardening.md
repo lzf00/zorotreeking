@@ -15,7 +15,7 @@ npm run check:server -- --strict  # 有 fail 时退出码 1（给 CI 用）
 | `/_astro/*.js` 的 `cache-control` | 两行（`max-age=31536000` + `public, immutable`） | 必须修 |
 | `/photos/**` 的 `cache-control` | 两行（`max-age=2592000` + `public, max-age=2592000`） | 必须修 |
 | `/en/index.html` 等子目录 | 200 | 建议 |
-| brotli | 只开 gzip | 建议 |
+| brotli | **已开**（`brotli on` / `comp_level 6`） | 已落地 |
 | `/api/market/*` | 没有 `cache-control`，每次回源 | 建议 |
 
 ## 为什么值得改
@@ -25,8 +25,8 @@ npm run check:server -- --strict  # 有 fail 时退出码 1（给 CI 用）
   CDN / 抓取工具 / 审计工具会各取第一行 —— 最坏情况是「按 30 天缓存」的那条被丢掉。
 - **`/index.html` 200**：同一份内容两个 URL。canonical 已经指向正式地址所以不致命，
   但缓存键、外链统计、Search Console 都会各算一遍。
-- **brotli**：HTML 28 KB → 24 KB。站点 1194 个页面全是 HTML，国内链路带宽最贵，
-  静态字典对「大量重复的模板 HTML」效果最好。
+- **brotli**：实测首页 146810 B → gzip 29300 B → **br 26159 B**（比 gzip 再小 10.7%）。
+  站点 1194 个页面全是 HTML，国内链路带宽最贵，静态字典对「大量重复的模板 HTML」效果最好。
 - **`/api/market/*` 没有缓存**：开盘时每次进 ETF 页都回源打 FastAPI，是后端最容易被打满的时刻。
 
 ## 改法（整段贴进 `server { }`）
@@ -71,19 +71,72 @@ curl -sI https://www.zorotreeking.online/_astro/$(curl -s https://www.zorotreeki
 curl -sI https://www.zorotreeking.online/ | grep -ci 'strict-transport-security'  # 期望 1
 ```
 
-### 3. brotli（`ngx_brotli`）
+### 3. brotli（`ngx_brotli`）—— 2026-12-09 已上线（第 1211 轮）
 
-Debian/Ubuntu 官方源没有 `ngx_brotli`，三条路，任选：
+这台机器是 **OpenCloudOS + 宝塔**，`nginx -V` 里既没有 `--with-compat` 也没有 brotli，
+系统源也没有 `libnginx-mod-brotli`。所以走「按原参数重编一个动态模块」这条路，
+**不重装、不替换正在跑的 nginx 主程序**（`make modules` 只产 `.so`）。
+
+关键点：动态模块必须和主程序的**编译参数签名一致**，参数只能从 `nginx -V` 原样抄。
 
 ```bash
-# A. 直接用带模块的发行版包（最省事）
-sudo apt install libnginx-mod-brotli
+# 0. 抄参数（唯一可信来源）
+nginx -V 2>&1 | grep -o "configure arguments:.*" | cut -c22-
 
-# B. 1Panel / 宝塔面板：在「网站 → 配置文件」里加下面的指令（面板自带的 nginx 多数已编进模块）
-nginx -V 2>&1 | grep -o with-http_brotli   # 有输出说明模块已编进 nginx，直接配置即可
+# 1. 取模块源码 + brotli 头/库。服务器拉 GitHub 不稳时，也可以把 deps/brotli
+#    换成系统库：brotli-devel 已装，按 ngx_brotli 的目录约定做两个软链即可。
+git clone --depth 1 https://github.com/google/ngx_brotli.git /root/ngx_brotli
+mkdir -p /root/ngx_brotli/deps/brotli/c
+ln -sfn /usr/include /root/ngx_brotli/deps/brotli/c/include   # -> include/brotli/encode.h
+ln -sfn /usr/lib64   /root/ngx_brotli/deps/brotli/out         # -> -L 找到 libbrotlienc.so
 
-# C. 彻底不可用时保持 gzip 也行：`gzip_comp_level 6; gzip_min_length 1024;`
+# 2. 用**运行中的参数** + --add-dynamic-module 重新 configure，只编模块
+cd /www/server/nginx/src
+LUAJIT_LIB=/usr/local/lib LUAJIT_INC=/usr/local/include/luajit-2.1 \
+  ./configure $(nginx -V 2>&1 | grep -o "configure arguments:.*" | cut -c22-) \
+             --add-dynamic-module=/root/ngx_brotli
+make modules        # 产出 objs/ngx_http_brotli_{filter,static}_module.so
+
+# 3. 装模块 + 在 nginx.conf 顶部 load_module，-t 通过再 reload
+cp objs/ngx_http_brotli_*_module.so /www/server/nginx/modules/
+# nginx.conf 里（main 上下文，必须在最前面）：
+#   load_module /www/server/nginx/modules/ngx_http_brotli_filter_module.so;
+#   load_module /www/server/nginx/modules/ngx_http_brotli_static_module.so;
+nginx -t && systemctl reload nginx
 ```
+
+站点 `server { }` 里：
+
+```nginx
+brotli on;
+brotli_comp_level 6;
+brotli_min_length 1024;
+brotli_types text/plain text/css text/yaml application/json application/javascript
+             text/xml application/xml application/xml+rss text/javascript
+             application/wasm image/svg+xml;
+```
+
+验收：
+
+```bash
+curl -s -o /dev/null -w '%{size_download}B\n' -H 'Accept-Encoding: br' https://www.zorotreeking.online/
+curl -sI -H 'Accept-Encoding: br' https://www.zorotreeking.online/ | grep -i content-encoding   # br
+```
+
+实测：identity 146810 B → gzip 29300 B → **br 26159 B**；`check-server.mjs` 从「1 条建议」变为
+**0 条**。
+
+**两个坑**：
+
+1. `configure` 不做任何清理就重跑会把 `objs/` 覆盖成新参数，**与运行中的二进制无关**
+   （主程序没动），但会污染宝塔以后自己重编时的目录状态 —— 所以参数必须逐字照抄。
+2. 裸机器上第一次 `./configure` 会因为找不到 LuaJIT 报
+   `unsupported LuaJIT version`：它不在默认搜索路径，得显式给
+   `LUAJIT_LIB=/usr/local/lib LUAJIT_INC=/usr/local/include/luajit-2.1`。
+
+**风险**：宝塔「修复/升级 nginx」会重装主程序，`load_module` 那两行和 `modules/*.so`
+可能被冲掉（届时 `nginx -t` 会直接报错，不会悄悄降级）。升级后要按上面重做一次，
+或者接受回落到 gzip。
 
 ```nginx
 # 只有 `nginx -V` 里能看到 brotli 模块时才加这两行，否则 nginx -t 会报 unknown directive

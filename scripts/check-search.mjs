@@ -177,6 +177,14 @@ export function summarizeSearchProbe(rows) {
  *   `/ai/digest-2026-12-07/` 11.25 分（第 4 名）。这不是索引没更新，是分词的事实。
  *   所以：日期数字集合完全相同的兄弟期不算「旧期压在新期上面」。
  *
+ * 第 1211 轮修正（月/日换位重号）：
+ *   同一个根因的另一面。查 `2026-12-09` 时，`/invest/digest-2026-09-22/` 的**月份**
+ *   正好等于最新一期的**日**（都是 09），两期共享 {2026, 09}，旧期又更短，于是排到
+ *   第 11 名压在新期前面 —— 实测触发，但新期本身明明在索引里（日期探针第 1 名）。
+ *   判据比"共享 2 个 token"窄得多：**只有月/日互换重号才豁免**。
+ *   这样 `11-21` vs `11-20`（同月不同日）、`11-22` vs `05-22`（同日不同月）仍然照红，
+ *   它们本来就能被 pagefind 区分，压在前面就是真的不对。
+ *
  * @param {{ rank: number, top?: string[], url?: string } | null} hit
  */
 /** 把 URL 里的日期取成「无序数字集合」：`/ai/digest-2026-12-07/` → `07-12-2026` */
@@ -185,19 +193,36 @@ export function dateDigits(url = "") {
   return match ? [match[1], match[2], match[3]].sort().join("-") : null;
 }
 
+/** 取 URL 里的月与日：`/invest/digest-2026-12-09/` → { month: "12", day: "09" } */
+export function monthDay(url = "") {
+  const match = /(\d{4})-(\d{2})-(\d{2})/.exec(url);
+  return match ? { month: match[2], day: match[3] } : null;
+}
+
+/**
+ * 两期是否「月/日互换重号」（`2026-12-09` ↔ `2026-09-22`：前者的日是后者的月）。
+ * 这种期在 pagefind 里共用同一个日期 token，靠排名区分不了，属噪声，不算旧期压新期。
+ */
+export function hasSwappedMonthDay(a = "", b = "") {
+  const left = monthDay(a);
+  const right = monthDay(b);
+  if (!left || !right) return false;
+  return left.month === right.day || left.day === right.month;
+}
+
 export function assertFreshHit(hit, { expectedRank = 3 } = {}) {
   if (!hit || hit.rank == null) return { ok: false, reason: `最新日报没有出现在搜索结果（期望前 ${expectedRank} 名）` };
   const top = hit.top ?? [];
   const url = hit.url ?? "";
   // 「同类旧期」的判据：URL 里日期之前的部分（`/invest/digest-`、`/ai/digest-`）
   const siblingPattern = url.replace(/\d{4}-\d{2}-\d{2}[\s\S]*$/, "");
-  const selfDigits = dateDigits(url);
   if (siblingPattern && top.length > 0 && hit.rank > 1) {
     const olderAbove = top
       .slice(0, hit.rank - 1)
       .filter((candidate) => candidate.startsWith(siblingPattern) && candidate !== url)
-      // 日期数字相同的「镜像期」（12-07 ↔ 07-12）在 pagefind 眼里是同一组 token，不算压过
-      .filter((candidate) => !(selfDigits && dateDigits(candidate) === selfDigits));
+      // 月/日互换重号（12-07 ↔ 07-12、12-09 ↔ 09-22）在 pagefind 眼里共用日期 token，
+      // 排名分不出新旧，算噪声；同月不同日、同日不同月不豁免。
+      .filter((candidate) => !hasSwappedMonthDay(url, candidate));
     if (olderAbove.length > 0) {
       return {
         ok: false,

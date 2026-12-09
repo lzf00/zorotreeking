@@ -57,15 +57,24 @@ test("空正文/纯 frontmatter 不崩", () => {
   assert.deepEqual(digestCoverage(null), { items: 0, withSummary: 0, allMissing: false, someMissing: false });
 });
 
-test("真实日报：有摘要的那期不出现提示，全无摘要的那期必须出现", async () => {
+test("真实日报：最新一期完整；历史欠账只剩「空正文」的条目", async () => {
   const read = async (slug: string) => {
     const raw = await readFile(new URL(`../src/content/ai/${slug}`, import.meta.url), "utf8");
     return raw.split("---").slice(2).join("---");
   };
   const good = digestCoverage(await read("digest-2026-11-21.zh.mdx"));
   assert.equal(good.someMissing || good.allMissing, false, "最新的日报应该是完整的");
-  const empty = digestCoverage(await read("digest-2026-10-12.zh.mdx"));
-  assert.equal(empty.allMissing, true, "这一期整条没有摘要，是已知的历史欠账");
+
+  // 第 1211 轮把「正文里还留着英文原摘要」的那批回填成了中文摘要，
+  // 所以 2026-10-12 不再整期全空；剩下的是真的没有 abstract 的空正文条目
+  // （脚本故意不编，见 scripts/backfill-digest-summaries.ts）。
+  const history = digestCoverage(await read("digest-2026-10-12.zh.mdx"));
+  assert.equal(history.allMissing, false, "回填后这期不该再整期全空");
+  assert.equal(history.someMissing, true, "但仍有空正文条目，提示必须照常出现");
+  assert.match(
+    coverageNotice(history, "zh")!,
+    new RegExp(`${history.items} 条里有 ${history.items - history.withSummary} 条没有摘要`),
+  );
 });
 
 test("feed 不再复述「AI 摘要」：日报 summary 用真实条目标题拼", async () => {

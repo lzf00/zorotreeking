@@ -9,7 +9,7 @@
 | # | 欠账 | 当前数字 | 影响面 | 归属 | 检查命令 |
 |---|---|---|---|---|---|
 | 1 | 英文页里有未翻译的中文正文 | **0 个文件 / 0 处**（第 185 轮清零，此前 20 / 115） | 无：`/en/` 下日报的「今日要闻」已换成指向中文版的一句话 | 服务端生成器（stock_pusher） | `npm run check:i18n-leaks` |
-| 2 | 日报缺摘要 | **40 期 / 302 条**（20 期整期全空，20 期部分缺） | 读者看到标题+链接，页面已如实提示"本期没有摘要" | 需 LLM key（`digest-fetch --force`） | `node scripts/check-digest-placeholders.mjs --all` |
+| 2 | 日报缺摘要 | **37 期 / 204 条**（10 期整期全空，27 期部分缺） | 读者看到标题+链接，页面已如实提示"本期没有摘要" | 需 LLM key（`digest-fetch --force`） | `node scripts/check-digest-placeholders.mjs --all` |
 | 3 | BLS 宏观快照变旧（成因是部署链断） | 仓库快照 `macro.fetched_at` = 2026-11-22（第 249 轮实测 8 天，超 7 天阈值）；参考期 CPI `2026-09` / 非农 `2026-11`（已是最新发布，内容本身不旧） | 页面正常显示，`check:market-age` 每周报 ❌ 太旧 | 部署流程里的行情自愈步骤因部署失败不执行（见 #6/#8 与架构文档「主机不可达」）；线上接口另见 #13 | `npm run check:market-age` |
 | 4 | ~~美股兜底快照陈旧~~ **已修** | 0 天 | 第 137 轮起宏观（BLS）与行情（东方财富）都由 Actions 每天自动刷新 | — | `npm run check:market-age` |
 | 5 | Node 版本低于要求 | 本机 **22.23.2**；要求来自 `@astrojs/prism` 的 `engines.node >=22.23.4`（第 250 轮定位），不是 Astro 本体 | `npm install` 会告警、依赖审计被拦；构建与全站门禁实测照常通过 | 升级本机 Node 到 22.23.4+（`nvm install 22.23.4`） | `node -v` + `npm ls @astrojs/prism` |
@@ -1452,7 +1452,7 @@ PLAYWRIGHT_BROWSERS_PATH=/tmp/pw-browsers node <探针>   # 每次现写现删
 | `/index.html` 200（同一内容两个 URL） | 缓存 / canonical / 统计各算一遍 | 301 到目录；踩坑记录在 `docs/nginx-hardening.md`（`index` 内部重定向会让 location 正则把 `/` 打到死循环，必须用 `$request_uri`） |
 | 指纹资源 / 图片两行 `cache-control` | `expires` + `add_header` 叠加，值还不一致 | 只留一条完整 cache-control；pagefind/rss/sitemap/admin 里的 `expires` 一并清掉 |
 | `/api/market/*` 无缓存 | 开盘时每次进 ETF 页都回源打后端 | 30 秒短路缓存 + `stale-while-revalidate=60`（同时显式 include 安全头） |
-| brotli | 只有 gzip | **未解**：当前 nginx 没有 `ngx_brotli` 模块（也无 `.so` 可 load_module）。退而把 `gzip_comp_level` 提到 6（29680→29304 B，-1.3%）；brotli 约 24KB（-19%），要换构建才值得 |
+| brotli | 只有 gzip | **已解（2026-12-09）**：按 `nginx -V` 原参数 + `--add-dynamic-module` 编出 `ngx_brotli` 两个 `.so`，`load_module` 后 `brotli on`（comp_level 6）。实测首页 146810 B → gzip 29300 B → **br 26159 B（-10.7%）**。**残余风险**：宝塔升级 nginx 主程序会冲掉模块，升级后要重编（`nginx -t` 会先报错，不会静默降级） |
 | 日报定时任务失败不可诊断 | 只知道 run 红了；`gh run view --log` 非管理员 403 | fetcher 日志 `tee` 到文件，失败时写 step summary + 上传 `digest-diagnostics` artifact |
 | 2026-12-08 日报缺失 | 两次定时运行都失败 | 已用服务器 LLM key 本地补生成 zh+en（12-08 两篇），随本轮一并部署 |
 | `reports/digest-sources-*.json` 不进仓库 | 逐源体检只在 runner 本地生成，失败即丢 | 现在作为 artifact 留存；是否入库仍待定（含源站噪声） |
