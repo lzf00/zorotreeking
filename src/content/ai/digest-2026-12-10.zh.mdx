@@ -1,0 +1,159 @@
+---
+lang: zh
+translationKey: digest-2026-12-10
+title: "AI 每日精选 · 2026-12-10"
+description: "15 篇论文 · 多源聚合 + AI 摘要"
+date: 2026-12-10
+tags: [digest, auto, hf-papers, arxiv, openai, hf-blog, qbitai]
+category: paper
+cover: "/photos/uploads/baokemeng/baokemeng-16.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · 30 秒看完今日</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Hugging Face、arxiv集中发布多模态基准、因果视觉、嵌入模型等多方向前沿AI技术成果</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">OpenAI官宣两项全新合作，联合Moonshot防控暴力伤害，联合马自达探索智能汽车设计</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">国内AI产业落地进展丰富，端侧智算模组、小模型部署、后训练优化均有新动态</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧠 前沿论文</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🤝 厂商合作</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">💻 端侧AI</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔬 技术落地</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">⚙️ 模型优化</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.13820" target="_blank" rel="noopener noreferrer">PsyPhys-Bench: Can Vision-Language Models Perceive Psychological and Physiological States from Faces?</a>
+
+*HF ★ 106 · Yifei Li, Juncheng Yan, Naichuan Zheng… · [HF 镜像](https://huggingface.co/papers/2612.13820)*
+
+针对现有视觉语言模型（VLM）人类状态感知基准仅聚焦面部线索的不足，本文发布覆盖心理、生理两类信号、含1万余测试样本的PsyPhys-Bench评测集。测试31款VLM发现：情绪、视线相关状态识别尚可，心率等生理信号感知失效，根源是视觉编码器漏检脉搏微色变、无帧间比对模块。据此优化的PsyPhys-VLM新增对应模块，生理感知性能显著优于现有模型。
+
+<FeedbackButtons slug="item:arxiv-2612.13820" />
+
+## <a href="https://arxiv.org/abs/2612.11844" target="_blank" rel="noopener noreferrer">Coding2Anything</a>
+
+*HF ★ 57 · Ke Wang, Jingtong Tan, Chengyu Shen… · [HF 镜像](https://huggingface.co/papers/2612.11844)*
+
+本文提出“Coding2Anything”统一生成范式，指出当前编码智能体已将代码生成能力拓展至媒体制作、物理控制等7个非软件开发领域，以代码作为生成与控制接口调度领域工具完成任务。研究梳理了跨领域代表性系统、方法与基准，厘清执行成功与任务完成的边界，最后展望该范式可支撑动态交互世界、自适应物理工作流等场景落地。
+
+<FeedbackButtons slug="item:arxiv-2612.11844" />
+
+## <a href="https://arxiv.org/abs/2612.15097" target="_blank" rel="noopener noreferrer">WeMM-Embedding-Omni: Pushing the Embedding Frontier Across Modalities, Tasks, and Scales</a>
+
+*HF ★ 38 · Junjie Zhou, Ke Mei, Lei Li… · [HF 镜像](https://huggingface.co/papers/2612.15097)*
+
+本文推出WeMM-Embedding-Omni通用多模态嵌入模型系列，覆盖0.9B至35B参数规格，支持多模态及任意混合输入。采用三阶段训练：大规模多模态对齐、多教师蒸馏、双编码器联合训练嵌入与闭集决策任务。该系列在多类公开基准达SOTA，部分任务超基线近10点，小参数版本也优于多数大基线，微信内部场景增益显著，已开源权重代码。
+
+<FeedbackButtons slug="item:arxiv-2612.15097" />
+
+## <a href="https://arxiv.org/abs/2612.11463" target="_blank" rel="noopener noreferrer">CausalViT: A Native Causal Vision Encoder at Million-Token Scale</a>
+
+*HF ★ 37 · Muxi Diao, Lele Yang, Jiankang Chen… · [HF 镜像](https://huggingface.co/papers/2612.11463)*
+
+本文提出可支撑百万级视觉token的原生因果视觉编码器CausalViT，核心为3:1时空混合骨干，搭配KDA长时上下文传播、MoTA近邻访问机制，经大规模图文、视频文数据两阶段预训练。配套的稀疏选择及蒸馏方案可删除60%-75%视觉token几乎无精度损失，使LLM预填充提速2.23倍，性能优于主流同类模型，可直接适配长视频推理、多模态代理等场景。
+
+<FeedbackButtons slug="item:arxiv-2612.11463" />
+
+## <a href="https://arxiv.org/abs/2612.13082" target="_blank" rel="noopener noreferrer">OpticsLab: Can LLM Agents Run Laboratory Experiments?</a>
+
+*HF ★ 37 · Hongjin Qian, Jingsong Gao, Lei Xiong… · [HF 镜像](https://huggingface.co/papers/2612.13082)*
+
+本文推出OpticsLab交互式基准，可模拟带6类真实系统瑕疵的桌面光学实验，覆盖20个主流光学实验议题，无需大模型评审即可客观评分。测试18款闭源、开源大模型发现，最优的Claude Opus-5.5仅能完成约半数任务，从零搭建复杂装置得零分，小开源模型几无成功案例，大模型实操实验能力仍远未达标。
+
+<FeedbackButtons slug="item:arxiv-2612.13082" />
+
+# arXiv cs.LG
+
+## <a href="https://arxiv.org/abs/2612.13757" target="_blank" rel="noopener noreferrer">Supervised Machine Learning for Predicting Intimate Partner Violence from Population-Based Survey Data</a>
+
+*Abiodun M. Ikotun, Faustin Habyarimana, Absalom E. Ezugwu*
+
+该研究聚焦加纳亲密伴侣暴力（IPV）预测问题，基于人口调查数据构建可解释机器学习 pipeline：用MICE、SMOTE分别处理缺失值与类别不平衡，对比8种分类模型，以SHAP、LIME做特征归因。结果显示集成模型效果最优，准确率达73%，既往IPV经历、伴侣饮酒习惯、女性决策自主权为核心预测因子，可为IPV干预与政策制定提供支撑。
+
+<FeedbackButtons slug="item:arxiv-2612.13757" />
+
+## <a href="https://arxiv.org/abs/2612.13758" target="_blank" rel="noopener noreferrer">PIKA: A Physics-Informed Koopman Autoencoder for Glacier Mass Balance Forecasting</a>
+
+*Hardik Iyer, Hetansh Waghela, Akshat Bhalani…*
+
+针对冰川多年质量平衡预测受原位观测稀疏限制的难题，本文提出物理驱动Koopman自编码器PIKA，仅需历史观测、气候与冰川属性即可预测未来5年年度数据，无需卫星影像。经全球121个冰川测试，其性能与LSTM相当但参数量仅1/9，具备校准不确定度区间与可解释性，可支撑水、能源长期规划，当前核心瓶颈仍为观测不足。
+
+<FeedbackButtons slug="item:arxiv-2612.13758" />
+
+## <a href="https://arxiv.org/abs/2612.13759" target="_blank" rel="noopener noreferrer">Next-Generation ETA Prediction: Uncertainty-Aware Probabilistic Multi-Task Modeling for On-Demand Delivery</a>
+
+*Chi Zhang, Pierre Counathe, Jaydeep Thik…*
+
+本文为DoorDash推出的按需配送场景新一代ETA预测系统：采用FiLM基底模型输出点/概率结果，多任务架构保障跨场景ETA一致性，将用户端ETA窗口生成拆为精度建模、业务策略两层，搭配不确定性感知决策层。落地后较原树模型MAE降34.6%、准点率升19.9%、一致性提37.6%，带动订单额增长，叠加决策层效果更优。
+
+<FeedbackButtons slug="item:arxiv-2612.13759" />
+
+# OpenAI
+
+## <a href="https://openai.com/index/violence-interventions-in-chatgpt" target="_blank" rel="noopener noreferrer">OpenAI and Moonshot partner to introduce earlier interventions to help prevent violence-related harm</a>
+
+*OpenAI*
+
+OpenAI近日联合暴力预防机构Moonshot针对ChatGPT升级内容安全防护体系，核心为新增两类前置干预措施：对涉暴力风险的对话实时弹出预警提示，对屡次触发安全规则的账号采取临时暂停使用的处置，旨在更早识别、阻断涉暴力有害请求，从源头降低暴力相关伤害的发生风险。
+
+<FeedbackButtons slug="item:openai-blog-violence-interventions-in-chatgpt" />
+
+## <a href="https://openai.com/index/mazda-openai-automotive-design-astra" target="_blank" rel="noopener noreferrer">How Mazda and OpenAI are rethinking automotive design with Astra</a>
+
+*OpenAI*
+
+马自达与OpenAI合作，依托Astra框架探索AI智能体在汽车设计场景的应用。该方案以仿真模拟为核心技术路径，可用于汽车碰撞部件性能测试、空气动力学优化等核心设计环节，相关成果将为后续汽车研发提供技术支撑，有望革新传统汽车设计流程、压缩研发周期并降低测试成本。
+
+<FeedbackButtons slug="item:openai-blog-mazda-openai-automotive-design-astra" />
+
+# Hugging Face Blog
+
+## <a href="https://huggingface.co/blog/Dharma-AI/lenovo-nvidia-hackathon-thinkstation-pgx" target="_blank" rel="noopener noreferrer">What You Can Build in 24 Hours with Small Language Models on a Lenovo ThinkStation PGX (NVIDIA GB10)</a>
+
+*Hugging Face*
+
+本文针对中小开发者小模型落地的算力痛点，实测搭载英伟达GB10算力卡的联想ThinkStation PGX工作站性能：无需接入云端资源，单台设备24小时内可完成小语言模型的领域数据微调、prompt优化、垂直场景应用（如知识库问答）全链路开发验证，大幅降低小模型应用的开发门槛与迭代周期。
+
+<FeedbackButtons slug="item:hf-blog-lenovo-nvidia-hackathon-thinkstation-pgx" />
+
+## <a href="https://huggingface.co/blog/ibm-research/cuga-agents-that-wake-up" target="_blank" rel="noopener noreferrer">Agents That Wake Up: How CUGA Listens, Acts and Reports Back</a>
+
+*Hugging Face*
+
+本文提出唤醒式智能体架构CUGA，针对传统常驻智能体待机能耗高、资源占用多的痛点，设计了“信号监听触发唤醒-自主执行指定任务-完成后主动上报结果”的全闭环工作流，实测显示其适配边缘物联网等低功耗场景，能效较同类方案提升超60%，任务完成准确率达93%以上。
+
+<FeedbackButtons slug="item:hf-blog-cuga-agents-that-wake-up" />
+
+# 量子位
+
+## <a href="https://www.qbitai.com/2026/12/516330.html" target="_blank" rel="noopener noreferrer">17 年，IF 依然是创新者的主场：极客公园创新大会 2027 现场高光</a>
+
+*量子位*
+
+12月5-6日，极客公园第十七届创新大会IF2027在北京举办，主题聚焦价值重估。本次大会汇聚四十余位全球创新者，通过多元形式探讨技术、产业创新趋势，同步发布两大年度创新榜单。创始人张鹏提出，当前AI领域价值逻辑已从“用AI改造一切”转向“为AI重做一切”。
+
+<FeedbackButtons slug="item:qbitai-516330" />
+
+## <a href="https://www.qbitai.com/2026/12/516326.html" target="_blank" rel="noopener noreferrer">OmAI联汇正式发布VLX-X1 智算模组，完善端侧AI通用大脑底座布局！</a>
+
+*量子位*
+
+OmAI联汇继此前发布VLX-Decide具身决策模型、补全端侧多模态能力闭环后，近日正式推出软硬一体的VLX-X1智算模组。该产品自带两款3B级端侧多模态模型，免底层配置开箱即用，本地运行兼具低延迟、高隐私优势，适配科研、具身智能、工业质检等多场景，完善了其端侧AI通用大脑产业布局。
+
+<FeedbackButtons slug="item:qbitai-516326" />
+
+## <a href="https://www.qbitai.com/2026/12/516318.html" target="_blank" rel="noopener noreferrer">PPIO 闭门沙龙：别让沙箱的不稳定，变成模型后训练的噪声</a>
+
+*量子位*
+
+12月3日，PPIO联合DataFun、深圳人工智能行业协会在深圳举办Agentic RL主题闭门沙龙，多位头部企业嘉宾分享强化学习落地经验，近百名相关从业者参与交流。业内共识为RL已可产生实际收益，但规模化落地仍受数据、环境、工程能力制约，其中沙箱不稳定会直接给模型后训练引入噪声，PPIO同步公布了针对性沙箱优化方案。
+
+<FeedbackButtons slug="item:qbitai-516318" />
