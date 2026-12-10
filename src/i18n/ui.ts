@@ -154,6 +154,8 @@ export function hasAlternateLanguagePath(pathname: string): boolean {
 
   if (TRANSLATED_STATIC_PATHS.has(normalized)) return true;
   if (/^\/(ai|photo|hike|tag)\/[^/]+$/.test(normalized)) return true;
+  // 第 1213 轮：主题页 / 话题线页是 `/ai/<kind>/<slug>` 三段，中英各一套
+  if (/^\/ai\/(topic|entity)\/[^/]+$/.test(normalized)) return true;
   if (/^\/invest\/stock\/[^/]+$/.test(normalized)) return true;
   if (
     /^\/invest\/[^/]+$/.test(normalized) &&

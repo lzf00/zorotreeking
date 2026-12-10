@@ -192,3 +192,77 @@ export const LEARN_PATHS: LearnPath[] = [
     steps: ["safety", "opensource", "infra"],
   },
 ];
+
+/**
+ * 话题线（实体）——第 1213 轮。
+ *
+ * 想做的其实是 AIHOT 那种「事件页」：把报道同一件事的多篇聚成一条线、配一段综述。
+ * 但先量了数据，结论是**我们这个语料里规则聚不出来**：
+ *   - 2066 个唯一 URL 里，被 ≥2 个不同来源引用的：**0 个**（都是"一稿一源"）
+ *   - 按标题 Jaccard ≥0.6 聚，得到 42 簇，抽检几乎全是误聚
+ *     （「Introducing Claude Opus 4.7 / 4.8 / 5」是三次不同发布；
+ *      「@AIGC2026」那几篇只是同一个大会的不同演讲）
+ * 真做"同一事件"要用 AIHOT 那套模型判断关系（SAME_OCCURRENCE / SAME_STORY，
+ * 见它的 `industry/prompts/group-*.md`），那需要成对的模型调用和评测集。
+ *
+ * 所以这里退一步，做**能确定的那一半**：按实体（公司/模型/产品）拉时间线。
+ * 这不是"事件"，是"这条线发生了什么"——对学习板块反而更有用，
+ * 而且规则可测、零成本、不会把两次不同发布错并成一次。
+ */
+export type Entity = {
+  slug: string;
+  zh: string;
+  en: string;
+  zhNote: string;
+  enNote: string;
+  /** 拉丁别名按词边界匹配，中文别名按包含匹配 */
+  aliases: string[];
+};
+
+export const ENTITIES: Entity[] = [
+  { slug: "openai", zh: "OpenAI", en: "OpenAI", zhNote: "GPT / ChatGPT / Sora 这条线，含公司层面的融资与合作。", enNote: "The GPT / ChatGPT / Sora line, including funding and partnerships.", aliases: ["OpenAI", "ChatGPT", "GPT-4", "GPT-5", "GPT-6", "奥特曼", "Altman"] },
+  { slug: "anthropic", zh: "Anthropic", en: "Anthropic", zhNote: "Claude 系列、安全对齐研究与 Claude Code。", enNote: "Claude, safety research and Claude Code.", aliases: ["Anthropic", "Claude", "克劳德"] },
+  { slug: "deepmind", zh: "Google DeepMind", en: "Google DeepMind", zhNote: "Gemini 之外的 DeepMind 研究线：AlphaFold、科学计算、世界模型。", enNote: "DeepMind research beyond Gemini: AlphaFold, science, world models.", aliases: ["DeepMind", "AlphaFold", "AlphaGo"] },
+  { slug: "gemini", zh: "Gemini", en: "Gemini", zhNote: "Google 的模型线：多模态、长上下文与版本迭代。", enNote: "Google's model line: multimodality, long context and releases.", aliases: ["Gemini"] },
+  { slug: "huggingface", zh: "Hugging Face", en: "Hugging Face", zhNote: "开源模型与数据集的中枢，也是每日论文榜的来源。", enNote: "Hub for open models and datasets, and the daily papers source.", aliases: ["Hugging Face", "HuggingFace", "huggingface.co"] },
+  { slug: "qwen", zh: "通义千问 Qwen", en: "Qwen", zhNote: "阿里开源模型线：尺寸齐全、社区改编多。", enNote: "Alibaba's open model line: many sizes, heavily forked.", aliases: ["Qwen", "通义", "千问", "阿里云", "Alibaba"] },
+  { slug: "deepseek", zh: "DeepSeek", en: "DeepSeek", zhNote: "深度求索：开源权重与低成本推理的代表。", enNote: "Open weights and low-cost inference.", aliases: ["DeepSeek", "深度求索"] },
+  { slug: "zhipu", zh: "智谱 GLM", en: "Zhipu GLM", zhNote: "清华系团队，GLM 系列与商用 API。", enNote: "The GLM family and commercial APIs.", aliases: ["智谱", "GLM-", "ChatGLM", "Zhipu"] },
+  { slug: "moonshot", zh: "月之暗面 Kimi", en: "Moonshot Kimi", zhNote: "长上下文起家的国内模型公司。", enNote: "Long-context model company from China.", aliases: ["月之暗面", "Kimi", "Moonshot"] },
+  { slug: "bytedance", zh: "字节跳动", en: "ByteDance", zhNote: "豆包、Seed 系列与视频生成。", enNote: "Doubao, Seed and video generation.", aliases: ["字节", "豆包", "Doubao", "Seedream", "Seedance", "ByteDance"] },
+  { slug: "tencent", zh: "腾讯混元", en: "Tencent Hunyuan", zhNote: "混元模型与元宝等产品侧落地。", enNote: "Hunyuan models and product integrations.", aliases: ["腾讯", "混元", "Hunyuan", "元宝"] },
+  { slug: "baidu", zh: "百度文心", en: "Baidu ERNIE", zhNote: "文心系列与国内搜索侧的落地。", enNote: "The ERNIE family and search-side deployment.", aliases: ["百度", "文心", "ERNIE"] },
+  { slug: "nvidia", zh: "英伟达", en: "NVIDIA", zhNote: "GPU、CUDA 与整机柜方案，算力侧的定价权。", enNote: "GPUs, CUDA and rack-scale systems.", aliases: ["NVIDIA", "英伟达", "CUDA", "H100", "H200", "GB200", "Blackwell"] },
+  { slug: "01ai", zh: "零一万物", en: "01.AI", zhNote: "Yi 系列，李开复团队。", enNote: "The Yi model family.", aliases: ["零一万物", "01.AI", "Yi-Lightning", "Yi-34B"] },
+  { slug: "xai", zh: "xAI Grok", en: "xAI Grok", zhNote: "Grok 系列与马斯克系公司动态。", enNote: "Grok and Musk-affiliated moves.", aliases: ["xAI", "Grok", "马斯克", "Musk"] },
+  { slug: "meta-ai", zh: "Meta AI", en: "Meta AI", zhNote: "Llama 开源权重线。", enNote: "The Llama open-weight line.", aliases: ["Meta AI", "Llama", "扎克伯格", "Meta 开源"] },
+  { slug: "minimax", zh: "MiniMax", en: "MiniMax", zhNote: "国内多模态与语音模型。", enNote: "Multimodal and speech models from China.", aliases: ["MiniMax", "稀宇"] },
+  { slug: "mistral", zh: "Mistral", en: "Mistral", zhNote: "欧洲开源模型公司。", enNote: "European open-model company.", aliases: ["Mistral"] },
+  { slug: "perplexity", zh: "Perplexity", en: "Perplexity", zhNote: "AI 搜索产品线。", enNote: "AI search product line.", aliases: ["Perplexity"] },
+  { slug: "stanford", zh: "斯坦福", en: "Stanford", zhNote: "高校研究侧的代表，含 HAI 报告。", enNote: "University research, including the HAI report.", aliases: ["斯坦福", "Stanford", "HAI"] },
+];
+
+/** 低于这个提及数的实体不建页：太少内容的页面对读者没有意义。 */
+export const MIN_ENTITY_MENTIONS = 8;
+
+/** 在标题+摘要里找实体。拉丁别名按词边界，避免 "Yi" 命中 "yield"。 */
+export function matchEntities(text: string): string[] {
+  const hits: string[] = [];
+  for (const entity of ENTITIES) {
+    for (const alias of entity.aliases) {
+      const isLatin = /^[\x20-\x7e]+$/.test(alias);
+      if (isLatin) {
+        const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const re = new RegExp(`(^|[^A-Za-z0-9])${escaped}([^A-Za-z0-9]|$)`, "i");
+        if (re.test(text)) {
+          hits.push(entity.slug);
+          break;
+        }
+      } else if (text.includes(alias)) {
+        hits.push(entity.slug);
+        break;
+      }
+    }
+  }
+  return hits;
+}

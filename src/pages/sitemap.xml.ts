@@ -7,6 +7,7 @@ import stockDetails from "@/data/wind-stock-details.json";
 import { loadPhotoManifest, resolveAlbumKey } from "@/lib/photo-manifests";
 import { travelGuides } from "@/data/travel-guides";
 import { getStaticSitemapPaths } from "@/lib/sitemap";
+import { aiArchive } from "@/lib/ai-archive";
 import { tagToSlug } from "@/lib/tags";
 import { buildChangelog, readGitLog } from "@/lib/changelog";
 import { DIGEST_PAGE_SIZE, digestPagePaths } from "@/lib/digest-pagination";
@@ -250,6 +251,23 @@ export async function GET(context: APIContext) {
     urls.push({ loc: withSlash(`${site}/invest/stock/${encodeURIComponent(code)}`), lastmod: stockLastmod });
     urls.push({ loc: withSlash(`${site}/en/invest/stock/${encodeURIComponent(code)}`), lastmod: stockLastmod });
   }
+
+  /**
+   * AI 主题页与话题线页（第 1213 轮）。这两组是 `/ai/<kind>/<slug>` 的动态路由，
+   * 不属于任何 content collection，所以上面所有 push* 都覆盖不到 ——
+   * 漏了会被 `check:seo` 的「可索引但不在 sitemap」直接判红（46 个页面）。
+   * lastmod 取该页最新一条的日期：新日报进来这页内容确实会变。
+   */
+  const pushAiArchivePages = (kind: "topic" | "entity", metas: { slug: string }[], groups: Record<string, { d: string }[]>) => {
+    for (const meta of metas) {
+      const newest = groups[meta.slug]?.[0]?.d;
+      const lastmod = newest ? new Date(`${newest}T00:00:00+08:00`) : undefined;
+      urls.push({ loc: withSlash(`${site}/ai/${kind}/${meta.slug}`), lastmod });
+      urls.push({ loc: withSlash(`${site}/en/ai/${kind}/${meta.slug}`), lastmod });
+    }
+  };
+  pushAiArchivePages("topic", aiArchive.topicsMeta, aiArchive.topics);
+  pushAiArchivePages("entity", aiArchive.entitiesMeta, aiArchive.entities);
 
   const xml =
     `<?xml version="1.0" encoding="UTF-8"?>\n` +

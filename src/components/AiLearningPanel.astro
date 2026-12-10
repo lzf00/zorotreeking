@@ -34,6 +34,7 @@ const TOPIC_EMOJI: Record<string, string> = {
 const topics = aiIndex.topics;
 const picks = aiIndex.picks;
 const paths = aiIndex.paths;
+const entities = aiIndex.entities;
 const topicLabel = (slug: string) => {
   const topic = topics.find((entry) => entry.slug === slug);
   return topic ? (isZh ? topic.zh : topic.en) : slug;
@@ -42,7 +43,7 @@ const dateLabel = (date: string) => date.slice(5); // MM-DD
 ---
 
 {/* 区一：三条学习路径 */}
-<section class="max-w-3xl mx-auto px-5 mt-14">
+<section class="max-w-3xl lg:max-w-5xl mx-auto px-5 mt-14">
   <div class="flex items-baseline justify-between mb-4 pb-2 border-b border-[var(--border)]">
     <h2 class="text-lg font-semibold tracking-tight">{txt("🧭 三条学习路径", "🧭 Three reading paths")}</h2>
     <span class="text-xs text-[var(--text-tertiary)] font-mono">
@@ -70,20 +71,22 @@ const dateLabel = (date: string) => date.slice(5); // MM-DD
 </section>
 
 {/* 区二：主题矩阵（9 个主题，每个给最新两条入口） */}
-<section class="max-w-3xl mx-auto px-5 mt-16">
+<section class="max-w-3xl lg:max-w-5xl mx-auto px-5 mt-16">
   <div class="flex items-baseline justify-between mb-4 pb-2 border-b border-[var(--border)]">
     <h2 class="text-lg font-semibold tracking-tight">{txt("🗂 按主题读", "🗂 Read by topic")}</h2>
     <span class="text-xs text-[var(--text-tertiary)] font-mono">
       {txt(`覆盖 ${aiIndex.meta.digests} 期日报`, `across ${aiIndex.meta.digests} digests`)}
     </span>
   </div>
-  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
     {topics.map((topic) => (
       <div id={`topic-${topic.slug}`} class="scroll-mt-24 rounded-lg border border-[var(--border)] p-4 hover:border-section-ai transition-colors">
         <div class="flex items-baseline justify-between gap-2">
           <h3 class="text-sm font-semibold tracking-tight">
-            <span aria-hidden="true">{TOPIC_EMOJI[topic.slug] ?? "📄"}</span>
-            {" "}{isZh ? topic.zh : topic.en}
+            <a href={pathWithLang(`/ai/topic/${topic.slug}`, lang)} class="hover:text-section-ai transition-colors">
+              <span aria-hidden="true">{TOPIC_EMOJI[topic.slug] ?? "📄"}</span>
+              {" "}{isZh ? topic.zh : topic.en}
+            </a>
           </h3>
           <span class="shrink-0 font-mono text-[11px] text-[var(--text-tertiary)]">
             {topic.count}{txt(" 条", "")}{topic.week > 0 && <span class="text-section-ai">{txt(` · 本周 +${topic.week}`, ` · +${topic.week} this week`)}</span>}
@@ -94,21 +97,52 @@ const dateLabel = (date: string) => date.slice(5); // MM-DD
         <ul class="mt-3 space-y-1.5">
           {topic.latest.slice(0, 2).map((item) => (
             <li class="text-xs leading-snug">
-              <span class="font-mono text-[10px] text-[var(--text-tertiary)] mr-1">{dateLabel(item.d)}</span>
-              <a href={item.u} target="_blank" rel="noopener noreferrer" class="hover:text-section-ai transition-colors">
-                {item.t}
+              <span class="font-mono text-[10px] text-[var(--text-tertiary)] mr-2">{dateLabel(item.d)}</span>
+              <a href={item.u} target="_blank" rel="noopener noreferrer" class="hover:text-section-ai transition-colors break-words">
+                {isZh ? item.t : (item.tEn ?? "")}
               </a>
             </li>
           ))}
         </ul>
+        <a
+          href={pathWithLang(`/ai/topic/${topic.slug}`, lang)}
+          class="mt-3 inline-block text-[11px] font-mono text-[var(--text-tertiary)] hover:text-section-ai transition-colors"
+        >
+          {txt(`看全部 ${topic.count} 条 →`, `all ${topic.count} →`)}
+        </a>
       </div>
     ))}
   </div>
 </section>
 
-{/* 区三：本周必读（两轴评分 ≥70，按分数排） */}
+{/* 区三：话题线（实体时间线） */}
+{entities.length > 0 && (
+  <section class="max-w-3xl lg:max-w-5xl mx-auto px-5 mt-16">
+    <div class="flex items-baseline justify-between mb-4 pb-2 border-b border-[var(--border)]">
+      <h2 class="text-lg font-semibold tracking-tight">{txt("🧵 话题线", "🧵 Storylines")}</h2>
+      <span class="text-xs text-[var(--text-tertiary)] font-mono">
+        {txt("按公司 / 模型拉时间线", "company / model timelines")}
+      </span>
+    </div>
+    <ul class="flex flex-wrap gap-2">
+      {entities.map((entity) => (
+        <li>
+          <a
+            href={pathWithLang(`/ai/entity/${entity.slug}`, lang)}
+            class="inline-flex items-baseline gap-1.5 rounded-full border border-[var(--border)] px-3 py-1 text-xs hover:border-section-ai transition-colors"
+          >
+            <span>{isZh ? entity.zh : entity.en}</span>
+            <span class="font-mono text-[10px] text-[var(--text-tertiary)]">{entity.count}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+)}
+
+{/* 区四：本周必读（两轴评分 ≥70，按分数排） */}
 {picks.length > 0 && (
-  <section class="max-w-3xl mx-auto px-5 mt-16">
+  <section class="max-w-3xl lg:max-w-5xl mx-auto px-5 mt-16">
     <div class="flex items-baseline justify-between mb-4 pb-2 border-b border-[var(--border)]">
       <h2 class="text-lg font-semibold tracking-tight">{txt("🏆 本周必读", "🏆 Must-read this week")}</h2>
       <span class="text-xs text-[var(--text-tertiary)] font-mono">
@@ -122,8 +156,8 @@ const dateLabel = (date: string) => date.slice(5); // MM-DD
             {item.score}
           </span>
           <div class="min-w-0">
-            <a href={item.u} target="_blank" rel="noopener noreferrer" class="text-sm font-medium leading-snug hover:text-section-ai transition-colors">
-              {item.t}
+            <a href={item.u} target="_blank" rel="noopener noreferrer" class="text-sm font-medium leading-snug hover:text-section-ai transition-colors break-words">
+              {isZh ? item.t : (item.tEn ?? "")}
             </a>
             <div class="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-[var(--text-tertiary)] font-mono">
               <span>{item.d}</span>

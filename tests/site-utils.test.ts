@@ -45,6 +45,11 @@ test("pathWithLang 放过真正的静态文件，但个股代码不是文件", (
 
 test("language switch only appears when the alternate page exists", () => {
   assert.equal(hasAlternateLanguagePath("/ai/digest-2026-07-29"), true);
+  // 第 1213 轮：主题页 / 话题线页（三段路径）也有中英对照
+  assert.equal(hasAlternateLanguagePath("/ai/topic/foundation"), true);
+  assert.equal(hasAlternateLanguagePath("/ai/entity/openai"), true);
+  // 更深的路径没有对端（/ai/<slug> 这条老规则只管一段）
+  assert.equal(hasAlternateLanguagePath("/ai/topic/foundation/history"), false);
   assert.equal(hasAlternateLanguagePath("/invest/stock/000001.SZ"), true);
   assert.equal(hasAlternateLanguagePath("/invest/etf"), false);
   assert.equal(hasAlternateLanguagePath("/invest/us-market"), false);

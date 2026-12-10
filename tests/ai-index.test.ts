@@ -82,6 +82,28 @@ test("guessSource 按域名判来源，认不出来也不崩", () => {
   assert.equal(guessSource("not a url", ""), "other");
 });
 
+test("归档层 ai-archive.json：每个主题都有条目，每条都有英文标题", async () => {
+  const archive = JSON.parse(await readFile(new URL("../src/data/ai-archive.json", import.meta.url), "utf8"));
+  assert.equal(archive.topicsMeta.length, TOPICS.length);
+  for (const topic of archive.topicsMeta) {
+    const items = archive.topics[topic.slug];
+    assert.ok(Array.isArray(items) && items.length > 0, `主题 ${topic.slug} 没有条目`);
+  }
+  const all = Object.values(archive.topics).flat();
+  const missingEn = all.filter((item) => !item.tEn).length;
+  assert.equal(missingEn, 0, `${missingEn} 条缺英文标题，en 主题页会漏中文标题`);
+});
+
+test("话题线（实体）页：够格才建页，且都有注释文案", async () => {
+  const archive = JSON.parse(await readFile(new URL("../src/data/ai-archive.json", import.meta.url), "utf8"));
+  const slugs = new Set(archive.entitiesMeta.map((entity: { slug: string }) => entity.slug));
+  for (const [slug, items] of Object.entries(archive.entities)) {
+    assert.ok(slugs.has(slug), `实体 ${slug} 没有 meta，页面拿不到名字`);
+    assert.ok(items.length >= archive.meta.minEntityMentions, `${slug} 只有 ${items.length} 条，不该建页`);
+  }
+  assert.ok(Object.keys(archive.entities).length >= 8, "话题线太少，检查别名是否写错");
+});
+
 test("构建产物 ai-index.json 与内容对得上（防止忘了重新生成）", async () => {
   const raw = JSON.parse(await readFile(new URL("../src/data/ai-index.json", import.meta.url), "utf8"));
   assert.equal(raw.topics.length, TOPICS.length, "主题数与配置不一致，跑一次 npm run build:ai-index");

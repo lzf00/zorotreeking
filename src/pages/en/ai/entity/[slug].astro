@@ -1,0 +1,102 @@
+---
+/**
+ * AI 话题线页（第 1213 轮）：一条线（公司 / 模型）在所有日报里的时间线。
+ *
+ * 为什么是"话题线"而不是"事件页"：我们这份语料里，同一个事件基本是"一稿一源"
+ * （2066 个唯一 URL，被 ≥2 个不同来源引用的有 0 个），按标题相似度聚类又几乎全是误聚。
+ * 要做 AIHOT 那种事件归组，得用模型判断两篇报道是 SAME_OCCURRENCE 还是 SAME_STORY，
+ * 需要成对调用和标注评测。所以这里只做能确定性判断的那一半：按实体拉时间线。
+ */
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { pathWithLang } from "@/i18n/ui";
+import AiItemList from "@/components/AiItemList.astro";
+import { aiArchive as archive, type EntityMeta } from "@/lib/ai-archive";
+
+export function getStaticPaths() {
+  return archive.entitiesMeta.map((meta) => ({ params: { slug: meta.slug }, props: { meta } }));
+}
+
+const { meta } = Astro.props as { meta: EntityMeta };
+const lang = "en" as const;
+const items = archive.entities[meta.slug] ?? [];
+const first = items.at(-1)?.d ?? "";
+const latest = items[0]?.d ?? "";
+
+const topicRows = archive.topicsMeta
+  .map((topic) => ({ topic, count: items.filter((item) => item.topic === topic.slug).length }))
+  .filter((row) => row.count > 0)
+  .sort((a, b) => b.count - a.count)
+  .slice(0, 6);
+
+const others = archive.entitiesMeta.filter((entity) => entity.slug !== meta.slug).slice(0, 8);
+---
+
+<BaseLayout
+  title={`${meta.en} · Storyline`}
+  description={`${meta.enNote} ${items.length} reports, ${first} to ${latest}.`}
+  schemaType="CollectionPage"
+>
+  <div class="max-w-3xl lg:max-w-5xl mx-auto px-5 pt-10 sm:pt-12 pb-24">
+    <nav class="mb-6 text-xs font-mono text-[var(--text-tertiary)]">
+      <a href={pathWithLang("/ai/", lang)} class="hover:text-section-ai transition-colors">← AI Learning</a>
+      <span class="mx-1" aria-hidden="true">/</span>
+      <span>Storyline</span>
+    </nav>
+
+    <header>
+      <h1 class="font-serif text-4xl sm:text-5xl leading-tight tracking-tight">{meta.zh}</h1>
+      <p class="mt-3 text-[var(--text-secondary)] leading-relaxed max-w-xl">{meta.enNote}</p>
+    </header>
+
+    <dl class="mt-6 grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
+      <div class="rounded-lg border border-[var(--border)] p-3">
+        <dt class="text-[11px] font-mono text-[var(--text-tertiary)]">Reports</dt>
+        <dd class="mt-0.5 text-lg font-semibold tabular-nums">{items.length}</dd>
+      </div>
+      <div class="rounded-lg border border-[var(--border)] p-3">
+        <dt class="text-[11px] font-mono text-[var(--text-tertiary)]">Span</dt>
+        <dd class="mt-0.5 text-sm font-mono">{first.slice(2)} → {latest.slice(2)}</dd>
+      </div>
+      <div class="rounded-lg border border-[var(--border)] p-3">
+        <dt class="text-[11px] font-mono text-[var(--text-tertiary)]">Topics</dt>
+        <dd class="mt-0.5 text-lg font-semibold tabular-nums">{topicRows.length}</dd>
+      </div>
+    </dl>
+
+    {topicRows.length > 0 && (
+      <section class="mt-12">
+        <h2 class="text-base font-semibold tracking-tight pb-2 border-b border-[var(--border)]">🗂 Where it appears</h2>
+        <ul class="mt-3 flex flex-wrap gap-2">
+          {topicRows.map(({ topic, count }) => (
+            <li>
+              <a
+                href={pathWithLang(`/ai/topic/${topic.slug}`, lang)}
+                class="inline-flex items-baseline gap-1.5 rounded-full border border-[var(--border)] px-3 py-1 text-xs hover:border-section-ai transition-colors"
+              >
+                <span>{topic.en}</span>
+                <span class="font-mono text-[10px] text-[var(--text-tertiary)]">{count}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    <section class="mt-12">
+      <h2 class="text-base font-semibold tracking-tight pb-2 border-b border-[var(--border)]">🕒 Timeline</h2>
+      <div class="mt-1"><AiItemList lang={lang} items={items} limit={80} /></div>
+    </section>
+
+    <nav class="mt-14 pt-6 border-t border-[var(--border)]" aria-label="Other storylines">
+      <ul class="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+        {others.map((entity) => (
+          <li>
+            <a href={pathWithLang(`/ai/entity/${entity.slug}`, lang)} class="text-[var(--text-secondary)] hover:text-section-ai transition-colors">
+              {entity.en}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </div>
+</BaseLayout>

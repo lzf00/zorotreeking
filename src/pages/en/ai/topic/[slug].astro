@@ -1,0 +1,117 @@
+---
+/**
+ * AI 主题页（第 1213 轮）：把 9 个主题从"首页一格里最新两条"展开成一整页。
+ *
+ * 数据来自构建期生成的 `src/data/ai-archive.json`（scripts/build-ai-index.ts），
+ * 页面只读，不分类不打分 —— 和 /ai/ 首页、AIHOT 的公开读取层一致。
+ *
+ * 结构：主题说明 → 数字（总数/本周/首个日期）→ 必读 → 话题线（实体）→ 全部条目。
+ * 「必读」用两轴均分 ≥70 的条目；「话题线」是能确定性归类的实体（公司/模型），
+ * 不是 AIHOT 那种模型判断出来的事件（原因见 scripts/lib/ai-topics.ts 里的说明）。
+ */
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { pathWithLang } from "@/i18n/ui";
+import AiItemList from "@/components/AiItemList.astro";
+import { aiArchive as archive, type TopicMeta } from "@/lib/ai-archive";
+
+export function getStaticPaths() {
+  return archive.topicsMeta.map((meta) => ({ params: { slug: meta.slug }, props: { meta } }));
+}
+
+const { meta } = Astro.props as { meta: TopicMeta };
+const lang = "en" as const;
+const items = archive.topics[meta.slug] ?? [];
+const must = items.filter((item) => item.band === "must").slice(0, 5);
+const first = items.at(-1)?.d ?? "";
+const latest = items[0]?.d ?? "";
+
+// 这个话题下出现过的实体，按该主题内的条数排
+const entityRows = archive.entitiesMeta
+  .map((entity) => ({ entity, count: (archive.entities[entity.slug] ?? []).filter((item) => item.topic === meta.slug).length }))
+  .filter((row) => row.count > 0)
+  .sort((a, b) => b.count - a.count)
+  .slice(0, 8);
+
+const others = archive.topicsMeta.filter((topic) => topic.slug !== meta.slug).slice(0, 6);
+---
+
+<BaseLayout
+  title={`${meta.en} · AI Learning`}
+  description={`${meta.enDesc} ${items.length} items from the AI daily digests, ${first} to ${latest}.`}
+  schemaType="CollectionPage"
+>
+  <div class="max-w-3xl lg:max-w-5xl mx-auto px-5 pt-10 sm:pt-12 pb-24">
+    <nav class="mb-6 text-xs font-mono text-[var(--text-tertiary)]">
+      <a href={pathWithLang("/ai/", lang)} class="hover:text-section-ai transition-colors">← AI Learning</a>
+      <span class="mx-1" aria-hidden="true">/</span>
+      <span>Topic</span>
+    </nav>
+
+    <header>
+      <h1 class="font-serif text-4xl sm:text-5xl leading-tight tracking-tight">{meta.zh}</h1>
+      <p class="mt-3 text-[var(--text-secondary)] leading-relaxed max-w-xl">{meta.enDesc}</p>
+    </header>
+
+    <dl class="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+      <div class="rounded-lg border border-[var(--border)] p-3">
+        <dt class="text-[11px] font-mono text-[var(--text-tertiary)]">Items</dt>
+        <dd class="mt-0.5 text-lg font-semibold tabular-nums">{items.length}</dd>
+      </div>
+      <div class="rounded-lg border border-[var(--border)] p-3">
+        <dt class="text-[11px] font-mono text-[var(--text-tertiary)]">Span</dt>
+        <dd class="mt-0.5 text-sm font-mono">{first.slice(2)} → {latest.slice(2)}</dd>
+      </div>
+      <div class="rounded-lg border border-[var(--border)] p-3">
+        <dt class="text-[11px] font-mono text-[var(--text-tertiary)]">Must-read</dt>
+        <dd class="mt-0.5 text-lg font-semibold tabular-nums">{items.filter((item) => item.band === "must").length}</dd>
+      </div>
+      <div class="rounded-lg border border-[var(--border)] p-3">
+        <dt class="text-[11px] font-mono text-[var(--text-tertiary)]">Storylines</dt>
+        <dd class="mt-0.5 text-lg font-semibold tabular-nums">{entityRows.length}</dd>
+      </div>
+    </dl>
+
+    {must.length > 0 && (
+      <section class="mt-12">
+        <h2 class="text-base font-semibold tracking-tight pb-2 border-b border-[var(--border)]">🏆 Start with these</h2>
+        <div class="mt-2"><AiItemList lang={lang} items={must} /></div>
+      </section>
+    )}
+
+    {entityRows.length > 0 && (
+      <section class="mt-12">
+        <h2 class="text-base font-semibold tracking-tight pb-2 border-b border-[var(--border)]">🧵 Related storylines</h2>
+        <ul class="mt-3 flex flex-wrap gap-2">
+          {entityRows.map(({ entity, count }) => (
+            <li>
+              <a
+                href={pathWithLang(`/ai/entity/${entity.slug}`, lang)}
+                class="inline-flex items-baseline gap-1.5 rounded-full border border-[var(--border)] px-3 py-1 text-xs hover:border-section-ai transition-colors"
+              >
+                <span>{entity.en}</span>
+                <span class="font-mono text-[10px] text-[var(--text-tertiary)]">{count}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    <section class="mt-12">
+      <h2 class="text-base font-semibold tracking-tight pb-2 border-b border-[var(--border)]">📜 All items</h2>
+      <div class="mt-1"><AiItemList lang={lang} items={items} limit={60} /></div>
+    </section>
+
+    <nav class="mt-14 pt-6 border-t border-[var(--border)]" aria-label="Other topics">
+      <ul class="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+        {others.map((topic) => (
+          <li>
+            <a href={pathWithLang(`/ai/topic/${topic.slug}`, lang)} class="text-[var(--text-secondary)] hover:text-section-ai transition-colors">
+              {topic.en}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </div>
+</BaseLayout>

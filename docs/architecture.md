@@ -5,6 +5,29 @@
 > **只想查「现在什么在跑、红了看哪里、哪些要人拍板」→ 看 [operations.md](./operations.md)**
 > （那一页只写当前状态；正式内容只写「按轮次追加」的历史与决策理由）
 
+## AI 板块的第三层：主题页 / 话题线页（第 1213 轮）
+
+`/ai/` 首页是一层索引，`/ai/digest-*` 是原子条目，中间缺了一层"按主题/按线读"的入口。
+补的三层结构（数据都在构建期算好，页面只读，不调模型）：
+
+```
+src/content/ai/digest-*.mdx       原子条目（205 期）
+        ↓ scripts/build-ai-index.ts
+src/data/ai-index.json            首页摘要（9 主题 / 6 必读 / 14 话题线 / 跨期重复诊断）
+src/data/ai-archive.json          归档层（3526 条，含英文标题 tEn；主题 9 组 / 实体 14 组）
+        ↓ 页面只读 JSON
+/ai/topic/<slug>/  ×9 (+en)       主题页：说明 + 数字 + 必读 + 相关话题线 + 全部条目
+/ai/entity/<slug>/ ×14 (+en)      话题线页：一条公司/模型线的时间线 + 主题分布
+```
+
+三个约束（都是闸门逼出来的）：
+
+| 约束 | 原因 |
+|---|---|
+| 中英各一套，且 `hasAlternateLanguagePath()` 要认得 `/ai/(topic\|entity)/<slug>` | `check:lang-switch` 要求对端存在就显示切换；`check:orphans` 要求每页有入链（主题页由 `/ai/` 面板链入，话题线页由主题页链入） |
+| `sitemap.xml.ts` 里显式 push 这 46 个 URL | 动态路由不属于任何 content collection，漏了 `check:seo` 的「可索引但不在 sitemap」直接判红 |
+| en 页只用 `tEn`，缺失就跳过该条 | `check:i18n-leaks` 会数中文；`ai-archive.json` 里 3526 条 100% 有 `tEn` |
+
 ## 路由全景
 
 ### 公开页面

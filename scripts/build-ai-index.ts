@@ -17,12 +17,21 @@ import { readdir, readFile, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { TOPICS, LEARN_PATHS, classifyTopic, scoreItem } from "./lib/ai-topics.ts";
+import {
+  ENTITIES,
+  LEARN_PATHS,
+  MIN_ENTITY_MENTIONS,
+  TOPICS,
+  classifyTopic,
+  matchEntities,
+  scoreItem,
+} from "./lib/ai-topics.ts";
 import { canonicalUrl, RECENT_DIGEST_WINDOW } from "./lib/digest-freshness.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const AI_DIR = path.join(ROOT, "src/content/ai");
 const OUT = path.join(ROOT, "src/data/ai-index.json");
+const ARCHIVE_OUT = path.join(ROOT, "src/data/ai-archive.json");
 
 export type IndexItem = {
   /** 期号日期 YYYY-MM-DD */
@@ -39,6 +48,10 @@ export type IndexItem = {
   score: number;
   /** 档位 */
   band: "must" | "worth" | "ref";
+  /** 命中的话题线（实体）slug，可能为空 */
+  e: string[];
+  /** 英文标题（来自同日的 .en.mdx）。en 页面用它，绝不回退中文 */
+  tEn?: string;
 };
 
 export type IndexTopic = {
@@ -69,6 +82,8 @@ export type AiIndex = {
   topics: IndexTopic[];
   /** 本周「必读」：最近 N 期里两轴均分 ≥70 的条目，按分数倒序取前 6 */
   picks: IndexItem[];
+  /** 话题线（实体）摘要，够格建页的才在列表里 */
+  entities: { slug: string; zh: string; en: string; count: number; week: number }[];
   /**
    * 跨期重复出现的链接。**这不是热点，是诊断数据**：
    * 实测最高的 `lilianweng.github.io` 那篇出现 152 次，原因是博客源窗口开到 180 天、
@@ -125,6 +140,21 @@ async function main(): Promise<void> {
   const files = (await readdir(AI_DIR)).filter((file) => /^digest-.*\.zh\.mdx$/.test(file)).sort();
   const digests: { date: string; items: IndexItem[] }[] = [];
 
+  // 英文标题：en 页面不能出现中文标题（check:i18n-leaks 会红），
+  // 所以同一天的 .en.mdx 按 canonicalUrl 建一张表；查不到就不给，页面会跳过。
+  const enTitles = new Map<string, string>();
+  for (const file of files) {
+    const enFile = file.replace(/\.zh\.mdx$/, ".en.mdx");
+    const raw = await readFile(path.join(AI_DIR, enFile), "utf8").catch(() => "");
+    if (!raw) continue;
+    for (const chunk of raw.split(/\n## /).slice(1)) {
+      const head = /^<a href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/.exec(chunk.trimStart());
+      if (!head) continue;
+      const title = head[2].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+      if (title) enTitles.set(canonicalUrl(head[1]), title);
+    }
+  }
+
   for (const file of files) {
     const raw = await readFile(path.join(AI_DIR, file), "utf8");
     const { date, items } = parseDigestMdx(raw);
@@ -142,6 +172,8 @@ async function main(): Promise<void> {
           topic: classifyTopic(`${item.title} ${item.summary}`),
           score: scored.score,
           band: scored.band,
+          e: matchEntities(`${item.title} ${item.summary}`),
+          ...(enTitles.has(canonicalUrl(item.url)) ? { tEn: enTitles.get(canonicalUrl(item.url))! } : {}),
         } satisfies IndexItem;
       }),
     });
@@ -211,6 +243,39 @@ async function main(): Promise<void> {
     .sort((a, b) => b.score - a.score || (a.d < b.d ? 1 : -1))
     .slice(0, 6);
 
+  // ── 归档层：主题页与话题线页要"全部条目"，单独一份文件，别把 ai-index.json 撑大 ──
+  const topicItems: Record<string, IndexItem[]> = {};
+  for (const topic of TOPICS) {
+    topicItems[topic.slug] = all
+      .filter((item) => item.topic === topic.slug)
+      .sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
+  }
+  const entityItems: Record<string, IndexItem[]> = {};
+  for (const entity of ENTITIES) {
+    const items = all
+      .filter((item) => item.e.includes(entity.slug))
+      .sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
+    // 太少的实体不建页：三两条撑不起一条"线"
+    if (items.length >= MIN_ENTITY_MENTIONS) entityItems[entity.slug] = items;
+  }
+
+  const archive = {
+    meta: {
+      generatedAt: new Date().toISOString(),
+      items: all.length,
+      entities: Object.keys(entityItems).length,
+      minEntityMentions: MIN_ENTITY_MENTIONS,
+    },
+    topicsMeta: TOPICS.map(({ slug, zh, en, zhDesc, enDesc }) => ({ slug, zh, en, zhDesc, enDesc })),
+    entitiesMeta: ENTITIES.filter((entity) => entityItems[entity.slug])
+      .map(({ slug, zh, en, zhNote, enNote }) => ({ slug, zh, en, zhNote, enNote })),
+    topics: topicItems,
+    entities: entityItems,
+  };
+
+  await mkdir(path.dirname(OUT), { recursive: true });
+  await writeFile(ARCHIVE_OUT, `${JSON.stringify(archive)}\n`, "utf8");
+
   const index: AiIndex = {
     meta: {
       generatedAt: new Date().toISOString(),
@@ -220,6 +285,18 @@ async function main(): Promise<void> {
     },
     topics,
     picks,
+    entities: ENTITIES.filter((entity) => (entityItems[entity.slug] ?? []).length > 0)
+      .map((entity) => {
+        const items = entityItems[entity.slug];
+        return {
+          slug: entity.slug,
+          zh: entity.zh,
+          en: entity.en,
+          count: items.length,
+          week: items.filter((item) => item.d >= weekFrom).length,
+        };
+      })
+      .sort((a, b) => b.count - a.count),
     repeats,
     paths: LEARN_PATHS.map((path) => ({
       slug: path.slug,
@@ -231,13 +308,16 @@ async function main(): Promise<void> {
     })),
   };
 
-  await mkdir(path.dirname(OUT), { recursive: true });
+
   await writeFile(OUT, `${JSON.stringify(index, null, 2)}\n`, "utf8");
 
   console.log(
     `[ai-index] ${digests.length} 期 / ${all.length} 条 → ${TOPICS.length} 个主题、${picks.length} 条本周必读、${repeats.length} 条跨期重复（诊断用）`,
   );
-  console.log(`[ai-index] 写入 ${path.relative(ROOT, OUT)}`);
+  console.log(
+    `[ai-index] 归档层 ${all.length} 条 → 话题线 ${Object.keys(entityItems).length} 条（≥${MIN_ENTITY_MENTIONS} 次才建页）`,
+  );
+  console.log(`[ai-index] 写入 ${path.relative(ROOT, OUT)} 与 ${path.relative(ROOT, ARCHIVE_OUT)}`);
   for (const topic of topics) console.log(`  ${topic.zh.padEnd(7)} ${String(topic.count).padStart(5)} 条，本周 +${topic.week}`);
 }
 
