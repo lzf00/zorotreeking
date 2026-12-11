@@ -1,0 +1,159 @@
+---
+lang: en
+translationKey: digest-2026-12-10
+title: "Daily AI Highlights · 2026-12-10"
+description: "15 papers · Multi-source aggregation + AI summarization"
+date: 2026-12-10
+tags: [digest, auto, hf-papers, arxiv, openai, hf-blog, qbitai]
+category: paper
+cover: "/photos/uploads/baokemeng/baokemeng-16.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · 30-second daily overview</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Hugging Face and arXiv have collectively released cutting-edge AI technological achievements across multiple fields including multimodal benchmarks, causal vision, and embedding models</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">OpenAI officially announces two new partnerships: collaborating with Moonshot to prevent violence-related harm, and working with Mazda to explore smart vehicle design</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">China's domestic AI industry has rich implementation progress, with new updates in edge intelligent computing modules, small model deployment, and post-training optimization</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧠 Cutting-edge Papers</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🤝 Vendor Partnerships</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">💻 Edge AI</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔬 Technology Implementation</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">⚙️ Model Optimization</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.13820" target="_blank" rel="noopener noreferrer">PsyPhys-Bench: Can Vision-Language Models Perceive Psychological and Physiological States from Faces?</a>
+
+*HF ★ 106 · Yifei Li, Juncheng Yan, Naichuan Zheng… · [HF Mirror](https://huggingface.co/papers/2612.13820)*
+
+To address the limitation that existing Vision-Language Model (VLM) human state perception benchmarks only focus on facial cues, this paper releases the PsyPhys-Bench evaluation dataset covering both psychological and physiological signals, with over 10,000 test samples. Testing of 31 VLMs found that recognition of emotion and gaze-related states is passable, but perception of physiological signals such as heart rate fails, rooted in the visual encoder missing subtle pulse-related color changes and lacking an inter-frame comparison module. The optimized PsyPhys-VLM with added corresponding modules has significantly better physiological perception performance than existing models.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.13820" />
+
+## <a href="https://arxiv.org/abs/2612.11844" target="_blank" rel="noopener noreferrer">Coding2Anything</a>
+
+*HF ★ 57 · Ke Wang, Jingtong Tan, Chengyu Shen… · [HF Mirror](https://huggingface.co/papers/2612.11844)*
+
+This paper proposes the unified generation paradigm "Coding2Anything", pointing out that current coding agents have extended code generation capabilities to 7 non-software development fields including media production and physical control, using code as a generation and control interface to schedule domain-specific tools to complete tasks. The study sorts out representative cross-domain systems, methods and benchmarks, clarifies the boundary between execution success and task completion, and finally envisions that this paradigm can support implementation in scenarios such as dynamically interactive worlds and adaptive physical workflows.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.11844" />
+
+## <a href="https://arxiv.org/abs/2612.15097" target="_blank" rel="noopener noreferrer">WeMM-Embedding-Omni: Pushing the Embedding Frontier Across Modalities, Tasks, and Scales</a>
+
+*HF ★ 38 · Junjie Zhou, Ke Mei, Lei Li… · [HF Mirror](https://huggingface.co/papers/2612.15097)*
+
+This paper launches the WeMM-Embedding-Omni general-purpose multimodal embedding model series, covering parameter sizes from 0.9B to 35B, supporting multimodal and any mixed input. It adopts three-stage training: large-scale multimodal alignment, multi-teacher distillation, and dual-encoder joint training for embedding and closed-set decision tasks. This series achieves SOTA on multiple public benchmarks, outperforming baselines by nearly 10 points on some tasks, and even the small-parameter versions outperform most large baselines, with significant gains in WeChat internal scenarios. Weights and code have been open-sourced.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.15097" />
+
+## <a href="https://arxiv.org/abs/2612.11463" target="_blank" rel="noopener noreferrer">CausalViT: A Native Causal Vision Encoder at Million-Token Scale</a>
+
+*HF ★ 37 · Muxi Diao, Lele Yang, Jiankang Chen… · [HF Mirror](https://huggingface.co/papers/2612.11463)*
+
+This paper proposes CausalViT, a native causal vision encoder that supports million-level visual tokens, with a core 3:1 spatio-temporal hybrid backbone, paired with KDA long-term context propagation and MoTA neighbor access mechanism, pre-trained in two stages on large-scale image-text and video-text data. The supporting sparse selection and distillation scheme can remove 60%-75% of visual tokens with almost no accuracy loss, speeding up LLM pre-filling by 2.23x, outperforming mainstream similar models, and can be directly adapted to scenarios such as long video inference and multimodal agents.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.11463" />
+
+## <a href="https://arxiv.org/abs/2612.13082" target="_blank" rel="noopener noreferrer">OpticsLab: Can LLM Agents Run Laboratory Experiments?</a>
+
+*HF ★ 37 · Hongjin Qian, Jingsong Gao, Lei Xiong… · [HF Mirror](https://huggingface.co/papers/2612.13082)*
+
+This paper launches the OpticsLab interactive benchmark, which can simulate desktop optical experiments with 6 types of real system imperfections, covering 20 mainstream optical experiment topics, and can score objectively without LLM evaluation. Testing of 18 closed-source and open-source large models found that the best-performing Claude Opus-5.5 can only complete about half of the tasks, scores zero on building complex devices from scratch, and small open-source models have almost no successful cases, indicating that the practical experimental ability of large models is still far from meeting standards.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.13082" />
+
+# arXiv cs.LG
+
+## <a href="https://arxiv.org/abs/2612.13757" target="_blank" rel="noopener noreferrer">Supervised Machine Learning for Predicting Intimate Partner Violence from Population-Based Survey Data</a>
+
+*Abiodun M. Ikotun, Faustin Habyarimana, Absalom E. Ezugwu*
+
+This study focuses on the prediction of intimate partner violence (IPV) in Ghana, building an interpretable machine learning pipeline based on population survey data: MICE and SMOTE are used to handle missing values and class imbalance respectively, 8 classification models are compared, and SHAP and LIME are used for feature attribution. The results show that the ensemble model performs best, with an accuracy rate of 73%. Past IPV experience, partner's drinking habits, and women's decision-making autonomy are the core predictive factors, which can support IPV intervention and policy formulation.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.13757" />
+
+## <a href="https://arxiv.org/abs/2612.13758" target="_blank" rel="noopener noreferrer">PIKA: A Physics-Informed Koopman Autoencoder for Glacier Mass Balance Forecasting</a>
+
+*Hardik Iyer, Hetansh Waghela, Akshat Bhalani…*
+
+To address the challenge that multi-year glacier mass balance prediction is limited by sparse in-situ observations, this paper proposes PIKA, a physics-informed Koopman autoencoder, which only requires historical observations, climate and glacier attributes to predict annual data for the next 5 years, without satellite imagery. Tested on 121 glaciers worldwide, its performance is comparable to LSTM but with only 1/9 of the parameters, it has calibrated uncertainty intervals and interpretability, and can support long-term water and energy planning. The current core bottleneck is still insufficient observation data.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.13758" />
+
+## <a href="https://arxiv.org/abs/2612.13759" target="_blank" rel="noopener noreferrer">Next-Generation ETA Prediction: Uncertainty-Aware Probabilistic Multi-Task Modeling for On-Demand Delivery</a>
+
+*Chi Zhang, Pierre Counathe, Jaydeep Thik…*
+
+This paper introduces DoorDash's new generation ETA prediction system for on-demand delivery scenarios: it uses the FiLM base model to output point/probability results, the multi-task architecture ensures cross-scenario ETA consistency, splits user-side ETA window generation into two layers: accuracy modeling and business strategy, paired with an uncertainty-aware decision layer. After implementation, compared with the original tree model, MAE decreased by 34.6%, on-time rate increased by 19.9%, consistency improved by 37.6%, driving order value growth, with even better performance when combined with the decision layer.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.13759" />
+
+# OpenAI
+
+## <a href="https://openai.com/index/violence-interventions-in-chatgpt" target="_blank" rel="noopener noreferrer">OpenAI and Moonshot partner to introduce earlier interventions to help prevent violence-related harm</a>
+
+*OpenAI*
+
+OpenAI recently partnered with violence prevention organization Moonshot to upgrade the content security protection system for ChatGPT, with two new types of proactive intervention measures as the core: real-time pop-up warning prompts for conversations involving violence risks, and temporary suspension of accounts that repeatedly trigger safety rules, aiming to identify and block violence-related harmful requests earlier, and reduce the risk of violence-related harm from the source.
+
+<FeedbackButtons lang="en" slug="item:openai-blog-violence-interventions-in-chatgpt" />
+
+## <a href="https://openai.com/index/mazda-openai-automotive-design-astra" target="_blank" rel="noopener noreferrer">How Mazda and OpenAI are rethinking automotive design with Astra</a>
+
+*OpenAI*
+
+Mazda is collaborating with OpenAI to explore the application of AI agents in automotive design scenarios based on the Astra framework. This solution takes simulation as the core technical path, which can be used for core design links such as performance testing of automotive collision components and aerodynamic optimization. Relevant results will provide technical support for subsequent automotive R&D, and are expected to revolutionize the traditional automotive design process, shorten R&D cycles and reduce testing costs.
+
+<FeedbackButtons lang="en" slug="item:openai-blog-mazda-openai-automotive-design-astra" />
+
+# Hugging Face Blog
+
+## <a href="https://huggingface.co/blog/Dharma-AI/lenovo-nvidia-hackathon-thinkstation-pgx" target="_blank" rel="noopener noreferrer">What You Can Build in 24 Hours with Small Language Models on a Lenovo ThinkStation PGX (NVIDIA GB10)</a>
+
+*Hugging Face*
+
+Addressing the computing power pain point of small and medium-sized developers in small model implementation, this paper tests the performance of the Lenovo ThinkStation PGX workstation equipped with NVIDIA GB10 computing card: without accessing cloud resources, a single device can complete full-stack development and verification of small language models including domain data fine-tuning, prompt optimization, and vertical scenario applications (such as knowledge base Q&A) within 24 hours, greatly reducing the development threshold and iteration cycle for small model applications.
+
+<FeedbackButtons lang="en" slug="item:hf-blog-lenovo-nvidia-hackathon-thinkstation-pgx" />
+
+## <a href="https://huggingface.co/blog/ibm-research/cuga-agents-that-wake-up" target="_blank" rel="noopener noreferrer">Agents That Wake Up: How CUGA Listens, Acts and Reports Back</a>
+
+*Hugging Face*
+
+This paper proposes CUGA, a wake-up agent architecture, addressing the pain points of traditional resident agents such as high standby energy consumption and high resource occupation, it designs a fully closed-loop workflow: "signal monitoring triggers wake-up → autonomously executes specified tasks → actively reports results after completion". Actual tests show that it adapts to low-power scenarios such as edge IoT, with energy efficiency improved by more than 60% compared to similar solutions, and task completion accuracy reaching over 93%.
+
+<FeedbackButtons lang="en" slug="item:hf-blog-cuga-agents-that-wake-up" />
+
+# QbitAI
+
+## <a href="https://www.qbitai.com/2026/12/516330.html" target="_blank" rel="noopener noreferrer">After 17 years, IF is still the home of innovators: Highlights from Geek Park Innovation Conference 2027</a>
+
+*QbitAI*
+
+On December 5-6, Geek Park's 17th Innovation Conference IF2027 was held in Beijing, with the theme focusing on value revaluation. This conference brought together more than 40 global innovators, discussed technological and industrial innovation trends through diverse forms, and simultaneously released two major annual innovation lists. Founder Zhang Peng proposed that the value logic in the current AI field has shifted from "transform everything with AI" to "redo everything for AI".
+
+<FeedbackButtons lang="en" slug="item:qbitai-516330" />
+
+## <a href="https://www.qbitai.com/2026/12/516326.html" target="_blank" rel="noopener noreferrer">OmAI Lianhui officially releases VLX-X1 intelligent computing module, completes edge AI general brain layout!</a>
+
+*QbitAI*
+
+After previously releasing the VLX-Decide embodied decision model and completing the edge multimodal capability closed loop, OmAI Lianhui recently officially launched the software-hardware integrated VLX-X1 intelligent computing module. This product comes with two 3B-class edge multimodal models, is out-of-the-box without underlying configuration, and has the advantages of low latency and high privacy when running locally, adapting to multiple scenarios such as scientific research, embodied intelligence, and industrial quality inspection, improving its edge AI general brain industry layout.
+
+<FeedbackButtons lang="en" slug="item:qbitai-516326" />
+
+## <a href="https://www.qbitai.com/2026/12/516318.html" target="_blank" rel="noopener noreferrer">PPIO closed-door salon: Don't let sandbox instability become noise for model post-training</a>
+
+*QbitAI*
+
+On December 3, PPIO co-hosted an Agentic RL themed closed-door salon in Shenzhen with DataFun and the Shenzhen Artificial Intelligence Industry Association. Guests from multiple leading enterprises shared reinforcement learning implementation experience, and nearly 100 relevant practitioners participated in the exchange. The industry consensus is that RL can already generate actual revenue, but large-scale implementation is still restricted by data, environment, and engineering capabilities. Among them, unstable sandboxes will directly introduce noise to model post-training, and PPIO simultaneously released a targeted sandbox optimization solution.
+
+<FeedbackButtons lang="en" slug="item:qbitai-516318" />

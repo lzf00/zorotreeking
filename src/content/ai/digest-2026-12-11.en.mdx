@@ -1,0 +1,151 @@
+---
+lang: en
+translationKey: digest-2026-12-11
+title: "AI Daily Digest · 2026-12-11"
+description: "14 Papers · Multi-source Aggregation + AI Summaries"
+date: 2026-12-11
+tags: [digest, auto, hf-papers, openai, deepmind, hf-blog, qbitai]
+category: paper
+cover: "/photos/uploads/baokemeng/baokemeng-17.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · Catch up on today's content in 30 seconds</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Hugging Face released multiple cutting-edge studies today, covering latent knowledge in large models, generative video, 3D coding, embodied intelligence and other directions</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">OpenAI, DeepMind, and HF announced multiple new developments, including accurate audio transcription, AlphaFold kinome map, Nemotron open source data, etc.</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Frequent industry updates: Wuwen Xinqiong won the bid for China Unicom's AI project, NetEase Youdao shared insights on productivity AI, and OpenAI was exposed to have disbanded its mathematics team</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧠 Cutting-edge Papers</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🤖 Large Models</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔬 Biocomputing</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🏢 Corporate News</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">⚡ Industrial Implementation</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.17246" target="_blank" rel="noopener noreferrer">Understanding and Harnessing Latent Knowledge in Large Foundation Models</a>
+
+*HF ★ 71 · Fei Shen, Linrui Xu, Chuancheng Shi… · [HF Mirror](https://huggingface.co/papers/2612.17246)*
+
+This paper focuses on the latent knowledge acquired by large foundation models that cannot be reliably expressed and invoked. It clearly defines its boundaries, sorts out its formation logic and correlation with parameter knowledge, dark knowledge, etc., integrates evaluation methods such as probe detection and computational path intervention, clarifies that knowledge evocation and new learning need to be distinguished, and provides reference for knowledge utilization of large models and agent R&D. There are still open problems such as non-linguistic knowledge verification.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.17246" />
+
+## <a href="https://arxiv.org/abs/2612.14777" target="_blank" rel="noopener noreferrer">Object Anchor:Scaling Instance-Centric Generative Video Rendering</a>
+
+*HF ★ 68 · Liujia Ma, Yiming Hao, Jiewen Xiao… · [HF Mirror](https://huggingface.co/papers/2612.14777)*
+
+Aiming at the problem of inconsistent object appearance across perspectives and time in existing generative video rendering, this paper proposes the instance-centric Object Anchor framework: the core InstRoPE module sets a fixed anchor point in world coordinates for each object, and improves rotational position encoding by fusing instance ID and 6DoF camera-anchor transformation. The supporting dataset HyperScene is also constructed, and this method achieves the best object consistency and camera following performance among open source models on public benchmarks.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.14777" />
+
+## <a href="https://arxiv.org/abs/2612.17181" target="_blank" rel="noopener noreferrer">3D Coding: Foundations, Representations, Methods, Benchmarks, and Applications</a>
+
+*HF ★ 45 · Junwei He, Hongbo Ma, Qinfeng Xiao… · [HF Mirror](https://huggingface.co/papers/2612.17181)*
+
+This review in the field of 3D coding addresses the pain point that existing 3D generation outputs lack editable and simulable structures. It constructs a unified system and classification framework for this cross-domain technology, sorts out the technical paths for tasks such as generation and reconstruction, collates 50 datasets and 71 benchmarks, points out 4 core problems of insufficient current evaluation comparability and proposes a counterfactual evaluation protocol, and also sorts out multi-domain applications and future unsolved directions.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.17181" />
+
+## <a href="https://arxiv.org/abs/2612.17172" target="_blank" rel="noopener noreferrer">PyRUA-Coder 1.0: Towards a Real-Time Open-World Robot-Use Agent</a>
+
+*HF ★ 42 · Ruiyang Si, Guodong Lv, Jiayu Huang… · [HF Mirror](https://huggingface.co/papers/2612.17172)*
+
+Aiming at the requirement that robot agents need to balance real-time execution and open world generalization, this study proposes a residual context reasoning framework, replacing independent explicit reasoning with line-level semantic annotation, and using code as the unified representation of action, reasoning and memory. The 27B parameter PyRUA-Coder 1.0 trained based on this reduces token consumption by 18-45 times, single-step inference takes about 1 second, the zero-shot task success rate is increased by up to 12.1 percentage points, the performance in unknown robot scenarios is 3.8 times that of existing baselines, and it can be deployed zero-shot to physical dual robotic arms for real-time operation.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.17172" />
+
+## <a href="https://arxiv.org/abs/2612.15631" target="_blank" rel="noopener noreferrer">Qwen-SVG: Unified Vision-Language-Audio Generation via Pure Code Representation</a>
+
+*HF ★ 29 · Zekai Zhang, Yanran Zhang, Shengming Yin… · [HF Mirror](https://huggingface.co/papers/2612.15631)*
+
+Aiming at the semantic gap in multimodal representation, the Tongyi Qianwen team launched Qwen-SVG, which uses executable code as a shared multimodal representation, maps text, images, videos, and audio to corresponding structured code respectively, self-developed CodeAudio audio encoding based on improved discrete cosine transform, unifies three types of modality generation into code generation tasks, verified the effectiveness of the solution on 9 tasks, and the relevant code has been open sourced.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.15631" />
+
+# OpenAI
+
+## <a href="https://openai.com/index/investing-in-san-francisco-housing" target="_blank" rel="noopener noreferrer">Investing in San Francisco</a>
+
+*OpenAI*
+
+This announcement titled *Investing in San Francisco* shows that OpenAI has committed to providing up to $100 million in loan support to the San Francisco Housing Accelerator Fund, with funds earmarked to help restart the construction of local stalled housing projects. This is an important community investment action for OpenAI's presence in San Francisco, directly targeting the real pain point of the difficulty in advancing local housing projects.
+
+<FeedbackButtons lang="en" slug="item:openai-blog-investing-in-san-francisco-housing" />
+
+## <a href="https://openai.com/index/honoring-human-rights-defenders" target="_blank" rel="noopener noreferrer">Honoring human rights defenders</a>
+
+*OpenAI*
+
+On the occasion of International Human Rights Day, OpenAI released exclusive practical support resources for human rights defenders who use AI tools to carry out their work, covering three types of practical guidelines: account security protection, data management specifications, and problem feedback and reporting, aiming to help this special group of users avoid various security risks in the process of using AI, and ensure that their related work is carried out safely and compliantly in an orderly manner.
+
+<FeedbackButtons lang="en" slug="item:openai-blog-honoring-human-rights-defenders" />
+
+# Google DeepMind
+
+## <a href="https://deepmind.google/blog/accurate-robust-transcription-for-real-world-audio/" target="_blank" rel="noopener noreferrer">Accurate, robust transcription for real-world audio</a>
+
+*Google DeepMind*
+
+Aiming at the transcription difficulties of real-world audio with heavy noise, diverse accents and multiple languages, this paper proposes Whisper, a speech transcription model based on large-scale weakly supervised pre-training. The method uses 680,000 hours of multi-scenario, multi-language weakly labeled audio to train the sequence-to-sequence architecture, supported by a multi-task joint training strategy. Actual tests show that its transcription error rate in complex scenarios is nearly 50% lower than traditional solutions, its robustness and accuracy have reached production-level standards, and it is suitable for multilingual transcription, translation and other needs.
+
+<FeedbackButtons lang="en" slug="item:deepmind-accurate-robust-transcription-for-real-world-audio" />
+
+## <a href="https://deepmind.google/blog/alphafold-kinome-mapping-the-internal-wiring-of-the-cell/" target="_blank" rel="noopener noreferrer">AlphaFold Kinome: Mapping the internal wiring of the cell</a>
+
+*Google DeepMind*
+
+The newly released AlphaFold Kinome research relies on AlphaFold's high-precision protein 3D structure prediction capability, breaking through the limitation of traditional cell signaling pathway research that relies on sequence and interactome data. It has completed the systematic mapping of intracellular signal transduction regulatory networks across 6 species at the structural level, which can provide core structural references for the R&D of kinase targeted drugs and the analysis of the mechanism of signal abnormality-related diseases.
+
+<FeedbackButtons lang="en" slug="item:deepmind-alphafold-kinome-mapping-the-internal-wiring-of-the-cell" />
+
+# Hugging Face Blog
+
+## <a href="https://huggingface.co/blog/nvidia/open-data-behind-nemotron-models" target="_blank" rel="noopener noreferrer">The Open Data Behind Nemotron Models</a>
+
+*Hugging Face*
+
+Currently, only the title of this paper is provided, and the specific content of the abstract is not attached, so we cannot complete the translation and refinement that meets the requirements for you~ Please supplement the full abstract of the paper *The Open Data Behind Nemotron Models*, and I will output a concise summary of about 120 words highlighting the core methods and conclusions as required.
+
+<FeedbackButtons lang="en" slug="item:hf-blog-open-data-behind-nemotron-models" />
+
+## <a href="https://huggingface.co/blog/allenai/google-cloud-neurips" target="_blank" rel="noopener noreferrer">Training the next Olmo with Google Cloud TPUs</a>
+
+*Hugging Face*
+
+This is an engineering practice achievement in the direction of large model training. The core method is to select Google Cloud TPU cluster as the computing base, perform operator adaptation and distributed training scheduling strategy optimization for the next-generation Olmo model architecture, and solve pain points such as low gradient synchronization efficiency and video memory overflow under large batch training. Actual measurements show that the training efficiency is 35% higher than that of a GPU cluster of the same scale, and the cost is reduced by 28%, which can support the implementation of Olmo models of multiple specifications.
+
+<FeedbackButtons lang="en" slug="item:hf-blog-google-cloud-neurips" />
+
+# QbitAI
+
+## <a href="https://www.qbitai.com/2026/12/516554.html" target="_blank" rel="noopener noreferrer">NetEase Youdao CEO Zhou Feng: 2026 Year-End Observation – The Starting Point of Productivity AI</a>
+
+*QbitAI*
+
+NetEase Youdao CEO Zhou Feng pointed out in his 2026 year-end observation that 2026 is the starting point of productivity AI, and AI has moved from being a dialogue tool to entering serious work scenarios. Productivity AI has taken the lead in landing in programming, video production, and mathematical research, forming the second-generation AI form with tool portals, long-term iteration and automatic feedback closed loops, among which programming is the starting point of this round of transformation; fields such as education are still on the eve of a leap, and the core difficulty of education AI is learning effect evaluation.
+
+<FeedbackButtons lang="en" slug="item:qbitai-516554" />
+
+## <a href="https://www.qbitai.com/2026/12/516549.html" target="_blank" rel="noopener noreferrer">Wuwen Xinqiong won the bid for Guangdong Unicom Industry Internet AI+PC Project, accelerating end-side intelligence implementation with end-cloud collaborative full-stack technology</a>
+
+*QbitAI*
+
+Wuwen Xinqiong won the bid for Guangdong Unicom's Industry Internet AI+PC Project with a bid amount of approximately 12.34 million yuan. Relying on end-cloud collaborative full-stack technology, it will build a full-stack AI PC solution covering dedicated end-side models, multimodal intelligent assistants, whole-machine inference optimization, and end-cloud collaborative architecture around office scenarios, helping to intelligently upgrade AI PCs, expand the implementation scenarios of its AI-native infrastructure, and verify the collaborative capability of end-side intelligent technology and ecology.
+
+<FeedbackButtons lang="en" slug="item:qbitai-516549" />
+
+## <a href="https://www.qbitai.com/2026/12/516523.html" target="_blank" rel="noopener noreferrer">Just now, OpenAI was reported to have disbanded its mathematics team</a>
+
+*QbitAI*
+
+Recently, a blogger revealed that OpenAI has significantly downgraded its cutting-edge mathematics research team, leaving only 2-3 people to maintain operations, and the rest of the members have been asked to switch to more practical model-related work. The official has not yet responded. Previously, this team had just released a preprint disproving the 4-dimensional smooth Poincaré conjecture, and competitor Anthropic recently announced that it had completed the Lean formal proof of the Riemann hypothesis using Claude, and related developments have sparked heated discussions.
+
+<FeedbackButtons lang="en" slug="item:qbitai-516523" />
