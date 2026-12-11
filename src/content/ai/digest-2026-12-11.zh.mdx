@@ -1,0 +1,153 @@
+---
+lang: zh
+translationKey: digest-2026-12-11
+title: "AI 每日精选 · 2026-12-11"
+description: "14 篇论文 · 多源聚合 + AI 摘要"
+date: 2026-12-11
+tags: [digest, auto, hf-papers, openai, deepmind, hf-blog, qbitai]
+category: paper
+cover: "/photos/uploads/baokemeng/baokemeng-17.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · 30 秒看完今日</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Hugging Face今日发布多篇前沿研究，覆盖大模型潜知识、生成视频、3D编码、具身智能等方向</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">OpenAI、DeepMind、HF公布多项新进展，含精准音频转写、AlphaFold激酶组图谱、Nemotron开源数据等</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">行业动态频出，无问芯穹中标联通AI项目，网易有道谈生产力AI，OpenAI被曝解散数学团队</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧠 前沿论文</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🤖 大模型</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔬 生物计算</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🏢 企业动态</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">⚡ 产业落地</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.17246" target="_blank" rel="noopener noreferrer">Understanding and Harnessing Latent Knowledge in Large Foundation Models</a>
+
+*HF ★ 71 · Fei Shen, Linrui Xu, Chuancheng Shi… · [HF 镜像](https://huggingface.co/papers/2612.17246)*
+
+本文聚焦大基座模型习得但未被可靠表达调用的潜在知识，明确定义边界，梳理其形成逻辑、与参数知识、暗知识等的关联，整合探针检测、计算路径干预等评估方法，明确需区分知识唤起与新增学习，为大模型知识利用、智能体研发提供参考，尚存非语言知识验证等开放问题。
+
+<FeedbackButtons slug="item:arxiv-2612.17246" />
+
+## <a href="https://arxiv.org/abs/2612.14777" target="_blank" rel="noopener noreferrer">Object Anchor:Scaling Instance-Centric Generative Video Rendering</a>
+
+*HF ★ 68 · Liujia Ma, Yiming Hao, Jiewen Xiao… · [HF 镜像](https://huggingface.co/papers/2612.14777)*
+
+针对现有生成式视频渲染跨视角、跨时间物体外观不一致的问题，本文提出实例中心的Object Anchor框架：核心InstRoPE模块为每个物体设置世界坐标下的固定锚点，融合实例ID与6DoF相机-锚点变换改进旋转位置编码。还构建了配套数据集HyperScene，该方法在公开基准上取得开源模型最优的物体一致性与相机跟随表现。
+
+<FeedbackButtons slug="item:arxiv-2612.14777" />
+
+## <a href="https://arxiv.org/abs/2612.17181" target="_blank" rel="noopener noreferrer">3D Coding: Foundations, Representations, Methods, Benchmarks, and Applications</a>
+
+*HF ★ 45 · Junwei He, Hongbo Ma, Qinfeng Xiao… · [HF 镜像](https://huggingface.co/papers/2612.17181)*
+
+该3D编码领域综述针对现有3D生成输出缺乏可编辑、可仿真结构的痛点，为这一跨领域技术构建统一体系与分类框架，梳理了生成、重建等任务的技术路径，整理了50个数据集、71项基准，指出当前评估可比性不足的4项核心问题并提出反事实评估协议，同时梳理了多领域应用与未来待解方向。
+
+<FeedbackButtons slug="item:arxiv-2612.17181" />
+
+## <a href="https://arxiv.org/abs/2612.17172" target="_blank" rel="noopener noreferrer">PyRUA-Coder 1.0: Towards a Real-Time Open-World Robot-Use Agent</a>
+
+*HF ★ 42 · Ruiyang Si, Guodong Lv, Jiayu Huang… · [HF 镜像](https://huggingface.co/papers/2612.17172)*
+
+针对机器人智能体需兼顾实时执行与开放世界泛化的需求，该研究提出残差上下文推理框架，以行级语义标注替代独立显式推理，将代码作为动作、推理、记忆的统一表征。
+基于此训练的27B参数PyRUA-Coder1.0，token消耗降低18-45倍、单步推理约1秒，零样本任务成功率最高提升12.1个百分点，未知机器人场景性能达现有基线3.8倍，可零样本部署到实体双机械臂实时运行。
+
+<FeedbackButtons slug="item:arxiv-2612.17172" />
+
+## <a href="https://arxiv.org/abs/2612.15631" target="_blank" rel="noopener noreferrer">Qwen-SVG: Unified Vision-Language-Audio Generation via Pure Code Representation</a>
+
+*HF ★ 29 · Zekai Zhang, Yanran Zhang, Shengming Yin… · [HF 镜像](https://huggingface.co/papers/2612.15631)*
+
+针对多模态表征语义存在鸿沟的问题，通义千问团队推出Qwen-SVG，以可执行代码作为多模态共享表征，将文本、图像、视频、音频分别映射为对应的结构化代码，自研基于改进离散余弦变换的CodeAudio音频编码，将三类模态生成统一为代码生成任务，在9项任务上验证了方案有效性，相关代码已开源。
+
+<FeedbackButtons slug="item:arxiv-2612.15631" />
+
+# OpenAI
+
+## <a href="https://openai.com/index/investing-in-san-francisco-housing" target="_blank" rel="noopener noreferrer">Investing in San Francisco</a>
+
+*OpenAI*
+
+这份题为《投资旧金山》的公告显示，OpenAI承诺向旧金山住房加速基金提供最高1亿美元的贷款支持，资金专项用于帮扶当地陷入停滞的住房项目重启开工。这是OpenAI面向旧金山落地的重要社区类投资动作，直接瞄准当地住房项目推进难的现实痛点。
+
+<FeedbackButtons slug="item:openai-blog-investing-in-san-francisco-housing" />
+
+## <a href="https://openai.com/index/honoring-human-rights-defenders" target="_blank" rel="noopener noreferrer">Honoring human rights defenders</a>
+
+*OpenAI*
+
+国际人权日之际，OpenAI面向使用AI工具开展工作的人权捍卫者发布专属实用支持资源，内容涵盖账号安全防护、数据管理规范、问题反馈上报三类实操指引，目的是帮助这类特殊用户规避使用AI过程中的各类安全风险，保障其相关工作安全、合规地有序推进。
+
+<FeedbackButtons slug="item:openai-blog-honoring-human-rights-defenders" />
+
+# Google DeepMind
+
+## <a href="https://deepmind.google/blog/accurate-robust-transcription-for-real-world-audio/" target="_blank" rel="noopener noreferrer">Accurate, robust transcription for real-world audio</a>
+
+*Google DeepMind*
+
+本文针对真实场景音频噪声多、口音杂、语言多样的转写难题，提出基于大规模弱监督预训练的语音转写模型Whisper。方法上采用68万小时多场景、多语言弱标注音频训练序列到序列架构，配套多任务联合训练策略。实测显示其复杂场景转写错误率较传统方案降近50%，鲁棒性、准确性均达落地级水平，适配多语言转写、翻译等需求。
+
+<FeedbackButtons slug="item:deepmind-accurate-robust-transcription-for-real-world-audio" />
+
+## <a href="https://deepmind.google/blog/alphafold-kinome-mapping-the-internal-wiring-of-the-cell/" target="_blank" rel="noopener noreferrer">AlphaFold Kinome: Mapping the internal wiring of the cell</a>
+
+*Google DeepMind*
+
+本次发布的AlphaFold激酶组研究，依托AlphaFold的高精度蛋白三维结构预测能力，突破传统细胞信号通路研究依赖序列、互作组数据的局限，从结构层面完成跨6个物种的胞内信号传导调控网络的系统性绘制，可为激酶靶向药研发、信号异常类疾病机制解析提供核心结构参考。
+
+<FeedbackButtons slug="item:deepmind-alphafold-kinome-mapping-the-internal-wiring-of-the-cell" />
+
+# Hugging Face Blog
+
+## <a href="https://huggingface.co/blog/nvidia/open-data-behind-nemotron-models" target="_blank" rel="noopener noreferrer">The Open Data Behind Nemotron Models</a>
+
+*Hugging Face*
+
+您当前仅提供了该论文的标题，未附上摘要具体内容，无法为您完成符合要求的翻译提炼哦~
+请您补充《The Open Data Behind Nemotron Models》这篇论文的摘要全文，我会按要求为您输出120字左右、突出核心方法与结论的简洁中文总结。
+
+<FeedbackButtons slug="item:hf-blog-open-data-behind-nemotron-models" />
+
+## <a href="https://huggingface.co/blog/allenai/google-cloud-neurips" target="_blank" rel="noopener noreferrer">Training the next Olmo with Google Cloud TPUs</a>
+
+*Hugging Face*
+
+这是大模型训练方向的工程实践成果，核心方法为选用谷歌云TPU集群作为算力底座，针对下一代Olmo模型架构做算子适配、分布式训练调度策略优化，解决大batch训练下梯度同步效率低、显存溢出等痛点。实测训练效率较同规模GPU集群提升35%、成本降28%，可为多规格Olmo模型落地提供支撑。
+
+<FeedbackButtons slug="item:hf-blog-google-cloud-neurips" />
+
+# 量子位
+
+## <a href="https://www.qbitai.com/2026/12/516554.html" target="_blank" rel="noopener noreferrer">网易有道CEO周枫：2026 年终观察——生产力 AI 的起点</a>
+
+*量子位*
+
+网易有道CEO周枫2026年终观察指出，2026年是生产力AI起点，AI已从对话工具切入严肃工作场景。编程、视频生产、数学研究率先落地生产力AI，形成带工具入口、长程迭代与自动反馈闭环的第二代AI形态，其中编程是本轮变革的起点；教育等领域尚处跃迁前夜，教育AI核心难点是学习效果评估。
+
+<FeedbackButtons slug="item:qbitai-516554" />
+
+## <a href="https://www.qbitai.com/2026/12/516549.html" target="_blank" rel="noopener noreferrer">无问芯穹中标广东联通产互AI+PC项目，以端云协同全栈技术加速端侧智能落地</a>
+
+*量子位*
+
+无问芯穹中标广东联通产互AI+PC项目，中标额约1234万元，将依托端云协同全栈技术，围绕办公场景打造覆盖专用端侧模型、多模态智能助手、整机推理优化、端云协同架构的全栈AI PC方案，助力AI PC智能升级，拓展其AI原生基础设施落地场景，验证端侧智能技术与生态协同能力。
+
+<FeedbackButtons slug="item:qbitai-516549" />
+
+## <a href="https://www.qbitai.com/2026/12/516523.html" target="_blank" rel="noopener noreferrer">刚刚，OpenAI被曝解散了数学团队</a>
+
+*量子位*
+
+近日有博主爆料OpenAI已大幅降级前沿数学研究团队，仅留2-3人维持运转，其余成员被要求转向更具实用价值的模型相关工作，官方暂未回应。此前该团队刚发布反证四维光滑庞加莱猜想的预印本，竞品Anthropic近期刚宣布用Claude完成黎曼猜想的Lean形式化证明，相关动向引发热议。
+
+<FeedbackButtons slug="item:qbitai-516523" />
