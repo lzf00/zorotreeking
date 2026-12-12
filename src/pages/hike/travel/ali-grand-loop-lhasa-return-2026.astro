@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import AliLhasaReturnGuide from "@/components/travel/AliLhasaReturnGuide.astro";
+import TravelGuideStyles from "@/components/travel/TravelGuideStyles.astro";
 
 const title = "阿里大环线 · 拉萨取还车 2026";
 const description = "9 月 26 日拉萨取车，9 月 29 日住巴松顺康富氧看珠峰日落星空，全员 10 月 2 日到狮泉河，G317 经改则、色林措，10 月 4 日住班戈，5 日经纳木措回拉萨。";
@@ -16,6 +17,6 @@ const structuredData = {
 ---
 
 <BaseLayout title={title} description={description}>
-  <Fragment slot="head"><script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)}></script></Fragment>
+  <Fragment slot="head"><TravelGuideStyles /><script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)}></script></Fragment>
   <AliLhasaReturnGuide />
 </BaseLayout>

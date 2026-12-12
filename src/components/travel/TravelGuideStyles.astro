@@ -1,0 +1,14 @@
+---
+/**
+ * 路线页的外链样式（第 1214 轮）。
+ *
+ * 这几套样式（地图、路书排版）只有 8 个路线页用得上，原来是 `<style is:global>`
+ * 内联进每页的，把内联 CSS 顶到 122.9 KB（预算 120 KB）。抽成一个带 hash 的
+ * 静态文件后：内联回落到 96.7～111 KB，8 页共享一份缓存。
+ *
+ * 必须在 `<head>` 里引入（BaseLayout 的 head slot）—— 放 body 会出现
+ * 未套样式的一闪（FOUC）并带来 CLS。
+ */
+import travelGuideCss from "@/styles/travel-guide.css?url";
+---
+<link rel="stylesheet" href={travelGuideCss} />

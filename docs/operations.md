@@ -82,6 +82,31 @@ npm run build:ai-index     # 已挂在 npm run build 里，正常构建不用手
 （390px 时 h1 42px、1440px 时 70px），主题栅格 1 → 2（sm）→ 3 列（lg）；
 实测 320–1920px 六档无横向滚动。
 
+**路线页的样式外置（第 1214 轮，已解决天花板问题）**：8 个自驾路线页原来把地图/路书排版
+（约 55 KB 源码、26 KB 压缩后）用 `<style is:global>` 内联进每一页，内联 CSS 顶到
+**122906 B**（预算 122880 B），上轮只能靠 `page-weight-baseline.json` 登记放行。
+
+这一轮把那几块样式抽成 `src/styles/travel-guide.css`，用 `?url` 引入（Astro 产出带 hash 的
+`/_astro/travel-guide.<hash>.css`，8 页共享缓存），并通过 `TravelGuideStyles.astro` 放在
+`<head>`（放 body 会 FOUC + CLS）。结果：
+
+| 页面 | 之前内联 CSS | 之后 |
+|---|---|---|
+| `ali-central-loop-lhasa-lanzhou-2026` | 122906 B 超 | 99062 B 通过 |
+| `ali-grand-loop-2026` | 130947 B 超 | 113903 B 通过 |
+| 其余 6 个路线页 | 103–130 KB | 96.7–111 KB 通过 |
+
+- `scripts/page-weight-baseline.json` 因此**清空**（8 条 → 0 条）——所有页面现在都在绝对预算内，
+  闸门不再靠白名单，未来任何页面变重都会直接红。
+- 视觉等价性用 Playwright 比对：8 页 × 13 个选择器的 `font-size/color/background/display/
+  grid-template-columns/padding/margin/border` 共 67 个组合，改动前后**差异 0**。
+- 外链文件 43410 B（br 后约 9 KB），只在 8 个路线页加载。
+- 顺手否掉了一个方案：把 `cssMinify` 换成 lightningcss 只省 80 B（esbuild 已经压满），不值得引入新压缩器。
+
+**宽屏自适应**：AI 板块的容器是 `max-w-3xl lg:max-w-5xl`，标题用 `clamp()`
+（390px 时 h1 42px、1440px 时 70px），主题栅格 1 → 2（sm）→ 3 列（lg）；
+实测 320–1920px 六档无横向滚动。
+
 **路线页的内联 CSS 已到天花板**：`/hike/travel/ali-central-loop-lhasa-lanzhou-2026/` 与
 `-nagqu-chengdu-2026/` 两条是第 1213 轮前就有、但一直没登记基线的路线页，内联 CSS
 **122906 B**（预算 122880 B，超 26 B），本轮按 `scripts/check-page-weight.mjs --update-baseline`

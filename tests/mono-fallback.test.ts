@@ -32,14 +32,17 @@ test("所有等宽字体栈都挂上了兜底字面", async () => {
   const config = await read("tailwind.config.mjs");
   const mono = /mono: \[([\s\S]*?)\]/.exec(config)?.[1] ?? "";
   assert.match(mono, /"JetBrains Mono Fallback"/, "tailwind 的 font-mono 栈没挂兜底");
+  // 第 1214 轮：这三个路线组件的样式外置到 src/styles/travel-guide.css，检查跟着搬。
+  const travelCss = await read("src/styles/travel-guide.css");
+  // 逗号后不一定有空格（不同文件排版不同），别把格式当契约
+  assert.match(travelCss, /"JetBrains Mono",\s*"JetBrains Mono Fallback"/, "路线页自定义 mono 变量没挂兜底");
   for (const file of [
     "src/components/travel/RouteGuideShell.astro",
     "src/components/travel/AliCentralLoopGuide.astro",
     "src/components/travel/LhasaLanzhouGuide.astro",
   ]) {
     const source = await read(file);
-    // 逗号后不一定有空格（不同文件排版不同），别把格式当契约
-    assert.match(source, /"JetBrains Mono",\s*"JetBrains Mono Fallback"/, `${file} 的自定义 mono 变量没挂兜底`);
+    assert.doesNotMatch(source, /font-family:\s*"JetBrains Mono"/, `${file} 又硬写了 mono 字体栈（应放到 travel-guide.css）`);
   }
 });
 

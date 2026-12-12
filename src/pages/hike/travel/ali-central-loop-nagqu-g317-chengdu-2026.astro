@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import NagquG317Guide from "@/components/travel/NagquG317Guide.astro";
+import TravelGuideStyles from "@/components/travel/TravelGuideStyles.astro";
 
 const title = "川藏北线 · 那曲沿 G317 自驾成都 2026";
 const description = "那曲经索县、巴青、丁青、昌都、江达、德格、甘孜和炉霍，再转 G350 抄近成都，10 月 7 日返抵上海的条件型独立路书。";
@@ -16,6 +17,6 @@ const structuredData = {
 ---
 
 <BaseLayout title={title} description={description}>
-  <Fragment slot="head"><script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)}></script></Fragment>
+  <Fragment slot="head"><TravelGuideStyles /><script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)}></script></Fragment>
   <NagquG317Guide />
 </BaseLayout>

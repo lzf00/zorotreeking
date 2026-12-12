@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import ChuanxiLoopGuide from "@/components/travel/ChuanxiLoopGuide.astro";
+import TravelGuideStyles from "@/components/travel/TravelGuideStyles.astro";
 
 const title = "川西自驾 · 成都取还 2026";
 const description = "10 月 2 日上海飞成都取车，经阿坝、久治、色达、甘孜、巴塘、稻城亚丁、新都桥和四姑娘山，11 日回成都，12 日返沪。";
@@ -16,6 +17,6 @@ const structuredData = {
 ---
 
 <BaseLayout title={title} description={description}>
-  <Fragment slot="head"><script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)}></script></Fragment>
+  <Fragment slot="head"><TravelGuideStyles /><script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)}></script></Fragment>
   <ChuanxiLoopGuide />
 </BaseLayout>

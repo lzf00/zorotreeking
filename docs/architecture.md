@@ -5,6 +5,27 @@
 > **只想查「现在什么在跑、红了看哪里、哪些要人拍板」→ 看 [operations.md](./operations.md)**
 > （那一页只写当前状态；正式内容只写「按轮次追加」的历史与决策理由）
 
+## 路线页样式：从"每页内联"到"一份外链"（第 1214 轮）
+
+```
+之前：8 个 /hike/travel/* 页面各自把 <style is:global>（地图 + 路书排版）内联进 HTML
+      → 内联 CSS 122.9 KB（预算 120 KB），靠 page-weight-baseline.json 白名单放行
+之后：这些样式集中到 src/styles/travel-guide.css
+      → Astro 用 ?url 产出 /_astro/travel-guide.<hash>.css（43 KB，br ≈ 9 KB）
+      → <TravelGuideStyles /> 在 <head> 引入（8 页共享缓存），内联回落到 96.7–113 KB
+      → 白名单清空，闸门回到"所有页面按绝对预算"的严格状态
+```
+
+两个容易踩的点：
+
+| 点 | 说明 |
+|---|---|
+| 必须放 `<head>` | 放 body 会出现未套样式的一闪（FOUC），并让 CLS 从 0 涨起来 |
+| 抽出来的选择器必须独占 | `.route-decision-guide` / `.ali-route-atlas` / `.central-guide` / `.lhasa-lanzhou-guide` 都是页面独占前缀，所以去掉 Astro 的 scoped 处理不会串样式；反过来，**Astro scoped 的 `<style>`（带 data-astro-cid 属性）不能这样搬**，那三个 sheet 组件（`AliLhasaReturnSheet` 等）就原样留着 |
+
+`inlineStylesheets: "always"` 保持不变 —— 第 248 轮实测外链全局 CSS 会让首访 LCP 掉 0.09 分，
+只有这 8 个路线页多一个外链请求是可接受的（它们本来首屏就是图）。
+
 ## AI 板块的第三层：主题页 / 话题线页（第 1213 轮）
 
 `/ai/` 首页是一层索引，`/ai/digest-*` 是原子条目，中间缺了一层"按主题/按线读"的入口。

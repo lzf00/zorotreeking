@@ -87,7 +87,9 @@ test("基线页面的 gzip 再长 10% 也要重新审", () => {
 test("真实基线：每条都有理由，且确实超预算（没有白名单滥用）", async () => {
   const baseline = JSON.parse(await readFile(new URL("../scripts/page-weight-baseline.json", import.meta.url), "utf8"));
   const entries = Object.entries(baseline) as Array<[string, { htmlBytes: number; cssBytes: number; reason: string }]>;
-  assert.ok(entries.length > 0 && entries.length < 60, `基线条目数异常：${entries.length}`);
+  // 第 1214 轮：路线页 CSS 外置后所有页面都进了预算，基线合法地变成空文件。
+  // 所以这里只守两件事：条目数不能失控，以及每条都真的超预算（没有白名单滥用）。
+  assert.ok(entries.length < 60, `基线条目数异常：${entries.length}`);
   for (const [path, item] of entries) {
     assert.ok(item.reason && item.reason.length > 6, `${path} 缺少理由`);
     assert.match(path, /^\/.*\/$/, `${path} 路径格式不对`);

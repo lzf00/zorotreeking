@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import AliCentralLoopGuide from "@/components/travel/AliCentralLoopGuide.astro";
+import TravelGuideStyles from "@/components/travel/TravelGuideStyles.astro";
 
 const title = "阿里中线 · 那曲折返成都 2026";
 const description = "2026 年 9 月 26 日至 10 月 7 日，从拉萨取车，经狮泉河、霍尔、亚热、仁多、措勤、文布南村、尼玛到那曲，再返回拉萨还车、转场成都并按时抵达上海的 12 天独立路书。";
@@ -16,7 +17,7 @@ const structuredData = {
 ---
 
 <BaseLayout title={title} description={description}>
-  <Fragment slot="head"><script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)}></script></Fragment>
+  <Fragment slot="head"><TravelGuideStyles /><script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)}></script></Fragment>
   <AliCentralLoopGuide variant="chengdu" />
 </BaseLayout>
 

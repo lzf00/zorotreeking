@@ -64,6 +64,8 @@ test("路线卡片的移动断点字号修复还在", async () => {
   assert.match(hike, /@media \(max-width: 640px\)/, "要有移动断点");
   assert.match(hike, /\.route-card__path[\s\S]{0,400}font-size: 12px/, "路由串是那页 26% 的字符，必须 ≥12px");
 
-  const sheet = await read("src/components/travel/AliRouteOverview.astro");
+  // 第 1214 轮：路线页样式从组件外置到 src/styles/travel-guide.css（内联 CSS 超预算），
+  // 检查要跟着搬家，否则这条守门会静默失效。
+  const sheet = await read("src/styles/travel-guide.css");
   assert.match(sheet, /ali-route-day__stay-advice[\s\S]{0,900}font-size: 12px/, "住宿建议 10.6px → 12px");
 });

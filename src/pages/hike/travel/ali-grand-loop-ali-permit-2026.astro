@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import AliPermitBypassGuide from "@/components/travel/AliPermitBypassGuide.astro";
+import TravelGuideStyles from "@/components/travel/TravelGuideStyles.astro";
 
 const title = "阿里大环线 · 绕开日喀则边防证 2026";
 const description = "9 月 26 日拉萨取车。日喀则电子边境通行证停发期间不去珠峰，经拉孜、萨嘎进阿里，塔钦连住后穿札达土林，狮泉河连住可机动班公湖，G317 经色林措、纳木措于 10 月 5 日回拉萨。";
@@ -16,6 +17,6 @@ const structuredData = {
 ---
 
 <BaseLayout title={title} description={description}>
-  <Fragment slot="head"><script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)}></script></Fragment>
+  <Fragment slot="head"><TravelGuideStyles /><script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)}></script></Fragment>
   <AliPermitBypassGuide />
 </BaseLayout>

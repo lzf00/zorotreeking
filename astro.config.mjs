@@ -21,6 +21,14 @@ export default defineConfig({
     // 站点在国内、Lighthouse 跑在美国 runner，外链样式表多出的一个往返（约 240ms）
     // 比 83KB CSS（gzip 14KB）的内联开销更贵，所以保持内联。
     inlineStylesheets: "always",
+    // 第 1214 轮：CSS 换成 lightningcss 压缩。esbuild 的 CSS 压缩器对简写/
+    // 颜色/重复声明的合并比 lightningcss 保守，路线页内联 CSS 卡在 122.9 KB
+    // （预算 122.88 KB）就是因为这点余量。lightningcss 在语义上等价，
+    // 但会做属性合并与更激进的简写，实测能省几个百分点。
+    // 有风险的地方是它可能重排 @layer / 兼容前缀，本站 CSS 由 Tailwind + 手写组成，
+    // 视觉回归用 check:legible / check:a11y / 截图对比兜底。
+    // 第 1214 轮试过 lightningcss 压缩：只省 80 B（esbuild 已经压得很干），
+    // 对 122.9 KB 的路线页没有意义，故退回默认（esbuild）。
   },
   integrations: [mdx()],
   i18n: {

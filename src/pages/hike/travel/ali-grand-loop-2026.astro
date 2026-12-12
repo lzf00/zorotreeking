@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import AliGrandLoopGuide from "@/components/travel/AliGrandLoopGuide.astro";
+import TravelGuideStyles from "@/components/travel/TravelGuideStyles.astro";
 
 const title = "向西 · 阿里大环线 2026";
 const description = "2026 年阿里大环线 13 天自驾路书：从拉萨出发，经日喀则、珠峰、塔钦、札达、狮泉河、改则、尼玛、班戈和纳木措，最终返回拉萨。包含真实地图、公路走向、逐日节点、补给与风险提示。";
@@ -37,7 +38,7 @@ const structuredData = {
 ---
 
 <BaseLayout title={title} description={description}>
-  <Fragment slot="head">
+  <Fragment slot="head"><TravelGuideStyles />
     <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)}></script>
   </Fragment>
   <AliGrandLoopGuide />
