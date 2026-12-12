@@ -10,7 +10,7 @@
 |---|---|---|---|---|---|
 | 1 | 英文页里有未翻译的中文正文 | **0 个文件 / 0 处**（第 185 轮清零，此前 20 / 115） | 无：`/en/` 下日报的「今日要闻」已换成指向中文版的一句话 | 服务端生成器（stock_pusher） | `npm run check:i18n-leaks` |
 | 2 | 日报缺摘要 | **37 期 / 204 条**（10 期整期全空，27 期部分缺） | 读者看到标题+链接，页面已如实提示"本期没有摘要" | 需 LLM key（`digest-fetch --force`） | `node scripts/check-digest-placeholders.mjs --all` |
-| 3 | BLS 宏观快照变旧（成因是部署链断） | 仓库快照 `macro.fetched_at` = 2026-11-22（第 249 轮实测 8 天，超 7 天阈值）；参考期 CPI `2026-09` / 非农 `2026-11`（已是最新发布，内容本身不旧） | 页面正常显示，`check:market-age` 每周报 ❌ 太旧 | 部署流程里的行情自愈步骤因部署失败不执行（见 #6/#8 与架构文档「主机不可达」）；线上接口另见 #13 | `npm run check:market-age` |
+| 3 | BLS 宏观快照变旧（成因是部署链断） | 仓库快照 `macro.fetched_at` = 2026-11-22（第 249 轮实测 8 天，超 7 天阈值）；参考期 CPI `2026-11` / 非农 `2026-11`（已是最新发布，内容本身不旧） | 页面正常显示，`check:market-age` 每周报 ❌ 太旧 | 部署流程里的行情自愈步骤因部署失败不执行（见 #6/#8 与架构文档「主机不可达」）；线上接口另见 #13 | `npm run check:market-age` |
 | 4 | ~~美股兜底快照陈旧~~ **已修** | 0 天 | 第 137 轮起宏观（BLS）与行情（东方财富）都由 Actions 每天自动刷新 | — | `npm run check:market-age` |
 | 5 | Node 版本低于要求 | 本机 **22.23.2**；要求来自 `@astrojs/prism` 的 `engines.node >=22.23.4`（第 250 轮定位），不是 Astro 本体 | `npm install` 会告警、依赖审计被拦；构建与全站门禁实测照常通过 | 升级本机 Node 到 22.23.4+（`nvm install 22.23.4`） | `node -v` + `npm ls @astrojs/prism` |
 | 6 | nginx 三项加固未做 | 3 条 | 权限位/缓存头/错误页 | 你（见 `docs/nginx-hardening.md`） | 手工 |
