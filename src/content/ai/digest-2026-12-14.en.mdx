@@ -1,0 +1,97 @@
+---
+lang: en
+translationKey: digest-2026-12-14
+title: "Daily AI Highlights · 2026-12-14"
+description: "8 papers · Multi-source aggregation + AI summaries"
+date: 2026-12-14
+tags: [digest, auto, hf-papers, qbitai]
+category: paper
+cover: "/photos/uploads/baokemeng/baokemeng-11.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · 30-second daily recap</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Hugging Face released multiple cutting-edge research results today, including general robot agents, medical AI, and robot skill transfer</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">The second season of the Bilibili AI Creation Open Competition showcases young creativity: over half of participants are post-2000s, nearly 90% are new faces</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Ant Group points out that the real test for medical models is not on leaderboards; Baiyao Technology completed four rounds of financing in half a year to tackle virtual cell technology</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🤖 Robotics</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🏥 Medical AI</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🎮 AI Competitions</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">💸 Investment & Financing</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧬 Virtual Cells</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.18627" target="_blank" rel="noopener noreferrer">Lento 1.0: Unlocking Real-time Generalist Robot-Use Agents via Minimal-Complete Interfaces</a>
+
+*HF ★ 45 · Yixian Zhang, Yi Nie, Zuojun Li… · [HF Mirror](https://huggingface.co/papers/2612.18627)*
+
+To address the pain points of current general robot agents: high inference latency of large models and weak operational capabilities of small models, this paper proposes a minimal complete agent-robot interface paradigm. Built on Qwen3.8-27B, no reinforcement learning or real-world data is required: the open-source agent Lento 1.0 is launched solely via supervised fine-tuning on 6.6k purely simulation trajectories. Its performance is close to GPT-6 Astra, with end-to-end latency of only 0.89 seconds, more than 10 times faster than the latter, and it can adapt to unknown tasks and physical robots zero-shot.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.18627" />
+
+## <a href="https://arxiv.org/abs/2612.16318" target="_blank" rel="noopener noreferrer">LingSante-3.1-flash: Pushing the Frontier of Medical Intelligence</a>
+
+*HF ★ 41 · LingSante Team · [HF Mirror](https://huggingface.co/papers/2612.16318)*
+
+This paper launches LingSante-3.1-flash, an open-source MoE medical large model with 560B total parameters and 25B activated parameters per token, balancing general capabilities and medical professional competence. It adopts a three-stage training framework and self-developed multi-teacher distillation scheme, trained on 2.4T high-quality medical corpora, solving issues of task imbalance and teacher-student supervision conflict. It delivers outstanding performance on complex tasks in both medical and general domains, and model weights have been released publicly.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.16318" />
+
+## <a href="https://arxiv.org/abs/2612.17072" target="_blank" rel="noopener noreferrer">From My Robot to Yours: Turning Local Experience into Transferable Robot Skills</a>
+
+*HF ★ 36 · Peiyan Li, Tianyi Xia, Yunfan Lou… · [HF Mirror](https://huggingface.co/papers/2612.17072)*
+
+To address the pain point that cross-platform transfer of existing robot skills requires re-collecting data and retraining models, researchers propose the OpenSauce open-source framework, which separates general task skills from platform-specific operation interfaces, enabling cross-robot and cross-scenario transfer without new data or retraining. Experiments show that its adaptation efficiency and transfer success rate are significantly better than mainstream vision-language-action models, with adaptation costs over 100 times lower, providing a new path for the deployment of robot skills.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.17072" />
+
+## <a href="https://arxiv.org/abs/2612.17541" target="_blank" rel="noopener noreferrer">Benchmarking and Improving Robot Policies under Timing Shifts of Uncontrolled Partners</a>
+
+*HF ★ 32 · Hyeongmin Lee, Seonghu Jeon, Sunghwan Hong… · [HF Mirror](https://huggingface.co/papers/2612.17541)*
+
+To address the weak ability of robot demonstration learning strategies collaborating with uncontrolled partners to adapt to partners' timing shifts, this research built the CollaParte benchmark for testing. It found that existing strategies copy the demonstration timeline directly, and the root cause of failure is the action leakage problem of action segmentation. The study further proposes three simple correction schemes under Fermata, which can double the strategy success rate in long pause scenarios, and increase the success rate from 22% to 50% for physical robots in 8-second pause scenarios.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.17541" />
+
+## <a href="https://arxiv.org/abs/2612.18985" target="_blank" rel="noopener noreferrer">Action-Conditioned Video World Model as a Generalist Robotic Data Platform</a>
+
+*HF ★ 24 · Weiyang Jin, Haoyu Wu, Songchun Zhang… · [HF Mirror](https://huggingface.co/papers/2612.18985)*
+
+To address the pain point that existing robot videos lack corresponding action annotations, the team built the Echo-RoboWorld platform, which adapts action-conditioned video world models to head-mounted perspectives and simultaneously generates dual-arm end-effector guidance targets. Its generation quality outperforms public baselines; expanding the dataset can significantly reduce action loss, and replacing 20% of simulation perspective data during fine-tuning can improve Elo by 52, verifying that a single world model can serve as a general data platform for robot pretraining and fine-tuning.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.18985" />
+
+# QbitAI
+
+## <a href="https://www.qbitai.com/2026/12/517224.html" target="_blank" rel="noopener noreferrer">Over half are post-2000s, nearly 90% of contestants are new faces: Young creativity emerges in the second season of Bilibili AI Creation Open Competition</a>
+
+*QbitAI*
+
+The second season of the Bilibili AI Creation Open Competition has upgraded its competition system, launching a joint AI and user voting mode for the first time. Since the start of the competition, it has attracted nearly 7,000 creators who submitted over 15,000 works. Over half of the participants are post-2000s, nearly 90% are new faces, and viewership has doubled compared to the same period of the previous season. A Windows simulator embedded in Bilibili created by a 14-year-old UP Master went viral, driving the "put everything into Bilibili" trend to become a popular track, with creators from multiple circles participating and a large number of cross-scenario creative works emerging.
+
+<FeedbackButtons lang="en" slug="item:qbitai-517224" />
+
+## <a href="https://www.qbitai.com/2026/12/517194.html" target="_blank" rel="noopener noreferrer">Gu Jinjie of Ant Group: The real test for medical models is not on leaderboards | MEET2027</a>
+
+*QbitAI*
+
+Gu Jinjie, head of Ant Group's Bailing Medical LLM, proposed at the MEET2027 Summit that medical large models should not only chase high scores on overseas leaderboards, but need to break free from the constraints of standard answers, focus on medical human-machine alignment, and provide executable solutions combined with patients' actual diagnosis and treatment conditions. In the future, industry competition will shift from pure capability comparison to "intelligence efficiency ratio", that is, effective output per unit of input, and also need to adapt to the interaction needs of sinking markets and elderly groups.
+
+<FeedbackButtons lang="en" slug="item:qbitai-517194" />
+
+## <a href="https://www.qbitai.com/2026/12/517193.html" target="_blank" rel="noopener noreferrer">Baiyao Technology completed four rounds of financing in half a year, launches "Moon Landing Program" to overcome three major challenges of virtual cells</a>
+
+*QbitAI*
+
+Baiyao Technology completed four rounds of financing in half a year, with funds invested in underlying virtual cell technology research and development, commercial deployment, and talent recruitment. It already has the capability of a cross-scale coupled virtual cell platform, its self-developed CellOS was selected for AAAI, multiple core technologies have been deployed, and an industrial ecosystem has been built. It recently launched the "Moon Landing Program", which will overcome three major deployment difficulties including zero-shot generalization, to promote AI virtual cells to become infrastructure for life science research and development.
+
+<FeedbackButtons lang="en" slug="item:qbitai-517193" />
