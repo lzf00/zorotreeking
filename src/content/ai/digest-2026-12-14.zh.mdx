@@ -1,0 +1,97 @@
+---
+lang: zh
+translationKey: digest-2026-12-14
+title: "AI 每日精选 · 2026-12-14"
+description: "8 篇论文 · 多源聚合 + AI 摘要"
+date: 2026-12-14
+tags: [digest, auto, hf-papers, qbitai]
+category: paper
+cover: "/photos/uploads/baokemeng/baokemeng-11.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · 30 秒看完今日</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Hugging Face今日发布通用机器人代理、医疗AI、机器人技能迁移等多项前沿研究成果</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">B站AI创造公开赛第二赛季涌现年轻创造力，00后占比过半，近九成为新面孔</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">蚂蚁提出医疗模型核心考场不在榜单，百曜科技半年完成四轮融资攻坚虚拟细胞技术</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🤖 机器人</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🏥 医疗AI</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🎮 AI赛事</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">💸 投融资</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧬 虚拟细胞</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.18627" target="_blank" rel="noopener noreferrer">Lento 1.0: Unlocking Real-time Generalist Robot-Use Agents via Minimal-Complete Interfaces</a>
+
+*HF ★ 45 · Yixian Zhang, Yi Nie, Zuojun Li… · [HF 镜像](https://huggingface.co/papers/2612.18627)*
+
+针对当前通用机器人智能体存在大模型推理延迟高、小模型操作能力弱的痛点，本文提出最小完备智能体-机器人接口范式，基于Qwen3.8-27B，无需强化学习或真实数据，仅通过纯仿真6.6k轨迹监督微调推出开源智能体Lento 1.0。其性能接近GPT-6 Astra，端到端延迟仅0.89秒，较后者快10倍以上，可零样本适配未知任务与实体机器人。
+
+<FeedbackButtons slug="item:arxiv-2612.18627" />
+
+## <a href="https://arxiv.org/abs/2612.16318" target="_blank" rel="noopener noreferrer">LingSante-3.1-flash: Pushing the Frontier of Medical Intelligence</a>
+
+*HF ★ 41 · LingSante Team · [HF 镜像](https://huggingface.co/papers/2612.16318)*
+
+本文推出开源混合专家医疗大模型LingSante-3.1-flash，总参数560B、单token激活参25B，兼顾通用能力与医疗专业能力。采用三阶段训练框架与自研多教师蒸馏方案，基于2.4T高质量医疗语料训练，解决任务不均衡、师生监督冲突问题，在医疗及通用域复杂任务表现优异，模型权重已公开。
+
+<FeedbackButtons slug="item:arxiv-2612.16318" />
+
+## <a href="https://arxiv.org/abs/2612.17072" target="_blank" rel="noopener noreferrer">From My Robot to Yours: Turning Local Experience into Transferable Robot Skills</a>
+
+*HF ★ 36 · Peiyan Li, Tianyi Xia, Yunfan Lou… · [HF 镜像](https://huggingface.co/papers/2612.17072)*
+
+针对现有机器人技能跨平台迁移需重采数据、重训模型的痛点，研究者提出OpenSauce开源框架，将通用任务技能与平台专属操作接口分离，无需新数据或重训即可实现跨机器人、场景迁移。实验显示其适配效率、迁移成功率均显著优于主流视觉语言动作类模型，适配成本低百倍以上，为机器人技能落地提供新路径。
+
+<FeedbackButtons slug="item:arxiv-2612.17072" />
+
+## <a href="https://arxiv.org/abs/2612.17541" target="_blank" rel="noopener noreferrer">Benchmarking and Improving Robot Policies under Timing Shifts of Uncontrolled Partners</a>
+
+*HF ★ 32 · Hyeongmin Lee, Seonghu Jeon, Sunghwan Hong… · [HF 镜像](https://huggingface.co/papers/2612.17541)*
+
+针对与不受控伙伴协作的机器人演示学习策略适配伙伴时序偏移能力弱的问题，该研究搭建CollaParte基准开展测试，发现现有策略照搬演示时序、失败根源为动作分块的动作泄漏问题，进而提出Fermata三套简单修正方案，可使长暂停场景下策略成功率翻倍，实体机器人8秒暂停场景成功率从22%升至50%。
+
+<FeedbackButtons slug="item:arxiv-2612.17541" />
+
+## <a href="https://arxiv.org/abs/2612.18985" target="_blank" rel="noopener noreferrer">Action-Conditioned Video World Model as a Generalist Robotic Data Platform</a>
+
+*HF ★ 24 · Weiyang Jin, Haoyu Wu, Songchun Zhang… · [HF 镜像](https://huggingface.co/papers/2612.18985)*
+
+针对现有机器人视频缺乏对应动作标注的痛点，团队构建Echo-RoboWorld平台，将动作条件视频世界模型适配头戴视角，同步生成双臂末端引导目标。其生成质量优于公开基线，扩数据集可显著降低动作损失，微调时替换20%仿真视角数据可提升52 Elo，验证了单世界模型可作为机器人预训练、微调的通用数据平台。
+
+<FeedbackButtons slug="item:arxiv-2612.18985" />
+
+# 量子位
+
+## <a href="https://www.qbitai.com/2026/12/517224.html" target="_blank" rel="noopener noreferrer">00后占比过半，近九成参赛者是新面孔，B站AI创造公开赛第二赛季涌现年轻创造力</a>
+
+*量子位*
+
+B站AI创造公开赛第二赛季升级赛制，首推AI与用户联合评选模式。开赛以来吸引近7000名创作者投稿超1.5万件，00后参赛者占比过半、近九成为新人，播放量较上季同期翻倍。14岁UP主创作的B站内嵌Windows模拟器走红，带动“万物装进B站”成为热门赛道，多圈层创作者参与，涌现大量跨场景创意作品。
+
+<FeedbackButtons slug="item:qbitai-517224" />
+
+## <a href="https://www.qbitai.com/2026/12/517194.html" target="_blank" rel="noopener noreferrer">蚂蚁顾进杰：医疗模型的真正考场不在榜单｜MEET2027</a>
+
+*量子位*
+
+蚂蚁百灵医疗大模型负责人顾进杰在MEET2027峰会上提出，医疗大模型不能只追逐海外榜单高分，需跳出标准答案桎梏，以医学人机对齐为核心，结合患者真实诊疗条件给出可执行方案。未来行业竞争将从纯能力比拼转向“智效比”，即单位投入的有效产出，还要适配下沉市场、老年群体的交互需求。
+
+<FeedbackButtons slug="item:qbitai-517194" />
+
+## <a href="https://www.qbitai.com/2026/12/517193.html" target="_blank" rel="noopener noreferrer">百曜科技半年内完成四轮融资，启动“登月计划”攻克虚拟细胞三座大山</a>
+
+*量子位*
+
+百曜科技半年内完成四轮融资，资金投向虚拟细胞底层技术研发、商业化落地及人才引进。其已具备跨尺度耦合虚拟细胞平台能力，自研CellOS入选AAAI，落地多项核心技术并搭建产业生态。近期启动“登月计划”，将攻克零样本泛化等三大落地难点，推动AI虚拟细胞成为生命科学研发基建。
+
+<FeedbackButtons slug="item:qbitai-517193" />
