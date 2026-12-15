@@ -1,0 +1,125 @@
+---
+lang: zh
+translationKey: digest-2026-12-15
+title: "AI 每日精选 · 2026-12-15"
+description: "11 篇论文 · 多源聚合 + AI 摘要"
+date: 2026-12-15
+tags: [digest, auto, hf-papers, openai, hf-blog, qbitai]
+category: paper
+cover: "/photos/uploads/baokemeng/baokemeng-12.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · 30 秒看完今日</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Hugging Face发布多项AI新技术，覆盖物理研究基准、3D识别、通用OCR、大模型训练引擎等领域</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">OpenAI公布两项新动态，联合NORAD升级圣诞老人追踪项目，推出全新Skydive技术</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">国内AI领域多成果落地，涵盖卢浮宫3D重建、物理AI方案、旗舰级超节点发布等</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🤖开源技术</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🎄海外动态</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🇨🇳国产成果</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🏗️3D应用</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">📐物理研究</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.18501" target="_blank" rel="noopener noreferrer">OpenPhysics-Bench: Measuring Autonomous AI Research at the Frontier of Physics</a>
+
+*HF ★ 85 · Yixiong Chen, Yue Ma, Shujia Liang… · [HF 镜像](https://huggingface.co/papers/2612.18501)*
+
+该研究推出OpenPhysics-Bench物理自主科研基准，覆盖7个物理子域共50项任务（含41个开放问题），配套程序化验证器并经专家校验。测试20种模型配置的1200次运行后发现，AI在30个开放问题上突破现有研究参考，还产出35项新成果，含量子纠错、三体轨道、麦克斯韦猜想相关突破。
+
+<FeedbackButtons slug="item:arxiv-2612.18501" />
+
+## <a href="https://arxiv.org/abs/2612.19038" target="_blank" rel="noopener noreferrer">ArcheOne-3D: Grounding Any 3D Object in the Wild</a>
+
+*HF ★ 63 · Dingkang Liang, Sifan Tu, Yilin Zhao… · [HF 镜像](https://huggingface.co/papers/2612.19038)*
+
+针对现有多模态大模型多为2D导向、无法适配物理世界3D交互需求的问题，研究团队提出原生3D多模态大模型ArcheOne-3D，配套构建覆盖多类3D定位任务的大规模数据集，支持通过文本指令输出3D包围盒、可融合深度输入提升感知能力。实验显示其性能优于专用3D定位模型，基于它的机器人模型在RoboTwin2.0上成功率提升4.2%，落地潜力突出。
+
+<FeedbackButtons slug="item:arxiv-2612.19038" />
+
+## <a href="https://arxiv.org/abs/2612.21728" target="_blank" rel="noopener noreferrer">AuxGeoWAM: Auxiliary Geometry Denoising for World Action Models</a>
+
+*HF ★ 42 · ZhiYuan Feng, Zhenhua Liu, Yu Deng… · [HF 镜像](https://huggingface.co/papers/2612.21728)*
+
+针对现有世界动作模型（WAM）缺乏3D几何约束、微小深度误差易导致机器人操作失败的问题，本文提出AuxGeoWAM：新增辅助几何扩散Transformer对当前及未来点云去噪，采用不对称注意力实现训练期几何监督、无推理依赖，部署无需额外几何输入。该方法在多类仿真、真实操作任务上较基线最高提升22.5个百分点，性能优异。
+
+<FeedbackButtons slug="item:arxiv-2612.21728" />
+
+## <a href="https://arxiv.org/abs/2612.19433" target="_blank" rel="noopener noreferrer">OpenOCRv2 Technical Report: Towards the 2.0 Era of Open-Source General OCR Systems</a>
+
+*HF ★ 34 · Xingsong Ye, Yongkun Du, Yuchen Su… · [HF 镜像](https://huggingface.co/papers/2612.19433)*
+
+现有通用多模态模型做OCR易幻觉、难端侧部署，初代专用OCR能力有限。OpenOCRv2搭建异构标注的自动化数据引擎，生成超9千万识别切图、9百万检测训练数据，搭配总参数量低于50M的轻量化检测+识别模块。经35项任务测试，29项跻身专用OCR前三，通用OCR性能达SOTA，推理速度不输主流方案。
+
+<FeedbackButtons slug="item:arxiv-2612.19433" />
+
+## <a href="https://arxiv.org/abs/2612.20313" target="_blank" rel="noopener noreferrer">NexTron: Next-Generation Training Engine for Frontier Models</a>
+
+*HF ★ 31 · Zhengqing Yuan, Jiahao Li, Qin Zhang · [HF 镜像](https://huggingface.co/papers/2612.20313)*
+
+Physion Labs推出跨GPU通用训练引擎NexTron，采用内存中心架构，将模型持久态存放于主机内存，GPU显存仅保留计算工作集，解耦了模型规模、训练效率对GPU显存的强依赖。实测其吞吐量是Megatron、DeepSpeed等主流框架的1.13~21.4倍，BF16算力利用率最高达54.9%，支持2.8T参数模型百万上下文全量训练，适配多厂商显卡，同等硬件下可训更大模型、算力效率提升显著。
+
+<FeedbackButtons slug="item:arxiv-2612.20313" />
+
+# OpenAI
+
+## <a href="https://openai.com/index/norad-tracks-santa-2026" target="_blank" rel="noopener noreferrer">OpenAI and NORAD bring more holiday magic to “NORAD Tracks Santa”</a>
+
+*OpenAI*
+
+OpenAI联合北美防空司令部（NORAD）升级经典节日项目“NORAD追踪圣诞老人”，在节日工坊板块新增三项互动玩法：用户可自主装扮精灵、设计个性化玩具，还能改编创作经典节日故事，通过高自由度的创意互动，为项目增添更多节日趣味，给用户带来更强的参与感与新鲜感。
+
+<FeedbackButtons slug="item:openai-blog-norad-tracks-santa-2026" />
+
+## <a href="https://openai.com/index/meet-skydive" target="_blank" rel="noopener noreferrer">Meet Skydive</a>
+
+*OpenAI*
+
+名为Skydive的新型工具拓展了ChatGPT的能力边界，使其可实时感知并操作Mac设备。用户可通过文字输入或语音下达操作指令，还能在工具执行任务的过程中随时对动作进行引导调整。该工具打通了大语言模型与本地硬件的交互链路，为用户提供了更高效、低门槛的Mac设备操作路径。
+
+<FeedbackButtons slug="item:openai-blog-meet-skydive" />
+
+# Hugging Face Blog
+
+## <a href="https://huggingface.co/blog/ibm-research/programmatic-inference" target="_blank" rel="noopener noreferrer">Programmatic Inference: Compiling Requests into Self-Verifying Programs</a>
+
+*Hugging Face*
+
+本文提出编程式推理新框架，核心方法是将用户自然语言请求自动编译为内嵌自验证模块的可执行程序，替代大模型直接生成回答的传统范式：运行程序输出结果，配套自验证逻辑可自动排查逻辑偏差、计算错误。实验显示，该方法在数学推理、复杂工具调用等任务上准确率较思维链范式提升明显，错误可溯源，可靠性更强。
+
+<FeedbackButtons slug="item:hf-blog-programmatic-inference" />
+
+# 量子位
+
+## <a href="https://www.qbitai.com/2026/12/517454.html" target="_blank" rel="noopener noreferrer">国产AI用代码重建了整个卢浮宫，居然还是个Flash模型！</a>
+
+*量子位*
+
+商汤最新发布的国产Flash版大模型日日新SenseNova 6.9 Flash，可自主编写代码调用Blender工具，无需额外人工干预，从空地开始完整重建卢浮宫全场景，还附带塞纳河畔夜景。该模型代码转视频、交互设计等视觉创作能力显著提升，在1T参数以内模型中综合得分领先，部分评测表现超过约3T参数规模的大模型。
+
+<FeedbackButtons slug="item:qbitai-517454" />
+
+## <a href="https://www.qbitai.com/2026/12/517395.html" target="_blank" rel="noopener noreferrer">物理AI撞墙？群核用机器狗+3D高斯爆改数据流水线，硅谷巨头排队上车</a>
+
+*量子位*
+
+当前物理AI落地面临高质量训练数据至少千倍的缺口，群核科技明确大模型不会吞噬空间智能，后者是大模型对接物理世界的核心桥梁，近日发布SpatialVerse训练方案，以机器狗+3D高斯技术重构数据流水线填补供给短板，相关布局已获硅谷巨头关注。
+
+<FeedbackButtons slug="item:qbitai-517395" />
+
+## <a href="https://www.qbitai.com/2026/12/517388.html" target="_blank" rel="noopener noreferrer">国产超节点，“旗舰”来了！</a>
+
+*量子位*
+
+OpenAI新发布的GPT-6.3 Astra支持24小时连续自主作业，多轮推理、工具调用场景下Token消耗陡增数十倍，倒逼AI基础设施升级。12月15日中科曙光在HAIC2026大会发布国产超节点旗舰scaleX192，实现单柜192卡全互连，还推出十万卡级训推一体超集群方案，突破传统跨节点通信瓶颈，升级国产AI基建架构。
+
+<FeedbackButtons slug="item:qbitai-517388" />
