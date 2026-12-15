@@ -1,0 +1,125 @@
+---
+lang: en
+translationKey: digest-2026-12-15
+title: "Daily AI Highlights · 2026-12-15"
+description: "11 papers · Multi-source aggregation + AI summaries"
+date: 2026-12-15
+tags: [digest, auto, hf-papers, openai, hf-blog, qbitai]
+category: paper
+cover: "/photos/uploads/baokemeng/baokemeng-12.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · 30-second recap of today's content</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Hugging Face released multiple new AI technologies, covering fields including physics research benchmarks, 3D recognition, general OCR, and large model training engines</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">OpenAI announced two new updates: partnering with NORAD to upgrade the Santa Tracker program, and launching the all-new Skydive technology</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Multiple achievements have been launched in China's AI sector, covering 3D reconstruction of the Louvre, physical AI solutions, and the release of flagship super nodes</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🤖 Open Source Tech</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🎄 Overseas Updates</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🇨🇳 China-made Achievements</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🏗️ 3D Applications</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">📐 Physics Research</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.18501" target="_blank" rel="noopener noreferrer">OpenPhysics-Bench: Measuring Autonomous AI Research at the Frontier of Physics</a>
+
+*HF ★ 85 · Yixiong Chen, Yue Ma, Shujia Liang… · [HF Mirror](https://huggingface.co/papers/2612.18501)*
+
+This research introduces OpenPhysics-Bench, an autonomous physics research benchmark covering 50 tasks across 7 physics subdomains (including 41 open problems), paired with a programmatic verifier and validated by experts. After testing 1200 runs across 20 model configurations, it was found that AI outperformed existing research references on 30 open problems, and produced 35 new achievements including breakthroughs related to quantum error correction, three-body orbits, and the Maxwell conjecture.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.18501" />
+
+## <a href="https://arxiv.org/abs/2612.19038" target="_blank" rel="noopener noreferrer">ArcheOne-3D: Grounding Any 3D Object in the Wild</a>
+
+*HF ★ 63 · Dingkang Liang, Sifan Tu, Yilin Zhao… · [HF Mirror](https://huggingface.co/papers/2612.19038)*
+
+To address the issue that existing multimodal large models are mostly 2D-oriented and cannot adapt to 3D interaction needs of the physical world, the research team proposed the native 3D multimodal large model ArcheOne-3D, paired with a large-scale dataset covering multiple types of 3D localization tasks. It supports outputting 3D bounding boxes via text instructions, and can integrate depth input to improve perception capabilities. Experiments show its performance outperforms dedicated 3D localization models, and the robot model built on it saw a 4.2% increase in success rate on RoboTwin 2.0, with outstanding deployment potential.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.19038" />
+
+## <a href="https://arxiv.org/abs/2612.21728" target="_blank" rel="noopener noreferrer">AuxGeoWAM: Auxiliary Geometry Denoising for World Action Models</a>
+
+*HF ★ 42 · ZhiYuan Feng, Zhenhua Liu, Yu Deng… · [HF Mirror](https://huggingface.co/papers/2612.21728)*
+
+To address the problem that existing World Action Models (WAM) lack 3D geometric constraints, and minor depth errors can easily lead to robot operation failures, this paper proposes AuxGeoWAM: it adds an auxiliary geometric diffusion Transformer to denoise current and future point clouds, uses asymmetric attention to achieve geometric supervision during training without inference dependencies, and requires no additional geometric input for deployment. This method outperforms the baseline by up to 22.5 percentage points across multiple simulation and real operation tasks, with excellent performance.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.21728" />
+
+## <a href="https://arxiv.org/abs/2612.19433" target="_blank" rel="noopener noreferrer">OpenOCRv2 Technical Report: Towards the 2.0 Era of Open-Source General OCR Systems</a>
+
+*HF ★ 34 · Xingsong Ye, Yongkun Du, Yuchen Su… · [HF Mirror](https://huggingface.co/papers/2612.19433)*
+
+Existing general-purpose multimodal models are prone to hallucination when performing OCR and are difficult to deploy on edge devices, while the first generation of dedicated OCR has limited capabilities. OpenOCRv2 has built an automated data engine with heterogeneous annotation, generating over 90 million recognition cropped images and 9 million detection training data, paired with lightweight detection + recognition modules with total parameters less than 50M. Tested across 35 tasks, it ranks among the top 3 dedicated OCR solutions in 29 tasks, achieves SOTA performance in general OCR, and its inference speed is on par with mainstream solutions.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.19433" />
+
+## <a href="https://arxiv.org/abs/2612.20313" target="_blank" rel="noopener noreferrer">NexTron: Next-Generation Training Engine for Frontier Models</a>
+
+*HF ★ 31 · Zhengqing Yuan, Jiahao Li, Qin Zhang · [HF Mirror](https://huggingface.co/papers/2612.20313)*
+
+Physion Labs launched NexTron, a cross-GPU general-purpose training engine that adopts a memory-centric architecture, storing the persistent state of the model in host memory, with GPU VRAM only retaining the computing working set, decoupling the strong dependence of model scale and training efficiency on GPU VRAM. Actual measurements show its throughput is 1.13~21.4 times that of mainstream frameworks such as Megatron and DeepSpeed, with BF16 computing power utilization reaching up to 54.9%. It supports full training of 2.8T parameter models with million-length context, is compatible with GPUs from multiple manufacturers, and can train larger models with the same hardware, with significantly improved computing efficiency.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.20313" />
+
+# OpenAI
+
+## <a href="https://openai.com/index/norad-tracks-santa-2026" target="_blank" rel="noopener noreferrer">OpenAI and NORAD bring more holiday magic to “NORAD Tracks Santa”</a>
+
+*OpenAI*
+
+OpenAI partnered with the North American Aerospace Defense Command (NORAD) to upgrade the classic holiday program "NORAD Tracks Santa", adding three interactive features to the Holiday Workshop section: users can customize elves, design personalized toys, and adapt and create classic holiday stories. These highly free creative interactions add more holiday fun to the program, bringing users a stronger sense of participation and freshness.
+
+<FeedbackButtons lang="en" slug="item:openai-blog-norad-tracks-santa-2026" />
+
+## <a href="https://openai.com/index/meet-skydive" target="_blank" rel="noopener noreferrer">Meet Skydive</a>
+
+*OpenAI*
+
+The new tool called Skydive expands the capability boundaries of ChatGPT, enabling it to perceive and operate Mac devices in real time. Users can issue operation instructions via text input or voice, and can also guide and adjust actions at any time while the tool is executing tasks. This tool opens up the interaction link between large language models and local hardware, providing users with a more efficient, low-threshold way to operate Mac devices.
+
+<FeedbackButtons lang="en" slug="item:openai-blog-meet-skydive" />
+
+# Hugging Face Blog
+
+## <a href="https://huggingface.co/blog/ibm-research/programmatic-inference" target="_blank" rel="noopener noreferrer">Programmatic Inference: Compiling Requests into Self-Verifying Programs</a>
+
+*Hugging Face*
+
+This paper proposes a new programmatic inference framework, whose core method is to automatically compile user natural language requests into executable programs with built-in self-verification modules, replacing the traditional paradigm where large models directly generate answers: the program runs to output results, and the supporting self-verification logic can automatically troubleshoot logical deviations and calculation errors. Experiments show that the accuracy of this method on tasks such as mathematical reasoning and complex tool calling is significantly improved compared to the chain-of-thought paradigm, with traceable errors and higher reliability.
+
+<FeedbackButtons lang="en" slug="item:hf-blog-programmatic-inference" />
+
+# QbitAI
+
+## <a href="https://www.qbitai.com/2026/12/517454.html" target="_blank" rel="noopener noreferrer">Domestic AI reconstructed the entire Louvre with code, and it's a Flash model!</a>
+
+*QbitAI*
+
+SenseTime's newly released domestic Flash version large model SenseNova 6.9 Flash can independently write code to call Blender tools, complete full-scene reconstruction of the Louvre from empty ground without additional manual intervention, and even include the night view of the Seine River. The model's visual creation capabilities such as code-to-video and interactive design have been significantly improved, leading in comprehensive scores among models with less than 1T parameters, and outperforming large models with around 3T parameters in some evaluations.
+
+<FeedbackButtons lang="en" slug="item:qbitai-517454" />
+
+## <a href="https://www.qbitai.com/2026/12/517395.html" target="_blank" rel="noopener noreferrer">Physical AI hitting a wall? Coohom revamps data pipeline with quadruped robots + 3D Gaussian, Silicon Valley giants are lining up to adopt it</a>
+
+*QbitAI*
+
+Currently, the deployment of physical AI faces a gap of at least 1000 times the required high-quality training data. Coohom has made it clear that large models will not replace spatial intelligence, which is the core bridge for large models to connect with the physical world. It recently released the SpatialVerse training solution, which reconstructs the data pipeline with quadruped robots + 3D Gaussian technology to fill the supply gap, and its related layout has attracted the attention of Silicon Valley giants.
+
+<FeedbackButtons lang="en" slug="item:qbitai-517395" />
+
+## <a href="https://www.qbitai.com/2026/12/517388.html" target="_blank" rel="noopener noreferrer">Domestic super node, the "flagship" is here!</a>
+
+*QbitAI*
+
+OpenAI's newly released GPT-6.3 Astra supports 24 hours of continuous autonomous operation, and its Token consumption in multi-round inference and tool calling scenarios has increased sharply by dozens of times, forcing the upgrade of AI infrastructure. On December 15, Sugon released the domestic flagship super node scaleX192 at the HAIC2026 conference, realizing full interconnection of 192 cards per cabinet, and also launched a 100,000-card level integrated training and inference super cluster solution, breaking through the traditional cross-node communication bottleneck and upgrading the domestic AI infrastructure architecture.
+
+<FeedbackButtons lang="en" slug="item:qbitai-517388" />
