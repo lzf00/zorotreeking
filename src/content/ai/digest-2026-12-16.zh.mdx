@@ -1,0 +1,151 @@
+---
+lang: zh
+translationKey: digest-2026-12-16
+title: "AI 每日精选 · 2026-12-16"
+description: "14 篇论文 · 多源聚合 + AI 摘要"
+date: 2026-12-16
+tags: [digest, auto, hf-papers, openai, deepmind, hf-blog, qbitai]
+category: paper
+cover: "/photos/uploads/baokemeng/baokemeng-14.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · 30 秒看完今日</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">DeepMind、OpenAI、Hugging Face等机构今日密集发布多模态、自进化框架等多领域AI前沿研究成果</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">国内AI厂商推出持续在线大模型、多场景交互AI硬件等多款商业化落地产品方案</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">OpenAI最新项目Skydive发布即遭逆向，相关开源项目GitHub快速斩获6.3k星引发行业热议</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔥模型发布</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧠多模态</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🤖落地应用</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">⚡开源热点</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">💡科研赋能</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.22573" target="_blank" rel="noopener noreferrer">360°-JEPA: Latent Prediction Is All You Need</a>
+
+*HF ★ 105 · Yao Zhang, Shijie Lian, Bin Yu… · [HF 镜像](https://huggingface.co/papers/2612.22573)*
+
+本文提出360°-JEPA隐层预训练方法，利用360全景的物理射线对应关系，无需修改编码器结构或添加任务先验，仅预测动量教师的对齐射线表示即可完成训练。该方案训练高效、推理无额外开销，适配绝大多数主流骨干，大幅提升全景感知精度，几乎消弭朝向性能差，还配套了专用评测基准与数据集。
+
+<FeedbackButtons slug="item:arxiv-2612.22573" />
+
+## <a href="https://arxiv.org/abs/2612.22951" target="_blank" rel="noopener noreferrer">Just-in-Time Worlds: An Agentic World Model That Grows Where You Go</a>
+
+*HF ★ 50 · Canyu Zhao, Xunzhi Xiang, Zhu Yu… · [HF 镜像](https://huggingface.co/papers/2612.22951)*
+
+针对视频模型无显式世界态、编码智能体难实时生成精细视效的痛点，该研究提出JiT-World动态世界模型：以2D框为衔接接口，编码智能体按需生成3D空间框与NPC逻辑，投影为2D框后结合相机位姿关联的历史帧，由视频模型渲染内容，无需昂贵3D标注。该方案实现可探索的按需生成世界，兼具交互性与真实感，可复用两类模型后续技术进展。
+
+<FeedbackButtons slug="item:arxiv-2612.22951" />
+
+## <a href="https://arxiv.org/abs/2612.11004" target="_blank" rel="noopener noreferrer">AV-DuplexBench: Benchmarking Interaction Dynamics in Full-Duplex Audio-Visual Dialogue</a>
+
+*HF ★ 33 · Yijing Chen, Shaojie Zhang, Kaipeng Huang… · [HF 镜像](https://huggingface.co/papers/2612.11004)*
+
+针对现有音视频对话基准交互动态覆盖不全、无法统一评估助手行为切换/保持能力的缺陷，研究者推出全双工音视频交互基准AV-DuplexBench，按助手状态、提示模态、预期行为三维度划分8类场景，落地为9项任务共845条标注片段，用专项指标加调和均值计算综合评分。实测显示现有系统在自身发言时结合视觉决策、平衡行为切换与保持的表现仍有明显短板。
+
+<FeedbackButtons slug="item:arxiv-2612.11004" />
+
+## <a href="https://arxiv.org/abs/2612.21257" target="_blank" rel="noopener noreferrer">InnovatorVL-v2: A Multimodal Large Language Model for Scientific Discovery and Industry</a>
+
+*HF ★ 29 · Tianle Niu, Junjie Chen, Yuhang Han… · [HF 镜像](https://huggingface.co/papers/2612.21257)*
+
+面向科研与产业场景，本文推出基于Qwen3.5-9B基座的90亿参数多模态大模型InnovatorVL-v2，采用系统化语料筛选、递归自优化、失败引导指令合成、排序混合优化及独创的视觉证据校准强化学习机制训练。22项基准测试中其通用、科学、空间理解能力均领跑同类模型，较基座科学理解提升17.7个点，21项测试性能优于基座。
+
+<FeedbackButtons slug="item:arxiv-2612.21257" />
+
+## <a href="https://arxiv.org/abs/2612.24800" target="_blank" rel="noopener noreferrer">Sage Evolve: A Self-Evolving Framework Driven by Blackbox Dynamic Observation</a>
+
+*HF ★ 25 · Guangran Cheng, Youqing Fang, Xincong Hu… · [HF 镜像](https://huggingface.co/papers/2612.24800)*
+
+针对大模型训练后静态评估基准易饱和、易被针对性刷分的痛点，该研究提出开源自进化框架Sage Evolve，采用双循环架构：评估端Sage Atlas组件通过黑盒动态题库、能力矩阵等设计避免数据泄露，训练端依托实验树记忆等实现迭代优化。将其应用于35B参数MoE模型后，多项长文本、综合能力基准成绩显著优于基线，迁移效果突出。
+
+<FeedbackButtons slug="item:arxiv-2612.24800" />
+
+# OpenAI
+
+## <a href="https://openai.com/index/the-judgement-bubble" target="_blank" rel="noopener noreferrer">The judgement bubble</a>
+
+*OpenAI*
+
+《判断泡沫》由学者赫曼斯·阿斯瓦塔姆、艾略特·莫克斯基合著，聚焦超级智能AI落地场景下人类判断的存续价值问题，以“采纳建议的成本”为核心分析切入点，论证即便超级AI性能远超人类，高昂的AI建议取用成本仍会为人类自主判断留出充足空间，为AI时代人类决策角色定位提供了新视角。
+
+<FeedbackButtons slug="item:openai-blog-the-judgement-bubble" />
+
+## <a href="https://openai.com/index/dynamic-weird-machine-programming" target="_blank" rel="noopener noreferrer">Dynamic Weird Machine Programming</a>
+
+*OpenAI*
+
+这篇题为《动态怪异机器编程》的研究披露，OpenAI采用GPT-6 Cyber大模型结合动态怪异机器编程技术，针对NGINX存在的HTTP/2协议漏洞开展可利用性评估，测试结果显示，该类漏洞中部分缺陷的稳定可利用程度明显高于业内此前的普遍预判，为高危漏洞的风险定级和应急响应提供了新参考。
+
+<FeedbackButtons slug="item:openai-blog-dynamic-weird-machine-programming" />
+
+# Google DeepMind
+
+## <a href="https://deepmind.google/blog/lyria-4-evolving-music-generation-into-co-production/" target="_blank" rel="noopener noreferrer">Lyria 4: Evolving music generation into co-production</a>
+
+*Google DeepMind*
+
+DeepMind新一代音乐生成模型Lyria 4，将传统AI单向音乐生成升级为人机协同共创模式。它优化时序控制精度，支持分轨编辑、实时风格调校、多模态交互修改，用户可随时干预调整旋律、配器、曲式结构，同时优化版权适配性，大幅降低专业制作门槛，可覆盖从业余创作到商业制片的多元需求。
+
+<FeedbackButtons slug="item:deepmind-lyria-4-evolving-music-generation-into-co-production" />
+
+## <a href="https://deepmind.google/blog/how-gemini-4-is-helping-scientists-accelerate-their-research/" target="_blank" rel="noopener noreferrer">How Gemini 4 is helping scientists accelerate their research</a>
+
+*Google DeepMind*
+
+当前仅收到该论文的标题，未获取到摘要正文内容，请您补充完整的摘要文本，我会按照要求将其翻译提炼为120字左右的中文内容，清晰突出核心方法、结论，表述简洁不冗余。
+
+<FeedbackButtons slug="item:deepmind-how-gemini-4-is-helping-scientists-accelerate-their-research" />
+
+# Hugging Face Blog
+
+## <a href="https://huggingface.co/blog/nvidia/nvidia-kumo-labs-tabular-language-prediction-model" target="_blank" rel="noopener noreferrer">NVIDIA Kumo-Labs Tabular Language Prediction Model Brings Tabular In-Context Learning to LLMs</a>
+
+*Hugging Face*
+
+英伟达Kumo实验室研发的表格语言预测模型，核心创新是将表格专属上下文学习能力整合至大语言模型。该模型突破了此前大语言模型处理结构化表格数据需额外微调适配的痛点，可直接基于输入的表格上下文完成表值预测、表格问答等任务，大幅提升大模型处理表格类数据的效率与落地实用性。
+
+<FeedbackButtons slug="item:hf-blog-nvidia-kumo-labs-tabular-language-prediction-model" />
+
+## <a href="https://huggingface.co/blog/MultiverseComputingCAI/ash-on-a-real-robot-arm" target="_blank" rel="noopener noreferrer">Ash drives a real robot arm from an 8 GB Jetson, with skills learned in simulation</a>
+
+*Hugging Face*
+
+本研究推出Ash方案，核心为仿真预训练+边缘端部署的机械臂落地路径：全程在仿真环境中训练机械臂操作技能，无需真实场景数据标注，训练后的模型可直接部署在8GB显存的Jetson设备上，脱离云端算力即可驱动真实机械臂完成对应任务，大幅降低部署门槛与训练成本。
+
+<FeedbackButtons slug="item:hf-blog-ash-on-a-real-robot-arm" />
+
+# 量子位
+
+## <a href="https://www.qbitai.com/2026/12/517531.html" target="_blank" rel="noopener noreferrer">AI迈向持续在线，模思智能发布MOSS-Live 1.1</a>
+
+*量子位*
+
+12月14日模思智能发布全双工实时交互系统MOSS-Live 1.1，升级视觉主动交互、多人对话识别、场景化接话能力，新增持续在线待机模式，采用前后台协同架构支持任务执行中同步交互，六项全双工交互指标优于GPT-Live，已接入多款智能硬件，同期开放API限时7天免费供开发者调用。
+
+<FeedbackButtons slug="item:qbitai-517531" />
+
+## <a href="https://www.qbitai.com/2026/12/517527.html" target="_blank" rel="noopener noreferrer">华为云携手任意门、元汐发布多场景交互AI硬件解决方案</a>
+
+*量子位*
+
+华为云联合任意门、元汐发布多场景交互AI硬件解决方案，针对现有AI硬件交互延迟生硬、记忆断层、场景适配性差等痛点，三方协同云基建、交互模型、智能体平台、终端硬件能力，分工覆盖云侧支撑、交互算法、硬件适配，首款落地产品“元力星星”同步亮相，可提升交互自然度与场景服务能力。
+
+<FeedbackButtons slug="item:qbitai-517527" />
+
+## <a href="https://www.qbitai.com/2026/12/517519.html" target="_blank" rel="noopener noreferrer">OpenAI Skydive刚发就被逆向！GitHub光速6.3k星</a>
+
+*量子位*
+
+OpenAI最新发布的桌面操作智能体Skydive，支持30FPS桌面推流，操作速度较旧版快26倍，可丝滑控制电脑，但需100美元月付且每周限时5小时。发布不到24小时就被社区逆向，已有Freefall、Opensky等多款开源平替上线，支持跨端、可替换底层模型，相关GitHub项目短时间涨星破6.3k。
+
+<FeedbackButtons slug="item:qbitai-517519" />
