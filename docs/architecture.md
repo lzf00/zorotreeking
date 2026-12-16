@@ -14,26 +14,29 @@
 
 两者都在 `scripts/build-ai-index.ts` 里，页面不参与判断（保持"页面不调模型、只读 publication 层"）。
 
-## 路线页样式：从"每页内联"到"一份外链"（第 1214 轮）
+## 路线页样式：外置试过，已回滚（第 1214 轮做，第 1215 轮撤）
 
 ```
-之前：8 个 /hike/travel/* 页面各自把 <style is:global>（地图 + 路书排版）内联进 HTML
-      → 内联 CSS 122.9 KB（预算 120 KB），靠 page-weight-baseline.json 白名单放行
-之后：这些样式集中到 src/styles/travel-guide.css
-      → Astro 用 ?url 产出 /_astro/travel-guide.<hash>.css（43 KB，br ≈ 9 KB）
-      → <TravelGuideStyles /> 在 <head> 引入（8 页共享缓存），内联回落到 96.7–113 KB
-      → 白名单清空，闸门回到"所有页面按绝对预算"的严格状态
+第 1214 轮：8 个 /hike/travel/* 的 <style is:global>（地图 + 路书排版）抽到
+           src/styles/travel-guide.css，?url 外链，内联 CSS 122.9 KB → 96.7–113 KB，
+           page-weight-baseline.json 清空（"闸门回到绝对预算"）
+第 1215 轮：复核实测发现这是把重量挪出了闸门的视野，不是消灭重量
+           → 回滚：样式回到组件内 <style is:global>，白名单带诚实理由恢复 8 条
 ```
 
-两个容易踩的点：
+为什么回滚（实测数字，不是判断）：
 
-| 点 | 说明 |
-|---|---|
-| 必须放 `<head>` | 放 body 会出现未套样式的一闪（FOUC），并让 CLS 从 0 涨起来 |
-| 抽出来的选择器必须独占 | `.route-decision-guide` / `.ali-route-atlas` / `.central-guide` / `.lhasa-lanzhou-guide` 都是页面独占前缀，所以去掉 Astro 的 scoped 处理不会串样式；反过来，**Astro scoped 的 `<style>`（带 data-astro-cid 属性）不能这样搬**，那三个 sheet 组件（`AliLhasaReturnSheet` 等）就原样留着 |
+| 指标 | 内联 | 外链 |
+|---|---|---|
+| 单页 CSS 总量 | 122 906–132 192 B | 139.1–153.6 KB（多 15~26 KB raw）|
+| gzip 传输 | 单请求 51 549 B | 51 549 B + 8 893 B（+3~5 KiB）|
+| 渲染阻塞请求 | 0 | 1 |
 
-`inlineStylesheets: "always"` 保持不变 —— 第 248 轮实测外链全局 CSS 会让首访 LCP 掉 0.09 分，
-只有这 8 个路线页多一个外链请求是可接受的（它们本来首屏就是图）。
+根因是 `scripts/check-page-weight.mjs` **只统计内联 `<style>`**：外链 CSS 对两条重量闸门不可见，
+于是"把 CSS 搬进 `?url`"会成为通用免死金牌。这条经验写进了 `docs/operations.md`。
+
+仍然成立：`inlineStylesheets: "always"` 保持不变（第 248 轮实测外链全局 CSS 会让首访 LCP 掉 0.09 分），
+而路线页的内联 CSS 余量确实是 0 —— 要再加样式只能删/拆 CSS，不能靠外链或调预算。
 
 ## AI 板块的第三层：主题页 / 话题线页（第 1213 轮）
 

@@ -126,6 +126,77 @@ npm run build:ai-index     # 已挂在 npm run build 里，正常构建不用手
   审查实测 gate 有 37 步、deploy.yml 只覆盖 7 步，站内断链这类"不会抛异常、只会慢慢烂"的
   检查从来没进过 CI；`tests/gate-covers-ci.test.ts` 加反向守卫（这三步必须在 build 之后跑）。
 
+**路线页的样式外置：做过，然后回滚了（第 1214 轮做，第 1215 轮撤）**
+
+8 个自驾路线页把地图/路书排版（约 55 KB 源码）用 `<style is:global>` 内联进每一页，内联 CSS
+顶到 **122906 B**（预算 122880 B），只能靠 `page-weight-baseline.json` 登记放行。第 1214 轮把这些
+样式抽成 `src/styles/travel-guide.css` 外链，闸门数字立刻变好看（内联回落 96.7–111 KB、白名单清空）。
+
+第 1215 轮复核实测，真实账目是反的：
+
+| 指标 | 内联 | 外链 |
+|---|---|---|
+| 单页 CSS 总量 | 122 906–132 192 B | 139.1–153.6 KB（+15~26 KB raw）|
+| gzip 传输 | 单请求 51 549 B | 51 549 + 8 893 B（+3~5 KiB）|
+| 渲染阻塞请求 | 0 | 1 |
+
+根因：`scripts/check-page-weight.mjs` **只统计内联 `<style>`** —— 那不是"消灭了重量"，是"把重量
+挪出了秤"。连带三个次生问题：8 个模板漏挂 `TravelGuideStyles` 就整页无样式但闸门更绿；
+基线清空后 `--update-baseline` 的"只登记新页面"保护失效；文档"任何页面变重都会直接红"不成立。
+
+回滚后：`src/styles/travel-guide.css` 与 `TravelGuideStyles.astro` 删除，样式回到组件内
+`<style is:global>`；白名单 8 条恢复，理由改成诚实的"内联单请求确实比外链方案小"。
+**路线页内联 CSS 余量仍是 0** —— 要再加样式只能删/拆 CSS（例如 `AliGrandLoopGuide` 的
+`body @scope` 一整块），不能外链、不能调预算。
+
+**宽屏自适应**：AI 板块的容器是 `max-w-3xl lg:max-w-5xl`，标题用 `clamp()`
+（390px 时 h1 42px、1440px 时 70px），主题栅格 1 → 2（sm）→ 3 列（lg）；
+实测 320–1920px 六档无横向滚动。
+
+### 美股「今日判读」层（第 1215 轮，参考 investbuddy.io）
+
+`/invest/us-market/` 原来只摊**事实**（点位、涨跌幅、CPI、行业排序），读者要自己数 11 个行业
+的涨跌、比极差。这轮在事实之上加一层**确定性判读**：一句话结论 + 三张读数卡（市场情绪 /
+板块分化 / 宏观背景），每张卡带「判断依据」折叠说明。
+
+调研结论（动手前先摸清了参考站）：investbuddy.io 没有文章、也没有"美股观察"栏目，它是
+单页实时仪表盘，内容单元就是「一句话 + 三张判读卡」，且 100% 规则生成、零 LLM、零人工 ——
+**只说"是什么状态"，绝不说"为什么"**。我们照这条边界做，不跨到因果/预测。
+
+| 项 | 口径 |
+|---|---|
+| 情绪档位 | 只看 11 个行业 ETF 的**中位涨跌幅**：≥ +1.0% 偏贪婪，≥ +0.3% 偏强，≥ −0.3% 中性，≥ −1.0% 偏弱，其余偏恐慌 |
+| 板块分化 | 极差（最强 − 最弱）：≥ 2.5pp 分化明显，≥ 1.0pp 有分化，其余同涨同跌 |
+| 宏观背景 | 复用已有的 `deriveUsMacroJudgement`（CPI / 非农 / 失业率 vs 预期与前值） |
+| 数据边界 | **没有成交量数据，所以不编"资金面/流动性/相对量"** —— 参考站有逐标的量能接口，我们没有 |
+
+实现：`src/lib/us-market-signal.ts`（纯函数，阈值集中在 `MOOD_THRESHOLDS` / `DISPERSION_THRESHOLDS`），
+页面只渲染不判断；`tests/us-market-signal.test.ts` 守档位边界、样本不足强制中性、空数据不抛异常、
+文案纯文本（不能漏 markdown 星号）。
+
+已知限制：判读是**构建期**算的，页面挂载后仪表盘会拉更新数据，此时上方结论会比下面的数字旧一档
+（仪表盘自己有数据陈旧提示）。要消掉这个缝，得让 `us-market-view` 的刷新回调重新算判读 —— 记入
+`docs/known-debt.md` #18。
+
+### 第 1215 轮：把审查查出的「静默错误」修掉
+
+一次三路只读审查（AI 板块 / 路线页与重量闸门 / 仓库卫生）查出 14 条 P1。这一轮先修其中
+三条会直接让读者看到错内容的，每条都补了守门测试：
+
+| 问题 | 症状 | 修法 | 守门 |
+|---|---|---|---|
+| en 标题混进中文 | qbitai 的 `.en.mdx` 有 52 条直接沿用中文标题，`/en/ai/entity/nvidia/` 实测 8 条中文标题；`check:i18n-leaks` 跳过 `#` 行抓不到 | 建 `tEn` 表时加 CJK 判断，中文标题**不进表**（en 页面跳过该条） | `tests/ai-index.test.ts`：任何 `tEn` 不含中日韩字符 |
+| 归档层不去重 | `/ai/entity/anthropic/` 394 行只有 102 个唯一链接（重复 74%）、`/ai/topic/opensource/` 里同一篇出现 124 次 | 归档层按 `canonicalUrl` 去重（同篇留分最高、日期最新），计数也改去重口径 | 同一主题/话题线内 URL 唯一 |
+| 生成物不写时间戳 | `generatedAt: new Date()` 没有读取方，却让 1.4 MB 的入库 JSON 每次 `npm run build` 都变 dirty | 删字段（archive + index + 类型） | 断言 `meta` 里没有 `generatedAt`；`meta.digests` 必须等于磁盘上的日报文件数 |
+
+顺手补的：
+
+- `/ai/` 卡片在 en 下改成显示 `countEn`（有英文标题的条数），不再和列表页「共 N 条」打架；
+- `AiLearningPanel` 的 en 分支先过滤无英文标题的条目，不再渲染可访问名为空的链接；
+- **CI 补 3 步静态质量闸**：`deploy.yml` 里加 `check:links` / `check:weight` / `check:images`。
+  审查实测 gate 有 37 步、deploy.yml 只覆盖 7 步，站内断链这类"不会抛异常、只会慢慢烂"的
+  检查从来没进过 CI；`tests/gate-covers-ci.test.ts` 加反向守卫（这三步必须在 build 之后跑）。
+
 **路线页的样式外置（第 1214 轮，已解决天花板问题）**：8 个自驾路线页原来把地图/路书排版
 （约 55 KB 源码、26 KB 压缩后）用 `<style is:global>` 内联进每一页，内联 CSS 顶到
 **122906 B**（预算 122880 B），上轮只能靠 `page-weight-baseline.json` 登记放行。
@@ -151,12 +222,10 @@ npm run build:ai-index     # 已挂在 npm run build 里，正常构建不用手
 （390px 时 h1 42px、1440px 时 70px），主题栅格 1 → 2（sm）→ 3 列（lg）；
 实测 320–1920px 六档无横向滚动。
 
-**路线页的内联 CSS 已到天花板**：`/hike/travel/ali-central-loop-lhasa-lanzhou-2026/` 与
-`-nagqu-chengdu-2026/` 两条是第 1213 轮前就有、但一直没登记基线的路线页，内联 CSS
-**122906 B**（预算 122880 B，超 26 B），本轮按 `scripts/check-page-weight.mjs --update-baseline`
-的既定机制首次登记（和另外 6 条阿里路线页一样，理由写着「路线页：内联 CSS 超过 120 KB」）。
-下次任何人往全局 CSS 里加工具类，这两页仍会被 10% 漂移上限拦住 —— 但**新增 CSS 的余量已经没有了**，
-要再加样式就得先给路线页做样式外置，不能靠继续调预算。
+**路线页的内联 CSS 已到天花板**：`/hike/travel/ali-central-loop-lhasa-lanzhou-2026/` 等 8 条路线页
+的内联 CSS 在 **122906–132192 B**，全部超过 120 KB 预算，靠 `scripts/page-weight-baseline.json` 登记
+放行。第 1214 轮试过外置来"消灭白名单"，第 1215 轮实测证明外置后总量更大、还多一个渲染阻塞请求，
+已回滚。所以白名单不是欠债，是这 8 页的最优形态；真正的余量只能靠删样式换来。
 
 **历史期刊改不了**：`digest-fetch.ts` 只支持生成当天，没有 `--date`，所以 152 次那种
 重复只会在新一期消失，旧的 205 期保持原样。这一点在 `docs/known-debt.md` 里也记了。
