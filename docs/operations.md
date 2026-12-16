@@ -76,11 +76,30 @@ npm run build:ai-index     # 已挂在 npm run build 里，正常构建不用手
 
 所以只做能确定性判断的那一半：`matchEntities()` 按别名在标题+摘要里找人/公司/模型，
 提及数 **< 8** 的不建页（`MIN_ENTITY_MENTIONS`）。英文页面只用 `.en.mdx` 里的英文标题
-（`tEn`，实测 3526 条 100% 有），查不到就不显示那条 —— 不让中文标题漏到 `/en/`。
+（`tEn`），查不到就不显示那条 —— 不让中文标题漏到 `/en/`。
 
 **宽屏自适应**：AI 板块的容器是 `max-w-3xl lg:max-w-5xl`，标题用 `clamp()`
 （390px 时 h1 42px、1440px 时 70px），主题栅格 1 → 2（sm）→ 3 列（lg）；
 实测 320–1920px 六档无横向滚动。
+
+### 第 1215 轮：把审查查出的「静默错误」修掉
+
+一次三路只读审查（AI 板块 / 路线页与重量闸门 / 仓库卫生）查出 14 条 P1。这一轮先修其中
+三条会直接让读者看到错内容的，每条都补了守门测试：
+
+| 问题 | 症状 | 修法 | 守门 |
+|---|---|---|---|
+| en 标题混进中文 | qbitai 的 `.en.mdx` 有 52 条直接沿用中文标题，`/en/ai/entity/nvidia/` 实测 8 条中文标题；`check:i18n-leaks` 跳过 `#` 行抓不到 | 建 `tEn` 表时加 CJK 判断，中文标题**不进表**（en 页面跳过该条） | `tests/ai-index.test.ts`：任何 `tEn` 不含中日韩字符 |
+| 归档层不去重 | `/ai/entity/anthropic/` 394 行只有 102 个唯一链接（重复 74%）、`/ai/topic/opensource/` 里同一篇出现 124 次 | 归档层按 `canonicalUrl` 去重（同篇留分最高、日期最新），计数也改去重口径 | 同一主题/话题线内 URL 唯一 |
+| 生成物不写时间戳 | `generatedAt: new Date()` 没有读取方，却让 1.4 MB 的入库 JSON 每次 `npm run build` 都变 dirty | 删字段（archive + index + 类型） | 断言 `meta` 里没有 `generatedAt`；`meta.digests` 必须等于磁盘上的日报文件数 |
+
+顺手补的：
+
+- `/ai/` 卡片在 en 下改成显示 `countEn`（有英文标题的条数），不再和列表页「共 N 条」打架；
+- `AiLearningPanel` 的 en 分支先过滤无英文标题的条目，不再渲染可访问名为空的链接；
+- **CI 补 3 步静态质量闸**：`deploy.yml` 里加 `check:links` / `check:weight` / `check:images`。
+  审查实测 gate 有 37 步、deploy.yml 只覆盖 7 步，站内断链这类"不会抛异常、只会慢慢烂"的
+  检查从来没进过 CI；`tests/gate-covers-ci.test.ts` 加反向守卫（这三步必须在 build 之后跑）。
 
 **路线页的样式外置（第 1214 轮，已解决天花板问题）**：8 个自驾路线页原来把地图/路书排版
 （约 55 KB 源码、26 KB 压缩后）用 `<style is:global>` 内联进每一页，内联 CSS 顶到

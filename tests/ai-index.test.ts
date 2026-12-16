@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
 
 import { LEARN_PATHS, TOPICS, classifyTopic, scoreItem } from "../scripts/lib/ai-topics.ts";
@@ -91,7 +91,13 @@ test("归档层 ai-archive.json：每个主题都有条目，每条都有英文�
   }
   const all = Object.values(archive.topics).flat();
   const missingEn = all.filter((item) => !item.tEn).length;
-  assert.equal(missingEn, 0, `${missingEn} 条缺英文标题，en 主题页会漏中文标题`);
+  // 第 1215 轮起不再要求 100%：qbitai 的 .en.mdx 有一批沿用了中文标题，
+  // 现在这类条目**故意不给 tEn**（en 页面跳过它，而不是渲染中文）。
+  // 所以守的是"覆盖率够高" + 另一条测试守"任何 tEn 都不含中日韩字符"。
+  assert.ok(
+    missingEn / all.length < 0.05,
+    `${missingEn}/${all.length} 条缺英文标题（>5%），en 主题页会明显缺条目`,
+  );
 });
 
 test("话题线（实体）页：够格才建页，且都有注释文案", async () => {
@@ -120,4 +126,47 @@ test("构建产物 ai-index.json 与内容对得上（防止忘了重新生成�
   }
   // repeats 只是诊断数据，页面不渲染；但阈值要保证它真的只装"反复出现"的
   for (const item of raw.repeats) assert.ok(item.count >= 3);
+});
+
+// ── 第 1215 轮：审查里查出的三个「静默错误」各补一条守门 ──────────────────
+
+const CJK = /[\u4e00-\u9fff]/;
+
+test("en 标题只收真英文：归档里任何 tEn 都不能含中日韩字符", async () => {
+  const archive = JSON.parse(await readFile(new URL("../src/data/ai-archive.json", import.meta.url), "utf8"));
+  const bad: string[] = [];
+  for (const [slug, items] of Object.entries<{ tEn?: string; t: string }>(archive.topics)) {
+    for (const item of items) if (item.tEn && CJK.test(item.tEn)) bad.push(`${slug} · ${item.tEn.slice(0, 30)}`);
+  }
+  for (const [slug, items] of Object.entries<{ tEn?: string; t: string }>(archive.entities)) {
+    for (const item of items) if (item.tEn && CJK.test(item.tEn)) bad.push(`${slug} · ${item.tEn.slice(0, 30)}`);
+  }
+  // 实测 2026-12 有 52 条 qbitai 的 .en.mdx 直接沿用了中文标题，
+  // 结果 /en/ 话题线页出现中文标题链接；check:i18n-leaks 跳 `#` 行抓不到。
+  assert.deepEqual(bad.slice(0, 5), [], `归档里有 ${bad.length} 条中文 tEn`);
+});
+
+test("归档层按 canonicalUrl 去重：同一篇不能在同一个主题/话题线里出现两次", async () => {
+  const archive = JSON.parse(await readFile(new URL("../src/data/ai-archive.json", import.meta.url), "utf8"));
+  for (const group of [archive.topics, archive.entities] as Array<Record<string, { u: string }[]>>) {
+    for (const [slug, items] of Object.entries(group)) {
+      const urls = new Set<string>();
+      for (const item of items) {
+        // 原样比较即可：生成脚本已用 canonicalUrl 归一化后去重
+        assert.ok(!urls.has(item.u), `${slug} 里 ${item.u} 出现了不止一次`);
+        urls.add(item.u);
+      }
+    }
+  }
+});
+
+test("构建产物不能过期：meta.digests / items 必须与磁盘上的日报文件对得上", async () => {
+  const raw = JSON.parse(await readFile(new URL("../src/data/ai-index.json", import.meta.url), "utf8"));
+  const dir = new URL("../src/content/ai/", import.meta.url);
+  const files = (await readdir(dir)).filter((name) => /^digest-.*\.zh\.mdx$/.test(name));
+  // 以前这里只断言 `digests > 150`，于是「忘了重新生成」也能全绿
+  // （2026-12 实测提交里 208 期、磁盘已 210 期）。改成和磁盘比。
+  assert.equal(raw.meta.digests, files.length, "ai-index.json 过期了，跑 npm run build:ai-index");
+  assert.ok(raw.meta.itemsEn > 0 && raw.meta.itemsEn <= raw.meta.items, "itemsEn 口径不对");
+  assert.equal("generatedAt" in raw.meta, false, "generatedAt 没有读取方，写了只会让入库 JSON 每次构建都变脏");
 });

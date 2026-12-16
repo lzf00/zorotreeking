@@ -9,7 +9,7 @@
 | # | 欠账 | 当前数字 | 影响面 | 归属 | 检查命令 |
 |---|---|---|---|---|---|
 | 1 | 英文页里有未翻译的中文正文 | **0 个文件 / 0 处**（第 185 轮清零，此前 20 / 115） | 无：`/en/` 下日报的「今日要闻」已换成指向中文版的一句话 | 服务端生成器（stock_pusher） | `npm run check:i18n-leaks` |
-| 2 | 日报缺摘要 | **37 期 / 204 条**（10 期整期全空，27 期部分缺） | 读者看到标题+链接，页面已如实提示"本期没有摘要" | 需 LLM key（`digest-fetch --force`） | `node scripts/check-digest-placeholders.mjs --all` |
+| 2 | 日报缺摘要 | **38 期 / 205 条**（10 期整期全空，28 期部分缺） | 读者看到标题+链接，页面已如实提示"本期没有摘要" | 需 LLM key（`digest-fetch --force`） | `node scripts/check-digest-placeholders.mjs --all` |
 | 3 | ~~BLS 宏观快照变旧（成因是部署链断）~~ **已修（第 1214 轮）** | 0 天：`check:market-age` 实测宏观/港股/美股/ETF 快照全部 1 天，参考期 CPI `2026-11` / 非农 `2026-11`（第 1214 轮） | 成因是部署链 12-10～12-12 连续被 `Unit and guard tests` 拦住（新日报里的 `₂` 掉出字体覆盖清单），行情自愈步骤因此一直没跑 | 第 1214 轮补字形覆盖后部署恢复，CI 的行情自愈重新生效 | `npm run check:market-age` |
 | 4 | ~~美股兜底快照陈旧~~ **已修** | 0 天 | 第 137 轮起宏观（BLS）与行情（东方财富）都由 Actions 每天自动刷新 | — | `npm run check:market-age` |
 | 5 | Node 版本低于要求 | 本机 **22.23.2**；要求来自 `@astrojs/prism` 的 `engines.node >=22.23.4`（第 250 轮定位），不是 Astro 本体 | `npm install` 会告警、依赖审计被拦；构建与全站门禁实测照常通过 | 升级本机 Node 到 22.23.4+（`nvm install 22.23.4`） | `node -v` + `npm ls @astrojs/prism` |
@@ -38,7 +38,7 @@
 | 15 | ~~日报索引页越过解析预算~~ **已修（第 189 轮分页）** | `/invest/digest/` **157.9 KB** raw / 28.5 KB gzip（48 期/页，中英各 5 页）；其中内联 CSS 96.6 KB、内容约 40 KB | 220 KB 预算内（第 247 轮实测） | 分页已在第 189 轮落地，本条"需设计决定"已过期；剩下的 96.6 KB 内联 CSS 是「内联优先 LCP」的既定代价，第 248 轮实测外置会让首访 LCP +130～364 ms，故维持内联（见 `docs/architecture.md`） | `npm run check:weight` |
 | 10 | 1043 条外链体检不到 | 反爬域名（x.com/知乎/小红书/arxiv/eastmoney 等）对任何非浏览器请求回 403/429 | 体检只能覆盖 4454/5508，其余靠人工或浏览器实测 | 已知限制（第 132 轮） | `npm run check:external-links` |
 | 11 | ~~列表页 HTML 偏大~~ **已瘦身** | `/archive/` **190 KB** raw / 29 KB gzip、`/tag/auto/` **182 KB** / 29 KB、`/changelog/` 187 KB / 31 KB（第 249 轮实测；原 347 KB / 301 KB） | 都在 220 KB 预算内 | 标签分页与归档瘦身已落地，本条降级为观察项 | `npm run check:weight` |
-| 16 | 历史日报里同一篇被反复收进来 | **316 个 URL 出现过不止一次**，最高 `lilianweng.github.io/posts/2026-07-04-harness/` **152 次**、anthropic `hard-questions` 46 次、thegradient 那篇 95 次（第 1212 轮实测） | 205 期里有一部分"每天看起来都在更新、其实内容重合"；页面已不再渲染这些重复项，但**旧期刊改不了**（`digest-fetch.ts` 只生成当天，没有 `--date`） | 第 1212 轮起在新一期上修：`scripts/lib/digest-freshness.ts` 的 7 期去重 + 14 天时效门槛；历史 205 期保持原样 | `npx tsx scripts/build-ai-index.ts`（输出里的 `repeats` 段） |
+| 16 | 历史日报里同一篇被反复收进来 | **页面层已去重（第 1215 轮）**：主题页/话题线页按 canonicalUrl 只留一条（anthropic 394→102 行）；内容层仍在重复：**316 个 URL 出现过不止一次**，最高 `lilianweng.github.io/posts/2026-07-04-harness/` **152 次**、anthropic `hard-questions` 46 次、thegradient 那篇 95 次（第 1212 轮实测） | 205 期里有一部分"每天看起来都在更新、其实内容重合"；页面已不再渲染这些重复项，但**旧期刊改不了**（`digest-fetch.ts` 只生成当天，没有 `--date`） | 第 1212 轮起在新一期上修：`scripts/lib/digest-freshness.ts` 的 7 期去重 + 14 天时效门槛；历史 205 期保持原样 | `npx tsx scripts/build-ai-index.ts`（输出里的 `repeats` 段） |
 | 17 | AI 板块没有真正的「事件页」（同一件事的跨来源聚类） | 做成「话题线页」（按公司/模型拉时间线）替代，14 条线（第 1213 轮） | 语料里 **0 个 URL 被 ≥2 个来源引用**，标题 Jaccard ≥0.6 聚出 42 簇几乎全是误聚（`Claude Opus 4.7/4.8/5` 是三次不同发布）。真做要 AIHOT 那套模型判关系（`SAME_OCCURRENCE` / `SAME_STORY`）+ 标注评测集 | 未做，等有评测集再说；现在不伪造事件聚类 | `npx tsx scripts/build-ai-index.ts`（`entities` 段） |
 | 12 | 2026-11-19、11-20 两天的 AI/投资日报缺失 | 2 天内容 | 站上这两天没有日报（复盘正常）；抓的是"最新列表"，历史条目已滚掉，补不回来 | 2026-11-19/20 的日报是**我们自己的 CI 配置**弄丢的（reusable workflow 权限高于调用方 → startup_failure 两天），不是源不给历史；内容本身确实补不回来 | `node scripts/check-freshness.mjs` |
 | 13 | 线上 `/api/market/us` 的宏观块停更 | 最后一次测得 102 天（第 165 轮，2026-11-23）；**第 249 轮无法复测**：主机 80/443 自 2026-11-28 起不可达 | 页面按时间戳合并取新，读者无感 | 服务端刷新它自己的存储（不在本仓库），且需先恢复主机 | `curl https://www.zorotreeking.online/api/market/us` |

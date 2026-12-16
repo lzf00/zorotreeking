@@ -316,6 +316,16 @@ jobs:
         id: seo
         run: npm run check:seo
 
+      # 站内断链 / 页面超重 / 图片预算：本地门禁脚本一直在跑，但 CI 从来没跑过
+      # （2026-12 审查实测：gate 37 步里只有 7 步在 workflow 里出现）。这些检查都是纯静态、
+      # 读 dist 的秒级脚本，坏掉时不会抛异常，只会让页面慢慢变烂，所以必须进部署链。
+      - name: Static quality gates (internal links / page weight / image budget)
+        id: static-gates
+        run: |
+          npm run check:links
+          npm run check:weight
+          npm run check:images
+
       - name: Validate admin (Decap) config
         id: admin
         run: |

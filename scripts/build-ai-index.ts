@@ -61,8 +61,12 @@ export type IndexTopic = {
   zhDesc: string;
   enDesc: string;
   count: number;
+  /** 有英文标题的条数（/en/ 页面只渲染这些，卡片上要显示真实可读条数） */
+  countEn: number;
   /** 最近 7 期里有多少条 */
   week: number;
+  /** 最近 7 期里有英文标题的条数 */
+  weekEn: number;
   latest: IndexItem[];
 };
 
@@ -78,12 +82,12 @@ export type IndexHot = {
 };
 
 export type AiIndex = {
-  meta: { generatedAt: string; digests: number; items: number; topics: number };
+  meta: { digests: number; items: number; itemsEn: number; topics: number };
   topics: IndexTopic[];
   /** 本周「必读」：最近 N 期里两轴均分 ≥70 的条目，按分数倒序取前 6 */
   picks: IndexItem[];
   /** 话题线（实体）摘要，够格建页的才在列表里 */
-  entities: { slug: string; zh: string; en: string; count: number; week: number }[];
+  entities: { slug: string; zh: string; en: string; count: number; countEn: number; week: number }[];
   /**
    * 跨期重复出现的链接。**这不是热点，是诊断数据**：
    * 实测最高的 `lilianweng.github.io` 那篇出现 152 次，原因是博客源窗口开到 180 天、
@@ -136,6 +140,9 @@ export function guessSource(url: string, metaLine: string): string {
   return "other";
 }
 
+/** 中日韩统一表意文字：用来判断一个标题是不是真英文 */
+const CJK = /[\u4e00-\u9fff]/;
+
 async function main(): Promise<void> {
   const files = (await readdir(AI_DIR)).filter((file) => /^digest-.*\.zh\.mdx$/.test(file)).sort();
   const digests: { date: string; items: IndexItem[] }[] = [];
@@ -151,7 +158,10 @@ async function main(): Promise<void> {
       const head = /^<a href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/.exec(chunk.trimStart());
       if (!head) continue;
       const title = head[2].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
-      if (title) enTitles.set(canonicalUrl(head[1]), title);
+      // 只收真的是英文的标题：qbitai 的 .en.mdx 有一批「保留了原中文标题」的条目
+      // （2026-12 实测 52 条），照收会让 /en/ 主题页、话题线页出现中文标题，
+      // 而 check:i18n-leaks 只扫正文/4 个属性、还跳过 `#` 开头行，结构性抓不到。
+      if (title && !CJK.test(title)) enTitles.set(canonicalUrl(head[1]), title);
     }
   }
 
@@ -183,8 +193,28 @@ async function main(): Promise<void> {
   const latestDates = digests.map((digest) => digest.date).sort();
   const weekFrom = latestDates.at(-RECENT_DIGEST_WINDOW) ?? latestDates[0] ?? "";
 
+  // 去重：同一篇会被多期日报反复收进来（债条 #16：316 个 URL、最高 152 次），
+  // 主题页/话题线页必须按 canonicalUrl 只留一条，否则会出现"连续 9 行同一篇"。
+  // 计数也走去重后的口径，否则 /ai/ 卡片上的 N 条与列表页「共 N 条」对不上。
+  const dedupe = (items: IndexItem[]): IndexItem[] => {
+    const best = new Map<string, IndexItem>();
+    for (const item of items) {
+      const key = canonicalUrl(item.u);
+      const prev = best.get(key);
+      // 同一篇留"分最高、日期最新"的那次记录；分数相同再比日期
+      if (!prev || item.score > prev.score || (item.score === prev.score && item.d > prev.d)) {
+        best.set(key, item);
+      }
+    }
+    // 新→旧
+    return [...best.values()].sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
+  };
+  const dedupedTopics = new Map<string, IndexItem[]>(
+    TOPICS.map((topic) => [topic.slug, dedupe(all.filter((item) => item.topic === topic.slug))]),
+  );
+
   const topics: IndexTopic[] = TOPICS.map((topic) => {
-    const items = all.filter((item) => item.topic === topic.slug);
+    const items = dedupedTopics.get(topic.slug) ?? [];
     return {
       slug: topic.slug,
       zh: topic.zh,
@@ -192,8 +222,11 @@ async function main(): Promise<void> {
       zhDesc: topic.zhDesc,
       enDesc: topic.enDesc,
       count: items.length,
+      // en 页面只渲染有英文标题的条目，卡片上显示总数会与列表页的「共 N 条」打架
+      countEn: items.filter((item) => item.tEn).length,
       week: items.filter((item) => item.d >= weekFrom).length,
-      latest: items.slice(-3).reverse(),
+      weekEn: items.filter((item) => item.d >= weekFrom && item.tEn).length,
+      latest: items.slice(0, 3),
     };
   });
 
@@ -244,24 +277,22 @@ async function main(): Promise<void> {
     .slice(0, 6);
 
   // ── 归档层：主题页与话题线页要"全部条目"，单独一份文件，别把 ai-index.json 撑大 ──
-  const topicItems: Record<string, IndexItem[]> = {};
-  for (const topic of TOPICS) {
-    topicItems[topic.slug] = all
-      .filter((item) => item.topic === topic.slug)
-      .sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
-  }
+  //
+  // 必须按 canonicalUrl 去重：同一篇会被多期日报反复收进来（债条 #16 记的 316 个 URL、
+  // 最高 152 次），不去重的话 /ai/entity/anthropic/ 394 行里只有 102 个唯一链接、
+  // 会出现"连续 9 行同一篇"。picks 早就这么做了，归档层以前忘了。
+  const topicItems: Record<string, IndexItem[]> = Object.fromEntries(dedupedTopics);
   const entityItems: Record<string, IndexItem[]> = {};
   for (const entity of ENTITIES) {
-    const items = all
-      .filter((item) => item.e.includes(entity.slug))
-      .sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
+    const items = dedupe(all.filter((item) => item.e.includes(entity.slug)));
     // 太少的实体不建页：三两条撑不起一条"线"
     if (items.length >= MIN_ENTITY_MENTIONS) entityItems[entity.slug] = items;
   }
 
   const archive = {
     meta: {
-      generatedAt: new Date().toISOString(),
+      // 不写 generatedAt：全仓库没有读取方，写了只会让 1.4 MB 的入库文件每次
+      // `npm run build` 都变成 dirty（下一个人的 git add -A 会带上它）。
       items: all.length,
       entities: Object.keys(entityItems).length,
       minEntityMentions: MIN_ENTITY_MENTIONS,
@@ -278,9 +309,9 @@ async function main(): Promise<void> {
 
   const index: AiIndex = {
     meta: {
-      generatedAt: new Date().toISOString(),
       digests: digests.length,
       items: all.length,
+      itemsEn: all.filter((item) => item.tEn).length,
       topics: TOPICS.length,
     },
     topics,
@@ -293,6 +324,7 @@ async function main(): Promise<void> {
           zh: entity.zh,
           en: entity.en,
           count: items.length,
+          countEn: items.filter((item) => item.tEn).length,
           week: items.filter((item) => item.d >= weekFrom).length,
         };
       })

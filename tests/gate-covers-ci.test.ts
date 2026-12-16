@@ -57,3 +57,27 @@ test("交互自检里的选择器不能绑在会翻译的文案上", async () =>
   assert.match(themeScenario, /#theme-toggle/, "主题按钮要用稳定 id 选择");
   assert.doesNotMatch(themeScenario, /aria-label="toggle theme"/, "绑英文字面量，本地化后必红");
 });
+
+/**
+ * 反向守卫（第 1215 轮）：不只要求「CI 跑的东西本地也能跑」，还要求
+ * 「本地门禁里的关键静态检查 CI 必须跑」。
+ *
+ * 真实缺口：2026-12 审查实测 gate 有 37 步，`deploy.yml` 只覆盖 7 步 ——
+ * 站内断链（check:links）、页面重量（check:weight）、图片预算（check:images）
+ * 从来没有在 CI 里跑过，漂移只能靠人手跑 gate 才发现。
+ */
+test("部署链必须跑站内断链 / 页面重量 / 图片预算", async () => {
+  const workflow = await read(".github/workflows/deploy.yml");
+  for (const [name, why] of [
+    ["check:links", "站内断链不会抛异常，只会让读者点到 404"],
+    ["check:weight", "页面重量漂移没有 CI 兜底就会一个月涨 30 KB 才被发现"],
+    ["check:images", "图片预算超了只影响首屏速度，本地不跑就没人管"],
+  ] as const) {
+    assert.match(workflow, new RegExp(`npm run ${name}\\b`), `deploy.yml 没有跑 npm run ${name}：${why}`);
+  }
+  // 顺序：都在 build 之后（这些脚本读 dist）
+  const buildAt = workflow.indexOf("npm run build");
+  for (const name of ["check:links", "check:weight", "check:images"]) {
+    assert.ok(buildAt < workflow.indexOf(`npm run ${name}`), `${name} 必须在 build 之后跑（要读 dist）`);
+  }
+});

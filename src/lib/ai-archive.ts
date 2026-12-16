@@ -24,7 +24,7 @@ export type TopicMeta = { slug: string; zh: string; en: string; zhDesc: string; 
 export type EntityMeta = { slug: string; zh: string; en: string; zhNote: string; enNote: string };
 
 export type AiArchive = {
-  meta: { generatedAt: string; items: number; entities: number; minEntityMentions: number };
+  meta: { items: number; entities: number; minEntityMentions: number };
   topicsMeta: TopicMeta[];
   entitiesMeta: EntityMeta[];
   topics: Record<string, ArchiveItem[]>;
