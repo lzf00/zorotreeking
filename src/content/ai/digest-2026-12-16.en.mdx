@@ -1,0 +1,151 @@
+---
+lang: en
+translationKey: digest-2026-12-16
+title: "Daily AI Highlights · 2026-12-16"
+description: "14 papers · Multi-source aggregation + AI-generated summaries"
+date: 2026-12-16
+tags: [digest, auto, hf-papers, openai, deepmind, hf-blog, qbitai]
+category: paper
+cover: "/photos/uploads/baokemeng/baokemeng-14.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · Today's highlights in 30 seconds</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Institutions including DeepMind, OpenAI, and Hugging Face released a dense batch of cutting-edge AI research results across multiple fields today, covering multimodality, self-evolving frameworks and more</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Domestic AI vendors have launched multiple commercialized product solutions including always-on large models and multi-scenario interactive AI hardware</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">OpenAI's latest project Skydive was reverse-engineered immediately after release, with related open-source projects quickly gaining 6.3k stars on GitHub, sparking widespread industry discussion</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔥 Model Release</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧠 Multimodal</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🤖 Production Applications</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">⚡ Open Source Hotspots</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">💡 Research Empowerment</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.22573" target="_blank" rel="noopener noreferrer">360°-JEPA: Latent Prediction Is All You Need</a>
+
+*HF ★ 105 · Yao Zhang, Shijie Lian, Bin Yu… · [HF Mirror](https://huggingface.co/papers/2612.22573)*
+
+This paper proposes the 360°-JEPA latent pretraining method, which leverages the physical ray correspondence of 360° panoramas. No modifications to the encoder structure or additional task priors are required; training is completed solely by predicting the aligned ray representations of the momentum teacher. This solution is highly efficient to train, introduces no extra inference overhead, is compatible with the vast majority of mainstream backbones, greatly improves panoramic perception accuracy, almost eliminates performance gaps across different orientations, and comes with dedicated evaluation benchmarks and datasets.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.22573" />
+
+## <a href="https://arxiv.org/abs/2612.22951" target="_blank" rel="noopener noreferrer">Just-in-Time Worlds: An Agentic World Model That Grows Where You Go</a>
+
+*HF ★ 50 · Canyu Zhao, Xunzhi Xiang, Zhu Yu… · [HF Mirror](https://huggingface.co/papers/2612.22951)*
+
+To address the pain points that video models lack explicit world states and it is difficult for coding agents to generate fine-grained visual effects in real time, this research proposes the JiT-World dynamic world model: using 2D bounding boxes as the connection interface, the coding agent generates 3D spatial boxes and NPC logic on demand, which are projected into 2D boxes and combined with historical frames associated with camera poses before the video model renders the content, eliminating the need for expensive 3D annotations. This solution realizes an explorable on-demand generated world that combines interactivity and realism, and can reuse subsequent technological progress of both types of models.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.22951" />
+
+## <a href="https://arxiv.org/abs/2612.11004" target="_blank" rel="noopener noreferrer">AV-DuplexBench: Benchmarking Interaction Dynamics in Full-Duplex Audio-Visual Dialogue</a>
+
+*HF ★ 33 · Yijing Chen, Shaojie Zhang, Kaipeng Huang… · [HF Mirror](https://huggingface.co/papers/2612.11004)*
+
+To address the shortcomings of existing audio-video dialogue benchmarks that have incomplete coverage of interaction dynamics and cannot uniformly evaluate the assistant's ability to switch/maintain behaviors, researchers have launched AV-DuplexBench, a full-duplex audio-visual interaction benchmark. It divides 8 types of scenarios along three dimensions: assistant state, prompt modality, and expected behavior, implemented as 9 tasks with a total of 845 annotated clips, using specialized indicators plus harmonic mean to calculate comprehensive scores. Actual tests show that existing systems still have obvious shortcomings in combining visual decision-making when speaking, and balancing behavior switching and retention.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.11004" />
+
+## <a href="https://arxiv.org/abs/2612.21257" target="_blank" rel="noopener noreferrer">InnovatorVL-v2: A Multimodal Large Language Model for Scientific Discovery and Industry</a>
+
+*HF ★ 29 · Tianle Niu, Junjie Chen, Yuhang Han… · [HF Mirror](https://huggingface.co/papers/2612.21257)*
+
+Targeting scientific research and industrial scenarios, this paper launches InnovatorVL-v2, a 9B-parameter multimodal large model based on the Qwen3.5-9B base model, trained using systematic corpus screening, recursive self-optimization, failure-guided instruction synthesis, ranking hybrid optimization, and an original visual evidence calibration reinforcement learning mechanism. Among 22 benchmark tests, its general, scientific, and spatial understanding capabilities lead all models of the same class, with scientific understanding improved by 17.7 percentage points compared to the base model, and performance superior to the base model in 21 tests.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.21257" />
+
+## <a href="https://arxiv.org/abs/2612.24800" target="_blank" rel="noopener noreferrer">Sage Evolve: A Self-Evolving Framework Driven by Blackbox Dynamic Observation</a>
+
+*HF ★ 25 · Guangran Cheng, Youqing Fang, Xincong Hu… · [HF Mirror](https://huggingface.co/papers/2612.24800)*
+
+To address the pain points that static evaluation benchmarks for trained large models are easily saturated and vulnerable to targeted score gaming, this research proposes the open-source self-evolving framework Sage Evolve, which adopts a dual-loop architecture: the evaluation-side Sage Atlas component avoids data leakage through designs such as black-box dynamic question banks and capability matrices, while the training side implements iterative optimization relying on experimental tree memory and other features. After applying it to a 35B parameter MoE model, its scores on multiple long-text and comprehensive capability benchmarks are significantly better than the baseline, with outstanding transfer performance.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.24800" />
+
+# OpenAI
+
+## <a href="https://openai.com/index/the-judgement-bubble" target="_blank" rel="noopener noreferrer">The judgement bubble</a>
+
+*OpenAI*
+
+*The Judgement Bubble* is co-authored by scholars Hermans Aswattam and Elliot Moxey, focusing on the persistent value of human judgment in scenarios where superintelligent AI is deployed. Taking "the cost of adopting advice" as the core analytical entry point, it argues that even if superintelligent AI performance far exceeds that of humans, the high cost of accessing AI advice still leaves ample room for independent human judgment, providing a new perspective on the positioning of human decision-making roles in the AI era.
+
+<FeedbackButtons lang="en" slug="item:openai-blog-the-judgement-bubble" />
+
+## <a href="https://openai.com/index/dynamic-weird-machine-programming" target="_blank" rel="noopener noreferrer">Dynamic Weird Machine Programming</a>
+
+*OpenAI*
+
+This study titled *Dynamic Weird Machine Programming* reveals that OpenAI used the GPT-6 Cyber large model combined with dynamic weird machine programming technology to conduct exploitability assessments for HTTP/2 protocol vulnerabilities existing in NGINX. Test results show that the stable exploitability of some defects in this type of vulnerability is significantly higher than the industry's previous general expectation, providing a new reference for risk rating and emergency response of high-risk vulnerabilities.
+
+<FeedbackButtons lang="en" slug="item:openai-blog-dynamic-weird-machine-programming" />
+
+# Google DeepMind
+
+## <a href="https://deepmind.google/blog/lyria-4-evolving-music-generation-into-co-production/" target="_blank" rel="noopener noreferrer">Lyria 4: Evolving music generation into co-production</a>
+
+*Google DeepMind*
+
+DeepMind's new generation music generation model Lyria 4 upgrades traditional one-way AI music generation to a human-machine collaborative co-creation mode. It optimizes timing control accuracy, supports track-by-track editing, real-time style adjustment, and multimodal interactive modification, allowing users to intervene and adjust melody, orchestration, and musical structure at any time. It also optimizes copyright compatibility, greatly lowers the threshold for professional production, and can cover diverse needs from amateur creation to commercial production.
+
+<FeedbackButtons lang="en" slug="item:deepmind-lyria-4-evolving-music-generation-into-co-production" />
+
+## <a href="https://deepmind.google/blog/how-gemini-4-is-helping-scientists-accelerate-their-research/" target="_blank" rel="noopener noreferrer">How Gemini 4 is helping scientists accelerate their research</a>
+
+*Google DeepMind*
+
+Only the title of this paper is currently available, and the main body of the abstract has not been obtained. Please provide the complete abstract text, and I will translate and refine it into a Chinese passage of around 120 words as required, clearly highlighting the core methods and conclusions, with concise and non-redundant expression.
+
+<FeedbackButtons lang="en" slug="item:deepmind-how-gemini-4-is-helping-scientists-accelerate-their-research" />
+
+# Hugging Face Blog
+
+## <a href="https://huggingface.co/blog/nvidia/nvidia-kumo-labs-tabular-language-prediction-model" target="_blank" rel="noopener noreferrer">NVIDIA Kumo-Labs Tabular Language Prediction Model Brings Tabular In-Context Learning to LLMs</a>
+
+*Hugging Face*
+
+The tabular language prediction model developed by NVIDIA Kumo Labs has a core innovation of integrating table-specific in-context learning capabilities into large language models. This model breaks through the previous pain point that large language models require additional fine-tuning and adaptation to process structured tabular data, and can directly complete tasks such as table value prediction and table question answering based on the input table context, greatly improving the efficiency and practicality of large models in processing tabular data.
+
+<FeedbackButtons lang="en" slug="item:hf-blog-nvidia-kumo-labs-tabular-language-prediction-model" />
+
+## <a href="https://huggingface.co/blog/MultiverseComputingCAI/ash-on-a-real-robot-arm" target="_blank" rel="noopener noreferrer">Ash drives a real robot arm from an 8 GB Jetson, with skills learned in simulation</a>
+
+*Hugging Face*
+
+This research launches the Ash solution, whose core is the robotic arm implementation path of simulation pretraining + edge deployment: the robotic arm's operation skills are trained entirely in a simulation environment, no real-scenario data annotation is required, and the trained model can be directly deployed on a Jetson device with 8GB of VRAM, driving a real robotic arm to complete corresponding tasks without relying on cloud computing power, greatly reducing deployment thresholds and training costs.
+
+<FeedbackButtons lang="en" slug="item:hf-blog-ash-on-a-real-robot-arm" />
+
+# QbitAI
+
+## <a href="https://www.qbitai.com/2026/12/517531.html" target="_blank" rel="noopener noreferrer">AI Moves Towards Always-On Operation, Moose Intelligence Releases MOSS-Live 1.1</a>
+
+*QbitAI*
+
+On December 14, Moose Intelligence released the full-duplex real-time interaction system MOSS-Live 1.1, which upgrades visual active interaction, multi-person dialogue recognition, and scenario-based response capabilities, adds an always-on standby mode, adopts a front-end and back-end collaborative architecture to support synchronous interaction during task execution, outperforms GPT-Live in six full-duplex interaction indicators, has been integrated into multiple smart hardware products, and simultaneously opened a 7-day free trial of its API for developers.
+
+<FeedbackButtons lang="en" slug="item:qbitai-517531" />
+
+## <a href="https://www.qbitai.com/2026/12/517527.html" target="_blank" rel="noopener noreferrer">HUAWEI CLOUD Partners with Renyimen and Yuanxi to Launch Multi-Scenario Interactive AI Hardware Solution</a>
+
+*QbitAI*
+
+HUAWEI CLOUD, together with Renyimen and Yuanxi, has launched a multi-scenario interactive AI hardware solution, addressing pain points of existing AI hardware such as stiff interaction delays, memory gaps, and poor scenario adaptability. The three parties combine capabilities in cloud infrastructure, interaction models, agent platforms, and terminal hardware, with division of labor covering cloud-side support, interaction algorithms, and hardware adaptation. The first launched product "Yuanli Xingxing" was also unveiled, which can improve interaction naturalness and scenario service capabilities.
+
+<FeedbackButtons lang="en" slug="item:qbitai-517527" />
+
+## <a href="https://www.qbitai.com/2026/12/517519.html" target="_blank" rel="noopener noreferrer">OpenAI Skydive Reverse-Engineered Immediately After Release! Quickly Gains 6.3k Stars on GitHub</a>
+
+*QbitAI*
+
+OpenAI's newly released desktop operation agent Skydive supports 30FPS desktop streaming, operates 26 times faster than the old version, and can control the computer smoothly, but requires a $100 monthly subscription with a 5-hour weekly time limit. It was reverse-engineered by the community less than 24 hours after release, and multiple open-source alternatives such as Freefall and Opensky have been launched, supporting cross-end use and replaceable underlying models. Related GitHub projects have gained over 6.3k stars in a short period of time.
+
+<FeedbackButtons lang="en" slug="item:qbitai-517519" />
