@@ -1,0 +1,195 @@
+---
+lang: en
+translationKey: digest-2026-12-17
+title: "AI Daily Highlights · 2026-12-17"
+description: "19 papers · multi-source aggregation + AI summary"
+date: 2026-12-17
+tags: [digest, auto, hf-papers, arxiv, openai, anthropic, deepmind, hf-blog]
+category: paper
+cover: "/photos/uploads/baokemeng/baokemeng-15.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · Catch up on today's highlights in 30 seconds</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Google, OpenAI, and Anthropic have jointly rolled out major new developments spanning real-time conversation, cybersecurity, cryptography and other fields</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Hugging Face has released tokenizers v1.0.0, while new research in multiple directions including Agent and video editing has been intensively published</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Domestic Chinese AI is making progress across multiple tracks, with products such as the π₁ robot model and Seedance 2.6 outperforming similar overseas counterparts</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🤖 Agent</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔥 Large Model</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔐 Cybersecurity & Cryptography</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧰 Tool Updates</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🇨🇳 Domestic Chinese Progress</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.22634" target="_blank" rel="noopener noreferrer">AS1Bench: Evaluating System-One Decisions Across the Agent Lifecycle</a>
+
+*HF ★ 10 · Zifei Shan, Yao Zhou, Haolin Yan… · [HF Mirror](https://huggingface.co/papers/2612.22634)*
+
+To address the lack of a dedicated evaluation benchmark for System 1 fast decision-making across the full agent lifecycle, this work launches AS1Bench, covering 15,700 annotated texts across 8 domains and 80 task categories with strict quality control. Evaluations of 18 open-source/closed-source models show that current accuracy only ranges from 44.3% to 76.2%, with bottlenecks such as long trajectory verification. Specialized decision models of the same parameter level outperform general judgment models by 6~8.3 percentage points, and the benchmark has been open-sourced.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.22634" />
+
+## <a href="https://arxiv.org/abs/2612.19799" target="_blank" rel="noopener noreferrer">FullDexArt: Full-Body Dexterous Manipulation of Articulated Objects</a>
+
+*HF ★ 1 · Denys Iliash, Weikun Peng, Qirui Wu… · [HF Mirror](https://huggingface.co/papers/2612.19799)*
+
+To solve the difficulty of coordinating full-body movements with dexterous manipulation of articulated objects, this paper proposes the FullDexArt pipeline: it combines joint-aware affordance fields, analytical grasp search guided by a wrist comfort model, paired with human pose motion priors and deformable hand simulation to achieve realistic contact simulation. It achieves an 87% success rate on the ParaHome benchmark (baseline only 30%), the generated 6.8 hours of interaction dataset can support downstream tasks, and the grasping solution can also be adapted to real robot planning.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.19799" />
+
+## <a href="https://arxiv.org/abs/2612.24939" target="_blank" rel="noopener noreferrer">RehearseBot: Specification-Grounded Rehearsal in Physical Sandboxes for Agentic Manipulation</a>
+
+*HF ★ 1 · Jixin Yan, Simon Sinong Zhan, Yiyan Peng… · [HF Mirror](https://huggingface.co/papers/2612.24939)*
+
+To address the high cost and irreversibility of trial and error for robots in physical scenarios, this paper proposes the multi-agent framework RehearseBot: it reconstructs observed scenarios into isolated physical sandboxes to rehearse actions, verifies constraints with unified formal task specifications, suppresses drift via fast-slow synchronization, and deposits effective experiences as reusable skills. Experiments show that its long-sequence task success rate reaches 75%, nearly twice that of the baseline, the safety success rate for safety tasks is more than 5 times higher than the optimal fine-tuning strategy, and the number of executions is 27% lower than the version without a sandbox.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.24939" />
+
+## <a href="https://arxiv.org/abs/2612.25016" target="_blank" rel="noopener noreferrer">IDEdit: IDentity-Preserving Post-Training for Faithful Video Editing</a>
+
+*HF ★ 3 · Yidong Huang, Subhojyoti Mukherjee, Krishna Kumar Singh… · [HF Mirror](https://huggingface.co/papers/2612.25016)*
+
+Aiming at the defect that existing instruction-driven video editing evaluation signals cannot distinguish between valid edits and unintended changes, this paper proposes IDEdit: a task-aware 4D fidelity score integrating spatial mask, monocular depth, and optical flow, which can evaluate appearance retention and spatiotemporal structural consistency, and can also be used for data filtering and reinforcement fine-tuning. Experiments show that its fidelity fault detection AUROC reaches 0.835, aligned with human judgment. After optimizing Kiwi-Edit, the editing accuracy is improved by 15.8 percentage points, the structural error is halved, and human preference is 35.8 percentage points higher.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.25016" />
+
+## <a href="https://arxiv.org/abs/2612.22969" target="_blank" rel="noopener noreferrer">SkillRefiner: Offline Skill Refinement from Historical Agent Traces</a>
+
+*HF ★ 2 · Anirudh Khatry, Calvin Smith, Greg Durrett… · [HF Mirror](https://huggingface.co/papers/2612.22969)*
+
+To address the pain point that existing agent skill optimization methods require generating new execution trajectories and cannot adapt to scenarios where environments are non-replayable and supervision is only obtained after deployment, this paper proposes the offline optimization framework SkillRefiner: based on historical execution trajectories, it summarizes long paths, clusters conventional behaviors and failure modes, respectively reinforces effective behaviors and adds protection corrections for failure scenarios. On three types of tasks: spreadsheet operation, mathematical reasoning, and PR review, its effect is better than that of large models and manually written skills, and the tokens required for optimization are 1.4-42 times lower than competing products.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.22969" />
+
+# arXiv cs.LG
+
+## <a href="https://arxiv.org/abs/2612.23039" target="_blank" rel="noopener noreferrer">MPMMine Leaderboard: a platform for systematic evaluation of Mathematical Programming model mining algorithms</a>
+
+*Tomasz P. Pawlak, Rafa{\l} Stachowiak*
+
+To address the pain point that there is no unified specification for algorithm evaluation in the field of Mathematical Programming (MP) model mining, making results difficult to compare and reproduce, this paper launches the MPMMine Leaderboard platform: it adopts a unified public dataset, isolated container operation, standardized format conversion and k-fold cross-validation evaluation system, supports local/distributed cluster operation, can fairly compare MP mining algorithms of different technical routes, and supports research reproduction, ablation experiments and other needs.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.23039" />
+
+## <a href="https://arxiv.org/abs/2612.23073" target="_blank" rel="noopener noreferrer">H2MTP: Hierarchical Hyperbolic Learning with Predictive Route Contrast for Trajectory Prediction</a>
+
+*Jiayang Wu, Yonghao Wu, Wensheng Gan…*
+
+To address the uneven spatial sampling of urban trajectories and the difficulty of existing methods to distinguish trajectories that bifurcate after following the same corridor, this paper proposes the H2MTP trajectory prediction framework: it adopts a dual geometric structure, Euclidean space handles kinematics and road network topology, the Poincaré ball embeds three layers of nested grids, paired with a hierarchical scale transfer module and a multi-scale predictive contrast strategy for training. It ranks first in 23 out of 24 prediction indicators across 6 real datasets, with MAE reduced by up to 21.9%, with particularly prominent improvements in sparse scenarios.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.23073" />
+
+## <a href="https://arxiv.org/abs/2612.23076" target="_blank" rel="noopener noreferrer">Deep Latent State Propagation for Autoregressive Transformers</a>
+
+*Tobias Kerner*
+
+This paper proposes the DLSP autoregressive Transformer architecture, which transfers continuous latent states across tokens in addition to the causal self-attention mechanism. The supporting Neumann-4 training solver is 2 times faster than the baseline and halves video memory, and the inference-side Picard iteration without retraining can speed up prefilling by up to 20 times. The architecture reduces pre-training perplexity by 10.5%-12.4%, increases zero-shot accuracy by up to 1.28 percentage points, has no additional decoding overhead, and also points out the alignment monitoring risk brought by cross-token latent states.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.23076" />
+
+# OpenAI
+
+## <a href="https://openai.com/business/customer-stories/deutsche-telekom-iaw" target="_blank" rel="noopener noreferrer">How Deutsche Telekom turns conversation into connection</a>
+
+*OpenAI*
+
+This study sorts out the AI-enabled communication practices of Deutsche Telekom: the core method is to call OpenAI's general large model and Codex code model to natively embed AI translation capabilities into the call link, realizing real-time translation during calls. This application directly breaks down the language barrier for cross-language calls, and this implementation solution also accelerates the enterprise's own service innovation, providing a feasible reference for AI scenario-based implementation in the communications industry.
+
+<FeedbackButtons lang="en" slug="item:openai-blog-deutsche-telekom-iaw" />
+
+## <a href="https://openai.com/business/customer-stories/brex-daybreak-security-reviews" target="_blank" rel="noopener noreferrer">How Brex is testing Daybreak to speed up security reviews</a>
+
+*OpenAI*
+
+Fintech company Brex is testing a tool called Daybreak in application security scenarios, with the core goal of speeding up security review efficiency. Currently, the head of the company's trust department has publicly shared the alarm priority judgment experience accumulated by engineers during the early testing phase, which can help security teams filter invalid alarms, quickly locate high-risk issues, and further reduce the overall time spent on security reviews.
+
+<FeedbackButtons lang="en" slug="item:openai-blog-brex-daybreak-security-reviews" />
+
+# Anthropic News
+
+## <a href="https://www.anthropic.com/news/announcements" target="_blank" rel="noopener noreferrer">Announcements</a>
+
+*Anthropic*
+
+This is the official announcement released by AI security track enterprise Anthropic, which mainly clarifies its own positioning and R&D direction to the public: Anthropic is a research-oriented enterprise focusing on AI security, all R&D work is carried out around the core goal of AI security, and ultimately aims to build an AI system with three attributes: reliable operation, explainable decision-making, and behavior that can be accurately guided by humans, to avoid potential AI security risks from the technical root cause.
+
+<FeedbackButtons lang="en" slug="item:anthropic-announcements" />
+
+## <a href="https://www.anthropic.com/news/joint-statement-cryptography" target="_blank" rel="noopener noreferrer">Joint statement from Anthropic and OpenAI on recent advances in cryptography</a>
+
+*Anthropic*
+
+This is a joint statement on the latest advances in cryptography released by Anthropic and OpenAI. The currently published abstract only clarifies that Anthropic is an AI security research enterprise, whose core direction is to develop reliable, explainable, and controllable AI systems. At present, core content such as the specific cryptographic technical solutions, actual measurement effects, and implementation plans of the cooperation between the two parties have not been disclosed, and the complete progress information is subject to subsequent official announcements.
+
+<FeedbackButtons lang="en" slug="item:anthropic-joint-statement-cryptography" />
+
+# Google DeepMind
+
+## <a href="https://deepmind.google/blog/introducing-gemini-live-duplex-1-and-gemini-live-1/" target="_blank" rel="noopener noreferrer">Pushing the frontier of natural conversations with Gemini Live 1 and Gemini Live Duplex 1</a>
+
+*Google DeepMind*
+
+This article introduces Google's two newly released real-time conversation models, Gemini Live 1 and Gemini Live Duplex 1. The former optimizes the low-latency multimodal interaction architecture, supporting millisecond-level response to multiple inputs such as voice, text, and vision; the latter adds a two-way dynamic context awareness mechanism, which can adapt to natural human conversation behaviors such as interruptions and interjections. Actual tests show that the conversation naturalness and task completion rate of both are significantly better than previous generations, effectively expanding the boundaries of natural conversation technology.
+
+<FeedbackButtons lang="en" slug="item:deepmind-introducing-gemini-live-duplex-1-and-gemini-live-1" />
+
+## <a href="https://deepmind.google/blog/advancing-frontier-cyber-defense-with-gemini-titanium/" target="_blank" rel="noopener noreferrer">Advancing frontier cyber defense with Gemini Titanium</a>
+
+*Google DeepMind*
+
+This study proposes a cutting-edge cyber defense system based on the Gemini Titanium large model. Relying on the model's long context reasoning and multi-source data parsing capabilities, it can independently identify hidden features of APT attacks and zero-day vulnerabilities, automatically generate response plans, complete attack tracing and patch effectiveness verification. Actual tests show that compared with traditional defense solutions, the threat detection rate is increased by more than 40%, response time is reduced by more than 70%, and it can adapt to high-intensity complex attack and defense scenarios.
+
+<FeedbackButtons lang="en" slug="item:deepmind-advancing-frontier-cyber-defense-with-gemini-titanium" />
+
+# Hugging Face Blog
+
+## <a href="https://huggingface.co/blog/huggingface/hugging-face-memo-series-security" target="_blank" rel="noopener noreferrer">Hugging Face Memo Series</a>
+
+*Hugging Face*
+
+Currently only the title of the *Hugging Face Memo Series* is provided, with no corresponding full paper abstract attached. Please supplement and paste the specific text of the abstract, and I will extract the core methods and conclusions as required to output a 120-word English summary with clear logic and highlighted key points.
+
+<FeedbackButtons lang="en" slug="item:hf-blog-hugging-face-memo-series-security" />
+
+## <a href="https://huggingface.co/blog/tokenizers-v1-release" target="_blank" rel="noopener noreferrer">tokenizers v1.0.0: Faster. Correct. Everywhere.</a>
+
+*Hugging Face*
+
+This is the official release of Hugging Face's industrial-grade tokenizer tool, with a Rust-based underlying implementation to optimize computing power consumption, supports mainstream tokenization algorithms such as BPE and WordPiece, and has built-in common functions such as preprocessing, truncation and padding. Compared with pure Python implementations, the speed is increased by dozens of times, it can achieve completely consistent tokenization results across multiple platforms and multiple programming languages, can be directly connected to all mainstream pre-trained models, and balances ease of use and high performance.
+
+<FeedbackButtons lang="en" slug="item:hf-blog-tokenizers-v1-release" />
+
+# QbitAI
+
+## <a href="https://www.qbitai.com/2026/12/517636.html" target="_blank" rel="noopener noreferrer">Robot model makes overnight leap! PI launches π₁, built on Qwen, the deep sleep theory wins again</a>
+
+*QbitAI*
+
+Silicon Valley embodied intelligence company PI has released a new generation of robot base model π₁: abandoning the VLA training paradigm that has been used for two years, it directly incorporates robot actions into multimodal pre-training, and uses Alibaba's Qwen3-8B pure language model as the base. The new model can increase the duration of executable tasks from 39 seconds to 6 minutes and 53 seconds, an increase of more than 10 times, can complete complex tasks such as cooking, welding, and long-term packing, and can also correct and adjust parameters independently. PI stated that it will adhere to its original embodied research route.
+
+<FeedbackButtons lang="en" slug="item:qbitai-517636" />
+
+## <a href="https://www.qbitai.com/2026/12/517567.html" target="_blank" rel="noopener noreferrer">Jet Li is already using Seedance 2.6!</a>
+
+*QbitAI*
+
+ByteDance released the new generation of video generation model Seedance 2.6 at the Volcano Engine FORCE Conference, with significantly improved performance compared to the previous generation, available in two versions: Flagship and Flash, which can shorten the original six-month special effects production cycle to less than one month. Jet Li has settled in the Volcano Ark IP Copyright Center and used this model to generate personal martial arts creative content, and director Luc Besson also officially announced a cooperation with it. The preview version of Seed-World 1.0 was also unveiled at the conference, and Seedance 3.0 is expected to be launched early next year.
+
+<FeedbackButtons lang="en" slug="item:qbitai-517567" />
+
+## <a href="https://www.qbitai.com/2026/12/517585.html" target="_blank" rel="noopener noreferrer">Paid test of Google Nano Banana 3 layer splitting: Sorry, domestic products still perform better this time</a>
+
+*QbitAI*
+
+This article conducts a paid test of Google's newly released Nano Banana 3, which focuses on AI layer splitting function, by calling its official API, and conducts a comparative test with domestic tool RabbitVis from Tuzhan for three types of high-frequency complex commercial design drawings commonly used in China (high-density menus, promotion posters, etc.). The results show that RabbitVis, which launched related capabilities 4 months earlier, has more precise layer splitting and stronger editability, while Google's product has problems such as merged layers and incorrect drawing, and domestic tools perform better in commercial scenarios.
+
+<FeedbackButtons lang="en" slug="item:qbitai-517585" />
