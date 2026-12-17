@@ -1,0 +1,143 @@
+---
+lang: en
+translationKey: digest-2026-12-18
+title: "AI Daily Highlights · 2026-12-18"
+description: "13 papers · multi-source aggregation + AI summaries"
+date: 2026-12-18
+tags: [digest, auto, hf-papers, openai, anthropic, hf-blog, qbitai]
+category: paper
+cover: "/photos/uploads/baokemeng/baokemeng-26.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · Today's summary in 30 seconds</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Overseas AI vendors have rolled out a dense batch of new updates: OpenAI released two new reports, and Anthropic updated its AI alignment and R&D risk assessment frameworks</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Hugging Face published 5 cutting-edge AI papers, and simultaneously launched new vLLM features and the new Granite Switch 4.1.2 version</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Multiple new achievements have landed in China's domestic AI sector: the 36B embodied model has opened its API, and the progress of large models reversely optimizing domestic chips has accelerated</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">📝 Cutting-edge Papers</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔥 Big Tech Updates</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🇨🇳 Domestic Progress</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🤖 Embodied Intelligence</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">⚙️ Performance Optimization</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.25282" target="_blank" rel="noopener noreferrer">RoVeRSI: Rolling-Verified Recursive Self-Improvement from Noisy Feedback in Batched Data Streams</a>
+
+*HF ★ 8 · Hui Liu, Ziwei Wu, Ziwei Dong… · [HF Mirror](https://huggingface.co/papers/2612.25282)*
+
+To address the issue that Recursive Self-Improvement (RSI) relies on high-quality feedback and is easily misled by noisy feedback generated from daily interactions in industrial scenarios, this paper proposes the RoVeRSI rolling verification framework. It requires no additional clean annotations, only uses the same noisy data stream, and iteratively tunes the model via evaluation of subsequent tasks that are not involved in modified generation. Experiments show its incremental evolution effect outperforms existing RSI baselines, while retaining most of the gains obtained under clean feedback.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.25282" />
+
+## <a href="https://arxiv.org/abs/2612.21142" target="_blank" rel="noopener noreferrer">Evaluating AI Agents on Open-Ended Computer Architecture Design</a>
+
+*HF ★ 2 · Chenyu Wang, Zishen Wan, Andrew Cheng… · [HF Mirror](https://huggingface.co/papers/2612.21142)*
+
+To evaluate the open-ended computer architecture design capabilities of AI agents, the research team built the ArchEval evaluation framework, constructed a benchmark set containing 15 tasks to avoid issues such as training data leakage and evaluation loopholes, and tested 6 off-the-shelf coding agents. The results show that existing AI has stronger coding capabilities than architecture design capabilities, and can efficiently assist in architecture benchmark construction, but core architecture design still needs to be led by humans.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.21142" />
+
+## <a href="https://arxiv.org/abs/2612.25388" target="_blank" rel="noopener noreferrer">Magnitude-preserving Discriminators Enable Efficient GANs</a>
+
+*HF ★ 5 · Nick Yiwen Huang, Jackson Woodleigh, Aaron Gokaslan… · [HF Mirror](https://huggingface.co/papers/2612.25388)*
+
+Aiming at the problem that FID is still prone to stagnation after GAN training stabilizes, the study found the core pathology is abnormal growth of discriminator activation amplitude: it only amplifies existing discrimination signals without improving underlying representations. Based on this finding, the discriminator component of R3GAN was optimized to achieve statistical conservation of activation amplitude, resulting in R3GAN2 which requires no pretraining, achieving new GAN SOTA in FID performance and parameter efficiency across multiple datasets, with only 1/10 to 1/2 the parameters of StyleGAN-XL at the same FID level.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.25388" />
+
+## <a href="https://arxiv.org/abs/2612.24873" target="_blank" rel="noopener noreferrer">Memory Enables Continual Improvement of Biomedical AI Agents</a>
+
+*HF ★ 2 · Chen Jin, Kexin Xu, Hossein A. Rahmani… · [HF Mirror](https://huggingface.co/papers/2612.24873)*
+
+To address the pain point that existing biomedical AI research agents cannot accumulate experience and need to start from scratch for each task, this paper proposes the DiME (Distilled Memory Evolution) framework: it requires no model retraining or ground truth labels, and distills experience into readable analytical strategy principles via LLM scoring without answer access, supporting cross-agent migration. Experiments show it can significantly improve the bioinformatics task performance of multiple LLMs, outperforming existing SOTA. Its analysis results are recognized by experts, and its target prediction has been validated by large-scale independent cohorts.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.24873" />
+
+## <a href="https://arxiv.org/abs/2612.15943" target="_blank" rel="noopener noreferrer">Look Ahead, Speak Once: Latent Reasoning Distilled from Privileged Solver Plans for Long-Horizon Visual Puzzles</a>
+
+*HF ★ 3 · Amirhossein Abaskohi, Yuhang He, Neel Joshi… · [HF Mirror](https://huggingface.co/papers/2612.15943)*
+
+Aiming at the problems of high explicit reasoning cost and poor generalization for long-horizon visual puzzle tasks, and ambiguous implicit reasoning objectives, this paper proposes the PLAR method, which distills optimal solver plans available during training into implicit forward reasoning of visual agents, adds hidden layer bottlenecks and striding memory, and is supplemented by reinforcement learning fine-tuning. Verified on five models across three architectures, it improves the success rate by up to 28 percentage points compared with existing baselines, and both forward step count and memory modules can effectively boost efficiency.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.15943" />
+
+# OpenAI
+
+## <a href="https://openai.com/index/global-post-election-report" target="_blank" rel="noopener noreferrer">Global post-election report</a>
+
+*OpenAI*
+
+OpenAI released the *2026 Global Post-Election Report*, which reviews the application of ChatGPT during the year's global election cycle: on the one hand, ChatGPT provides voters with reliable election-related information query services, helping voters obtain authoritative and accurate election information; on the other hand, the report also sorts out the various work carried out by the platform to curb AI abuse and protect election system security, accumulating practical experience for AI governance in similar scenarios.
+
+<FeedbackButtons lang="en" slug="item:openai-blog-global-post-election-report" />
+
+## <a href="https://openai.com/business/customer-stories/perfectted" target="_blank" rel="noopener noreferrer">PerfectTed is making AI everyone’s advantage</a>
+
+*OpenAI*
+
+The AI implementation practice of global matcha brand PerfectTed shows that its core method is calling the OpenAI API to access the capabilities of ChatGPT and Codex. On the one hand, it empowers creative output in content and product links; on the other hand, it automates conventional workflows to reduce costs and improve efficiency. This solution effectively lowers the threshold for teams to use AI, supports the brand's global expansion, and verifies that AI can create inclusive growth advantages for enterprises in different fields.
+
+<FeedbackButtons lang="en" slug="item:openai-blog-perfectted" />
+
+# Anthropic News
+
+## <a href="https://www.anthropic.com/news/risk-report-updates" target="_blank" rel="noopener noreferrer">Updating the alignment and AI R&D risk assessments from our August Risk Report</a>
+
+*Anthropic*
+
+This document is an updated version of the AI risk report released in August 2026, with core revisions to two major risk assessment dimensions: first, the assessment of catastrophic risks caused by AI alignment failure, and second, the measurement of potential risks of automated AI R&D activities themselves. This update revises the original assessment model based on the latest technological progress, and can provide more accurate risk references for cutting-edge AI R&D constraints and regulatory policy formulation.
+
+<FeedbackButtons lang="en" slug="item:anthropic-risk-report-updates" />
+
+# Hugging Face Blog
+
+## <a href="https://huggingface.co/blog/allenai/molmo3-vllm" target="_blank" rel="noopener noreferrer">Adding segmentation and text-free pointing to vLLM for Molmo 3</a>
+
+*Hugging Face*
+
+This technical optimization is built for the Molmo 3 multimodal large model, adding two core functions to the vLLM inference framework: first, a built-in lightweight image segmentation module that can perform pixel-level fine-grained semantic splitting of input images to match the visual semantic understanding needs of large models; second, support for text-free pointing interaction, where users do not need to enter text descriptions, and can directly click or frame image targets to trigger interaction. After optimization, the threshold for multimodal interaction is greatly reduced, the fine-grained visual understanding accuracy of Molmo 3 is improved, and inference performance loss is controlled within 5%, meeting the needs of multimodal scenario implementation.
+
+<FeedbackButtons lang="en" slug="item:hf-blog-molmo3-vllm" />
+
+## <a href="https://huggingface.co/blog/ibm-granite/granite-switch-4-1-2" target="_blank" rel="noopener noreferrer">Granite Switch 4.1.2: Augmenting Frontier Models with Granite Switch</a>
+
+*Hugging Face*
+
+IBM launched Granite Switch 4.1.2 technology, specially designed to enhance cutting-edge large models, with a core dynamically routed sparse MoE architecture that balances performance and efficiency: compared with dense models of the same parameter level, training efficiency is increased by more than 3 times, inference computing cost is reduced by more than 60%, and its performance on general reasoning, code, multimodal and other tasks is equal to or even better than mainstream SOTA dense models.
+
+<FeedbackButtons lang="en" slug="item:hf-blog-granite-switch-4-1-2" />
+
+# QbitAI
+
+## <a href="https://www.qbitai.com/2026/12/517829.html" target="_blank" rel="noopener noreferrer">推理成本不到7分钱！36B国产具身模型刷新榜单，现免费开放API</a>
+
+*QbitAI*
+
+Qingyu Technology launched Fi-1-Preview, a 36B parameter embodied multimodal model for robot operation, which supports cross-robot and cross-task zero-shot adaptation, and can be migrated to new devices and new tasks without additional data collection or fine-tuning. The model topped the global LIBERO-Pro2.0 anti-disturbance benchmark with a score of 86.5%, can run on a single H20 GPU, and costs less than 7 cents per inference. Its API and online simulation experience are now open for free.
+
+<FeedbackButtons lang="en" slug="item:qbitai-517829" />
+
+## <a href="https://www.qbitai.com/2026/12/517821.html" target="_blank" rel="noopener noreferrer">还在让AI当打字机？文明奇点照进现实，你的AI也可以自主研究量子物理</a>
+
+*QbitAI*
+
+AI has evolved from a conventional copywriting tool to a 24/7 autonomous research machine, solving more than 2,800 cross-domain open academic problems in three months, covering fields from mathematics to quantum physics. It has so far verified 8 remaining conjectures from *Physical Review Letters*, proved the 26-year-standing four-qubit average entanglement upper bound conjecture, and also overturned the previous conclusion of the four-qubit Fredkin gate entanglement upper bound, providing a more accurate judgment ruler for quantum information experiments.
+
+<FeedbackButtons lang="en" slug="item:qbitai-517821" />
+
+## <a href="https://www.qbitai.com/2026/12/517805.html" target="_blank" rel="noopener noreferrer">DeepSeek开源昇腾推理代码之后，轮到用国产大模型反过来优化国产芯片</a>
+
+*QbitAI*
+
+As uncertainty in overseas computing power supply intensifies, domestic AI computing power competition has extended from hardware supply to software-hardware collaboration. Wuwen Xinqiong recently open sourced the domain knowledge-driven EvoInf community and three Agent optimization tools, which can reduce the optimization cost of domestic large models by more than 50% compared with overseas solutions. It adapted to four major domestic chips including Ascend on its first day of launch, and the end-to-end speed of single-concurrent inference is up to 4.2 times faster.
+
+<FeedbackButtons lang="en" slug="item:qbitai-517805" />
