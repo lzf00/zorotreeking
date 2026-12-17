@@ -1,0 +1,143 @@
+---
+lang: zh
+translationKey: digest-2026-12-18
+title: "AI 每日精选 · 2026-12-18"
+description: "13 篇论文 · 多源聚合 + AI 摘要"
+date: 2026-12-18
+tags: [digest, auto, hf-papers, openai, anthropic, hf-blog, qbitai]
+category: paper
+cover: "/photos/uploads/baokemeng/baokemeng-26.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · 30 秒看完今日</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">海外AI厂商密集发布新动态：OpenAI推出两份新报告，Anthropic更新AI对齐与研发风险评估</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Hugging Face发布5篇前沿AI论文，同步上线vLLM新功能、Granite Switch 4.1.2新版本</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">国内AI领域多项新成果落地：36B具身模型开放API，大模型反向优化国产芯片进度加快</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">📝 前沿论文</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔥 大厂动态</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🇨🇳 国产进展</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🤖 具身智能</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">⚙️ 性能优化</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.25282" target="_blank" rel="noopener noreferrer">RoVeRSI: Rolling-Verified Recursive Self-Improvement from Noisy Feedback in Batched Data Streams</a>
+
+*HF ★ 8 · Hui Liu, Ziwei Wu, Ziwei Dong… · [HF 镜像](https://huggingface.co/papers/2612.25282)*
+
+针对递归自提升（RSI）依赖高质量反馈、易被工业场景日常交互产生的噪声反馈误导的问题，本文提出RoVeRSI滚动验证框架，无需额外干净标注，仅用同一条噪声数据流，通过未参与改动生成的后续任务评估迭代调优模型。实验显示其增量进化效果优于现有RSI基线，且保留干净反馈下的大部分收益。
+
+<FeedbackButtons slug="item:arxiv-2612.25282" />
+
+## <a href="https://arxiv.org/abs/2612.21142" target="_blank" rel="noopener noreferrer">Evaluating AI Agents on Open-Ended Computer Architecture Design</a>
+
+*HF ★ 2 · Chenyu Wang, Zishen Wan, Andrew Cheng… · [HF 镜像](https://huggingface.co/papers/2612.21142)*
+
+为评测AI代理的开放式计算机架构设计能力，研究团队搭建ArchEval评测框架，构建含15项任务的基准集，规避训练数据泄露、评测漏洞等问题，测试6款现成编码智能体。结果显示现有AI编码能力优于架构设计能力，可高效辅助架构基准搭建，但核心架构设计仍需人工主导。
+
+<FeedbackButtons slug="item:arxiv-2612.21142" />
+
+## <a href="https://arxiv.org/abs/2612.25388" target="_blank" rel="noopener noreferrer">Magnitude-preserving Discriminators Enable Efficient GANs</a>
+
+*HF ★ 5 · Nick Yiwen Huang, Jackson Woodleigh, Aaron Gokaslan… · [HF 镜像](https://huggingface.co/papers/2612.25388)*
+
+针对GAN训练稳定后FID仍易停滞的问题，该研究发现核心病理是判别器激活幅值异常增长——仅放大已有判别信号、未提升底层表征。据此优化R3GAN的判别器组件实现激活幅值统计守恒，得到的R3GAN2无需预训练，在多数据集上FID表现与参数量效率达GAN新SOTA，同等FID下参数量仅为StyleGAN-XL的1/10到1/2。
+
+<FeedbackButtons slug="item:arxiv-2612.25388" />
+
+## <a href="https://arxiv.org/abs/2612.24873" target="_blank" rel="noopener noreferrer">Memory Enables Continual Improvement of Biomedical AI Agents</a>
+
+*HF ★ 2 · Chen Jin, Kexin Xu, Hossein A. Rahmani… · [HF 镜像](https://huggingface.co/papers/2612.24873)*
+
+针对现有生物医学AI科研智能体无法积累经验、需从零启动的痛点，本文提出蒸馏记忆进化框架DiME：无需模型重训和真值标签，通过无答案访问的大模型打分，将经验提炼为可读的分析策略原则，支持跨智能体迁移。实验显示其可显著提升多款大模型生物信息任务性能，超现有SOTA，分析结果获专家认可，靶点预测经大规模独立队列验证。
+
+<FeedbackButtons slug="item:arxiv-2612.24873" />
+
+## <a href="https://arxiv.org/abs/2612.15943" target="_blank" rel="noopener noreferrer">Look Ahead, Speak Once: Latent Reasoning Distilled from Privileged Solver Plans for Long-Horizon Visual Puzzles</a>
+
+*HF ★ 3 · Amirhossein Abaskohi, Yuhang He, Neel Joshi… · [HF 镜像](https://huggingface.co/papers/2612.15943)*
+
+针对长视程视觉拼图任务显式推理成本高、泛化差，隐式推理目标模糊的问题，本文提出PLAR方法，将训练时可获取的最优求解器规划蒸馏为视觉智能体的隐式前瞻推理，增设隐层瓶颈、跨步记忆并辅以强化学习微调。在三类架构共五个模型上验证，其较现有基线最高提升28个百分点成功率，前瞻步数、记忆模块均能有效提效。
+
+<FeedbackButtons slug="item:arxiv-2612.15943" />
+
+# OpenAI
+
+## <a href="https://openai.com/index/global-post-election-report" target="_blank" rel="noopener noreferrer">Global post-election report</a>
+
+*OpenAI*
+
+OpenAI发布《2026年全球选后报告》，复盘当年全球选举周期内ChatGPT的应用情况：一方面ChatGPT为选民提供可靠的选举相关信息查询服务，帮助选民获取权威准确的选举资讯；另一方面报告也梳理了平台为遏制AI滥用、保护选举系统安全所开展的各项工作，为同类场景AI治理积累了实践经验。
+
+<FeedbackButtons slug="item:openai-blog-global-post-election-report" />
+
+## <a href="https://openai.com/business/customer-stories/perfectted" target="_blank" rel="noopener noreferrer">PerfectTed is making AI everyone’s advantage</a>
+
+*OpenAI*
+
+全球抹茶品牌PerfectTed的AI落地实践显示：其核心方法为调用OpenAI API，接入ChatGPT、Codex两大模型能力，一方面赋能内容、产品环节创意产出，另一方面自动化常规工作流降本提效。该方案有效降低团队AI使用门槛，支撑品牌全球化扩张，验证了AI可为不同领域企业创造普惠增长优势。
+
+<FeedbackButtons slug="item:openai-blog-perfectted" />
+
+# Anthropic News
+
+## <a href="https://www.anthropic.com/news/risk-report-updates" target="_blank" rel="noopener noreferrer">Updating the alignment and AI R&D risk assessments from our August Risk Report</a>
+
+*Anthropic*
+
+本文件是2026年8月发布的AI风险报告的更新版本，核心修订两大风险评估维度：一是AI对齐失效引发的灾难性风险研判，二是自动化AI研发活动本身的潜在风险测算。本次更新基于最新技术进展修正原有评估模型，可为前沿AI研发约束、监管政策制定提供更精准的风险参考。
+
+<FeedbackButtons slug="item:anthropic-risk-report-updates" />
+
+# Hugging Face Blog
+
+## <a href="https://huggingface.co/blog/allenai/molmo3-vllm" target="_blank" rel="noopener noreferrer">Adding segmentation and text-free pointing to vLLM for Molmo 3</a>
+
+*Hugging Face*
+
+本次技术优化面向Molmo 3多模态大模型，为vLLM推理框架新增两大核心功能：一是内置轻量化图像分割模块，可对输入图像做像素级细粒度语义拆分，匹配大模型视觉语义理解需求；二是支持无文本指向交互，用户无需输入文本描述，直接点选、框选图像目标即可触发交互。优化后大幅降低多模态交互门槛，提升Molmo 3细粒度视觉理解准确率，推理性能损耗控制在5%以内，适配多模态场景落地需求。
+
+<FeedbackButtons slug="item:hf-blog-molmo3-vllm" />
+
+## <a href="https://huggingface.co/blog/ibm-granite/granite-switch-4-1-2" target="_blank" rel="noopener noreferrer">Granite Switch 4.1.2: Augmenting Frontier Models with Granite Switch</a>
+
+*Hugging Face*
+
+IBM推出Granite Switch 4.1.2技术，专为增强前沿大模型设计，核心采用动态路由的稀疏混合专家架构，可实现性能与效率的平衡：相较同参数级稠密模型，训练效率提升3倍以上，推理算力成本降低超60%，在通用推理、代码、多模态等任务上表现持平甚至优于主流SOTA稠密模型。
+
+<FeedbackButtons slug="item:hf-blog-granite-switch-4-1-2" />
+
+# 量子位
+
+## <a href="https://www.qbitai.com/2026/12/517829.html" target="_blank" rel="noopener noreferrer">推理成本不到7分钱！36B国产具身模型刷新榜单，现免费开放API</a>
+
+*量子位*
+
+擎羽科技推出面向机器人操作的36B参数具身多模态模型Fi-1-Preview，支持跨机器人本体、跨任务零样本适配，无需补采数据或微调即可迁移到新设备新任务。该模型在LIBERO-Pro2.0抗扰动评测中以86.5%的得分登顶全球榜首，单张H20显卡即可运行，单次推理成本不到7分钱，现已免费开放API与在线仿真体验。
+
+<FeedbackButtons slug="item:qbitai-517829" />
+
+## <a href="https://www.qbitai.com/2026/12/517821.html" target="_blank" rel="noopener noreferrer">还在让AI当打字机？文明奇点照进现实，你的AI也可以自主研究量子物理</a>
+
+*量子位*
+
+AI已从常规文案工具升级为24小时连轴转的自主科研机器，三个月解决2800余个跨领域学术开放问题，覆盖数学到量子物理方向。目前已验证8个《物理评论快报》遗留猜想，证明悬置26年的四量子比特平均纠缠上限猜想，还推翻了四量子比特Fredkin门纠缠上限结论，为量子信息实验提供了更精准的判定标尺。
+
+<FeedbackButtons slug="item:qbitai-517821" />
+
+## <a href="https://www.qbitai.com/2026/12/517805.html" target="_blank" rel="noopener noreferrer">DeepSeek开源昇腾推理代码之后，轮到用国产大模型反过来优化国产芯片</a>
+
+*量子位*
+
+当前海外算力供给不确定性加剧，国产AI算力竞争已从硬件供给延伸至软硬协同层面。无问芯穹近日开源领域知识驱动的EvoInf社区及三大Agent优化工具，可让国产大模型优化成本较海外方案降超50%，首日即适配昇腾等四大国产芯片，单并发推理端到端提速最高达4.2倍。
+
+<FeedbackButtons slug="item:qbitai-517805" />
