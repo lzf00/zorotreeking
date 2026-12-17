@@ -1,0 +1,195 @@
+---
+lang: zh
+translationKey: digest-2026-12-17
+title: "AI 每日精选 · 2026-12-17"
+description: "19 篇论文 · 多源聚合 + AI 摘要"
+date: 2026-12-17
+tags: [digest, auto, hf-papers, arxiv, openai, anthropic, deepmind, hf-blog]
+category: paper
+cover: "/photos/uploads/baokemeng/baokemeng-15.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · 30 秒看完今日</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">谷歌、OpenAI、Anthropic齐发重磅新进展，覆盖实时对话、网安、密码学多个领域</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Hugging Face发布tokenizers v1.0.0，同时Agent、视频编辑等多个方向新研究集中公开</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">国产AI多赛道发力，π₁机器人模型、Seedance 2.6等产品表现优于海外同类</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🤖 智能体</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔥 大模型</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔐 网安密码</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧰 工具更新</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🇨🇳 国产进展</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.22634" target="_blank" rel="noopener noreferrer">AS1Bench: Evaluating System-One Decisions Across the Agent Lifecycle</a>
+
+*HF ★ 10 · Zifei Shan, Yao Zhou, Haolin Yan… · [HF 镜像](https://huggingface.co/papers/2612.22634)*
+
+针对智能体全生命周期System1快决策缺乏专属评测基准的问题，该工作推出AS1Bench，覆盖8领域80类任务共1.57万条标注文本，质控严格。对18款开源/闭源模型评测显示，当前准确率仅44.3%~76.2%，存在长轨迹验证等瓶颈，同参数级专用决策模型比通用评判模型性能高6~8.3个百分点，基准已开源。
+
+<FeedbackButtons slug="item:arxiv-2612.22634" />
+
+## <a href="https://arxiv.org/abs/2612.19799" target="_blank" rel="noopener noreferrer">FullDexArt: Full-Body Dexterous Manipulation of Articulated Objects</a>
+
+*HF ★ 1 · Denys Iliash, Weikun Peng, Qirui Wu… · [HF 镜像](https://huggingface.co/papers/2612.19799)*
+
+针对全身动作与关节物体灵巧操控难以协调的问题，该文提出FullDexArt管线：结合关节感知可供场、腕部舒适度模型引导的解析抓取搜索，搭配人体姿态运动先验、可变形手仿真实现真实接触模拟。其在ParaHome基准上成功率达87%（基线仅30%），生成的6.8小时交互数据集可支撑下游任务，抓取方案还能适配真实机器人规划。
+
+<FeedbackButtons slug="item:arxiv-2612.19799" />
+
+## <a href="https://arxiv.org/abs/2612.24939" target="_blank" rel="noopener noreferrer">RehearseBot: Specification-Grounded Rehearsal in Physical Sandboxes for Agentic Manipulation</a>
+
+*HF ★ 1 · Jixin Yan, Simon Sinong Zhan, Yiyan Peng… · [HF 镜像](https://huggingface.co/papers/2612.24939)*
+
+针对机器人实体场景试错成本高、不可逆的问题，本文提出多智能体框架RehearseBot：将观测场景重构为隔离物理沙箱预演动作，以统一形式化任务规约校验约束、快慢同步抑制漂移，有效经验沉淀为复用技能。实验显示其长时序任务成功率达75%为基线近2倍，安全任务安全成功率较最优微调策略高5倍余，执行次数较无沙箱版本降27%。
+
+<FeedbackButtons slug="item:arxiv-2612.24939" />
+
+## <a href="https://arxiv.org/abs/2612.25016" target="_blank" rel="noopener noreferrer">IDEdit: IDentity-Preserving Post-Training for Faithful Video Editing</a>
+
+*HF ★ 3 · Yidong Huang, Subhojyoti Mukherjee, Krishna Kumar Singh… · [HF 镜像](https://huggingface.co/papers/2612.25016)*
+
+针对现有指令驱动视频编辑的评估信号无法区分有效编辑与非预期改动的缺陷，本文提出IDEdit：融合空间掩码、单目深度、光流的任务感知4D保真性评分，可评估外观保留与时空结构一致性，还可用于数据筛选、强化微调。实验显示其保真故障检测AUROC达0.835，对齐人类判断，优化Kiwi-Edit后编辑精度提15.8个百分点，结构误差减半，人类偏好高35.8个百分点。
+
+<FeedbackButtons slug="item:arxiv-2612.25016" />
+
+## <a href="https://arxiv.org/abs/2612.22969" target="_blank" rel="noopener noreferrer">SkillRefiner: Offline Skill Refinement from Historical Agent Traces</a>
+
+*HF ★ 2 · Anirudh Khatry, Calvin Smith, Greg Durrett… · [HF 镜像](https://huggingface.co/papers/2612.22969)*
+
+针对现有智能体技能优化方法需生成新执行轨迹，无法适配环境不可重放、部署后才获监督的痛点，本文提出离线优化框架SkillRefiner：基于历史执行轨迹，总结长路径、聚类常规行为与失效模式，分别强化有效行为、为失效场景增设防护校正。在电子表格操作、数学推理、PR评审三类任务上，其效果优于大模型及人工撰写的技能，优化所需token较竞品低1.4-42倍。
+
+<FeedbackButtons slug="item:arxiv-2612.22969" />
+
+# arXiv cs.LG
+
+## <a href="https://arxiv.org/abs/2612.23039" target="_blank" rel="noopener noreferrer">MPMMine Leaderboard: a platform for systematic evaluation of Mathematical Programming model mining algorithms</a>
+
+*Tomasz P. Pawlak, Rafa\{\l\} Stachowiak*
+
+针对数学规划(MP)模型挖掘领域现有算法评测无统一规范、结果难以对比复现的痛点，本文推出MPMMine排行榜平台：采用统一公开数据集、隔离容器运行、标准化格式转换与k折交叉验证评测体系，支持本地/分布式集群运行，可公平对比不同技术路线的MP挖掘算法，支撑研究复现、消融实验等需求。
+
+<FeedbackButtons slug="item:arxiv-2612.23039" />
+
+## <a href="https://arxiv.org/abs/2612.23073" target="_blank" rel="noopener noreferrer">H2MTP: Hierarchical Hyperbolic Learning with Predictive Route Contrast for Trajectory Prediction</a>
+
+*Jiayang Wu, Yonghao Wu, Wensheng Gan…*
+
+针对城市轨迹空间采样不均、现有方法难区分同走廊后分叉轨迹的痛点，本文提出H2MTP轨迹预测框架：采用双几何结构，欧氏空间处理运动学与路网拓扑，庞加莱球嵌入三层嵌套网格，搭配层级尺度传递模块和训练用多尺度预测对比策略。在6个真实数据集24项预测指标中23项居首，MAE最高降21.9%，稀疏场景提升尤为突出。
+
+<FeedbackButtons slug="item:arxiv-2612.23073" />
+
+## <a href="https://arxiv.org/abs/2612.23076" target="_blank" rel="noopener noreferrer">Deep Latent State Propagation for Autoregressive Transformers</a>
+
+*Tobias Kerner*
+
+本文提出DLSP自回归Transformer架构，在因果自注意力机制外跨token传递连续隐态。配套的Neumann-4训练求解器比基线快2倍、显存减半，推理侧无重训Picard迭代可将预填充最高提速20倍。该架构预训练困惑度降10.5%-12.4%，零样本精度最高升1.28个百分点，解码无额外开销，同时提示了跨token隐态带来的对齐监测风险。
+
+<FeedbackButtons slug="item:arxiv-2612.23076" />
+
+# OpenAI
+
+## <a href="https://openai.com/business/customer-stories/deutsche-telekom-iaw" target="_blank" rel="noopener noreferrer">How Deutsche Telekom turns conversation into connection</a>
+
+*OpenAI*
+
+这份研究梳理了德国电信的AI赋能通信实践：核心方法是调用OpenAI通用大模型及Codex代码模型，将AI翻译能力原生嵌入通话链路，实现通话过程实时转译。该应用直接打通了跨语言通话的语言壁垒，这套落地方案也加速了企业自身服务创新，为通信行业的AI场景化落地提供了可行参考。
+
+<FeedbackButtons slug="item:openai-blog-deutsche-telekom-iaw" />
+
+## <a href="https://openai.com/business/customer-stories/brex-daybreak-security-reviews" target="_blank" rel="noopener noreferrer">How Brex is testing Daybreak to speed up security reviews</a>
+
+*OpenAI*
+
+金融科技企业Brex正于应用安全场景测试名为Daybreak的工具，核心目标是加快安全评审效率。目前该公司信任部门负责人对外公开了早期测试阶段工程师沉淀的告警优先级判定经验，可帮助安全团队过滤无效告警、快速定位高风险问题，进一步压缩安全评审的整体耗时。
+
+<FeedbackButtons slug="item:openai-blog-brex-daybreak-security-reviews" />
+
+# Anthropic News
+
+## <a href="https://www.anthropic.com/news/announcements" target="_blank" rel="noopener noreferrer">Announcements</a>
+
+*Anthropic*
+
+这份是AI安全赛道企业Anthropic发布的官方公告，核心是对外明确自身定位与研发方向：Anthropic是专注AI安全方向的研究型企业，所有研发工作围绕AI安全核心目标展开，最终要打造出兼具运行可靠、决策可解释、行为可被人类精准引导三大属性的AI系统，从技术根源规避AI潜在安全风险。
+
+<FeedbackButtons slug="item:anthropic-announcements" />
+
+## <a href="https://www.anthropic.com/news/joint-statement-cryptography" target="_blank" rel="noopener noreferrer">Joint statement from Anthropic and OpenAI on recent advances in cryptography</a>
+
+*Anthropic*
+
+本次是Anthropic与OpenAI联合发布的密码学领域最新进展声明，目前公开的摘要仅明确Anthropic为AI安全研究企业，核心方向是研发可靠、可解释、可操控的AI系统。当前尚未披露双方合作的具体密码技术方案、实测效果、落地规划等核心内容，完整进展信息有待后续正式公布。
+
+<FeedbackButtons slug="item:anthropic-joint-statement-cryptography" />
+
+# Google DeepMind
+
+## <a href="https://deepmind.google/blog/introducing-gemini-live-duplex-1-and-gemini-live-1/" target="_blank" rel="noopener noreferrer">Pushing the frontier of natural conversations with Gemini Live 1 and Gemini Live Duplex 1</a>
+
+*Google DeepMind*
+
+本文介绍谷歌最新发布的两款实时对话模型Gemini Live 1与Gemini Live Duplex 1。前者优化低延迟多模态交互架构，支持语音、文本、视觉多输入毫秒级响应；后者新增双向动态上下文感知机制，可适配打断、插话等人类自然对话行为。实测二者对话自然度、任务完成率均大幅优于前代，有效拓展了自然对话技术边界。
+
+<FeedbackButtons slug="item:deepmind-introducing-gemini-live-duplex-1-and-gemini-live-1" />
+
+## <a href="https://deepmind.google/blog/advancing-frontier-cyber-defense-with-gemini-titanium/" target="_blank" rel="noopener noreferrer">Advancing frontier cyber defense with Gemini Titanium</a>
+
+*Google DeepMind*
+
+本研究提出基于Gemini Titanium大模型的前沿网络防御体系。依托模型长上下文推理、多源数据解析能力，可自主识别APT攻击、零日漏洞的隐蔽特征，自动生成处置预案、完成攻击溯源与补丁有效性验证。实测较传统防御方案威胁检出率提升40%以上，响应耗时压缩超七成，可适配高烈度复杂攻防场景。
+
+<FeedbackButtons slug="item:deepmind-advancing-frontier-cyber-defense-with-gemini-titanium" />
+
+# Hugging Face Blog
+
+## <a href="https://huggingface.co/blog/huggingface/hugging-face-memo-series-security" target="_blank" rel="noopener noreferrer">Hugging Face Memo Series</a>
+
+*Hugging Face*
+
+当前仅提供了《Hugging Face备忘录系列》的标题，未附上对应的完整论文摘要内容，请你补充粘贴摘要的具体文本，我会按要求提炼核心方法、结论，输出120字左右逻辑清晰、重点突出的中文总结。
+
+<FeedbackButtons slug="item:hf-blog-hugging-face-memo-series-security" />
+
+## <a href="https://huggingface.co/blog/tokenizers-v1-release" target="_blank" rel="noopener noreferrer">tokenizers v1.0.0: Faster. Correct. Everywhere.</a>
+
+*Hugging Face*
+
+本次是Hugging Face工业级分词工具的正式版本，底层采用Rust实现优化算力损耗，支持BPE、WordPiece等主流分词算法，内置预处理、截断补齐等常用功能。相较纯Python实现速度提升数十倍，可实现跨多平台、多编程语言的分词结果完全一致，能直接对接各类主流预训练模型，兼顾易用性与高性能。
+
+<FeedbackButtons slug="item:hf-blog-tokenizers-v1-release" />
+
+# 量子位
+
+## <a href="https://www.qbitai.com/2026/12/517636.html" target="_blank" rel="noopener noreferrer">机器人模型一夜跨越！PI祭出π₁，以Qwen打底，大睡理论又赢了</a>
+
+*量子位*
+
+硅谷具身智能公司PI发布新一代机器人基础模型π₁：一改沿用两年的VLA训练范式，将机器人动作直接纳入多模态预训练，底座换用阿里Qwen3-8B纯语言模型。新模型可执行任务时长从39秒提升至6分53秒，涨幅超10倍，可完成做饭、焊接、长时间打包等复杂任务，还能自主纠错调参，PI称将坚定原有具身研究路线。
+
+<FeedbackButtons slug="item:qbitai-517636" />
+
+## <a href="https://www.qbitai.com/2026/12/517567.html" target="_blank" rel="noopener noreferrer">李连杰，已经在用Seedance 2.6了！</a>
+
+*量子位*
+
+字节在火山引擎FORCE大会发布新一代视频生成模型Seedance 2.6，性能较前代显著提升，分旗舰、Flash两版，可将原本半年的特效制作周期压缩至1个月内。李连杰已入驻火山方舟IP版权中心，并用该模型生成个人武侠创意内容，导演吕克·贝松也官宣与其合作。会上还亮相Seed-World1.0预览版，Seedance3.0预计明年初推出。
+
+<FeedbackButtons slug="item:qbitai-517567" />
+
+## <a href="https://www.qbitai.com/2026/12/517585.html" target="_blank" rel="noopener noreferrer">花钱实测完谷歌Nano Banana 3拆图层：抱歉，这次还是国产更能打</a>
+
+*量子位*
+
+本文针对谷歌新发布的主打AI拆图层功能的Nano Banana 3，付费调用其官方API，与国产兔展RabbitVis对标测试三类国内高频复杂商用设计图（高密度菜单、大促海报等）。结果显示，相关能力早4个月上线的RabbitVis拆层更精细、可编辑性更强，谷歌产品存在合层、错绘问题，商用场景国产工具表现更优。
+
+<FeedbackButtons slug="item:qbitai-517585" />
