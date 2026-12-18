@@ -980,6 +980,8 @@ curl -s "https://api.github.com/repos/lzf00/zorotreeking/check-runs/<id>/annotat
 | `engines.node` 虚报 | 写 `>=22.12.0`，实际本机/CI 都是 22.23.2 及以上；依赖 `@astrojs/prism` 还要 22.23.4 | 改成 `>=22.23.2`（= 实际验证下限）；22.23.4 的依赖要求仍记在 `known-debt` #5 | `node -v` + `npm install` 无 EBADENGINE（自身） |
 | `functions/` 幽灵引用 | `tsconfig.json` include 与 `astro.config.mjs` 注释还指向 Cloudflare Pages 时代的 `functions/_middleware.ts`（目录不存在，站点早已是 rsync + nginx） | 删 include、改注释 | `npx tsc --noEmit` |
 | `known-debt.md` 表结构损坏 | 10–18 号行被误插进"冻住的防线"表，18 号那行还多一列，n 号乱序 | 重排为 1–19 顺序、6 列对齐，防线表回到 5 条；`sync-known-debt.mjs` 复跑后 0 行改动 | `npx tsx scripts/sync-known-debt.mjs` |
+| 「必读」变成来源白名单 | 旧公式 `rigor/utility` 都以来源分级为基数，标签 100% 由来源决定：arxiv 1049/1049 必读、qbitai 0/610，必读占 73.7%、本周必读 6/6 arxiv | 评分改以措辞为主信号（来源只做 ±15 偏移）；标签改成**每个来源内部前 10%**；本周必读**同源最多 2 条**。实测必读 14.1%、覆盖 6 个来源，picks 为 arxiv×2 + hf-blog + openai + qbitai×2 | `npx tsx --test tests/ai-index.test.ts` |
+| 搜索新鲜度探针误判 | 判据是「最新日报必须排第 1 且压过旧期」，但 `2026-12-18` 与 `2026-09-18` 共享 `2026`/`18`，旧期正文更长就能把新期压到第 2 → 门禁红而索引其实是新的 | 改用这一期自己的一条快讯标题当探针，只看「在不在前 10」；标题探针降级为警告 | `npm run check:search -- --dist` |
 
 ## 6. 变更这一页的规矩
 
