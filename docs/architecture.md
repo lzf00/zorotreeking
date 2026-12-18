@@ -8454,6 +8454,22 @@ frontmatter，宁可套话也不中英混排。
 - 不加 `<link rel="preload" as="font">`：限速 1.6Mbps 时字体和 HTML 抢带宽，实测让首屏晚 ~300ms；所有 `@font-face` 都是 `font-display: swap`，FCP 不等字体。
 - og:image 生成必须有 `.fonts/`，由 `scripts/setup-fonts.sh` 在 `prebuild` 阶段从 Google Fonts CSS 抓 TTF。
 
+## 数据链路上的两条时间口径（第 1216 轮）
+
+美股面板的数据来自两条独立管线（BLS 宏观、东方财富行情），它们**只保证"秒"**，
+但历史上有过毫秒写法混进来。毫秒当秒用不会报错，只会把日期渲染成 **1970-01-21**：
+不抛异常、不触发任何测试，只有人肉看页面才会发现。所以现在统一走一层归一化：
+
+| 位置 | 口径 |
+|---|---|
+| `src/lib/snapshot-age.ts` `toSeconds()` | 唯一的单位判定点：`> 1e11` 视为毫秒，除以 1000；`absoluteStamp` / `describeSnapshot` 内部先归一化 |
+| `src/lib/us-market.ts` 合并 | `fresherByKey` 的比较键（`quote_ts` / `fetched_at`）先过 `toSeconds` 再比大小。否则毫秒块数值大 1000 倍，永远被误判成"更新" |
+| `scripts/lib/us-quotes-compute.mjs` `parseQuote()` | 缺失（`null` / `undefined` / `""` / `"-"`）不再 `Number()` 成 0：涨跌额/涨跌幅缺了就用前收 `f60` 推算，推不出给 `null`。**"0.00%" 和"没有数据"是两件事** |
+
+同轮把「今日判读」从 Astro 模板挪进 `src/lib/us-market-view.ts` 的 `renderMarketWatch()`：
+仪表盘每 60 秒整体重渲染，判读必须由同一个渲染器输出，否则"上面结论偏弱、下面数字翻红"。
+SSR 走 `renderUsMarketDashboard(data, {nowMs: null})`，客户端走同一函数传 `Date.now()`。
+
 ## 依赖版本
 
 2026-11-11 完成一轮栈升级（astro 7.4.1 / @astrojs/mdx 8 / @astrojs/react 7 / React 19 /

@@ -36,22 +36,46 @@ export function secidFor(symbol, kind) {
   return secidCandidates(symbol, kind)[0];
 }
 
+/**
+ * 东方财富的"缺失"有两种写法：字段是 `null`/`undefined`，或者字符串 `"-"`。
+ * `Number(null)` 是 **0**、`Number("-")` 是 NaN —— 前者是隐形陷阱：
+ * 上游某天不给 `f169/f170` 时，价格正常、涨跌幅却被写成 0，页面显示「0.00%」，
+ * 读者会以为"今天平盘"（2026-12 实测 NDX 出现过一次：price 23308.69 对得上 Yahoo，
+ * chg 却是 0）。所以缺失一律返回 null，让调用方保留旧值/显示「—」，绝不伪装成 0。
+ */
+function numeric(value) {
+  if (value === null || value === undefined || value === "" || value === "-") return Number.NaN;
+  return Number(value);
+}
+
 /** 单只标的的原始响应 → 展示用报价；数据不可用时返回 null（由调用方保留旧值）。 */
 export function parseQuote(symbol, raw) {
   const data = raw?.data;
   if (!data) return null;
   const decimals = Number.isFinite(Number(data.f59)) ? Number(data.f59) : 2;
   const scale = 10 ** decimals;
-  const price = Number(data.f43) / scale;
+  const price = numeric(data.f43) / scale;
   if (!Number.isFinite(price) || price <= 0) return null;
-  const change = Number(data.f169) / scale;
-  const changePct = Number(data.f170) / 100;
-  const quoteTs = Number(data.f86);
+
+  // 涨跌额/涨跌幅：优先用上游给的，缺了就从前收（f60）自己算，再缺就 null。
+  const previousClose = numeric(data.f60) / scale;
+  const upstreamChange = numeric(data.f169) / scale;
+  const derivedChange =
+    Number.isFinite(upstreamChange) ? upstreamChange : Number.isFinite(previousClose) && previousClose > 0 ? price - previousClose : Number.NaN;
+  const upstreamPct = numeric(data.f170) / 100;
+  const derivedPct =
+    Number.isFinite(upstreamPct)
+      ? upstreamPct
+      : Number.isFinite(derivedChange) && Number.isFinite(previousClose) && previousClose > 0
+        ? (derivedChange / previousClose) * 100
+        : Number.NaN;
+
+  const quoteTs = numeric(data.f86);
   return {
     symbol,
     price: Math.round(price * 1000) / 1000,
-    change: Number.isFinite(change) ? Math.round(change * 1000) / 1000 : null,
-    change_pct: Number.isFinite(changePct) ? Math.round(changePct * 100) / 100 : null,
+    change: Number.isFinite(derivedChange) ? Math.round(derivedChange * 1000) / 1000 : null,
+    change_pct: Number.isFinite(derivedPct) ? Math.round(derivedPct * 100) / 100 : null,
     quote_ts: Number.isFinite(quoteTs) && quoteTs > 0 ? quoteTs : null,
   };
 }

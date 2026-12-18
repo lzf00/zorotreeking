@@ -9,7 +9,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  assertIndexed,
   assertFreshHit,
+  firstHeadline,
   assertTitleRank,
   dateDigits,
   deadResultLinks,
@@ -54,7 +56,8 @@ test("索引旧 / 命中死链都算「搜索坏了」（原来只看报错）",
 
   const stale = summarizeSearchProbe([
     { query: "ETF", total: 10 },
-    { query: "AI 每日精选 · 2026-11-21（索引新鲜度）", total: 200, meta: true, freshness: { url: "/ai/digest-2026-11-21/", rank: 9 } },
+    // 第 1216 轮：判据从"排第几"改成"在不在前 10"，所以用 15 名代表"没进索引窗口"
+    { query: "AI 每日精选 · 2026-11-21（索引新鲜度）", total: 200, meta: true, freshness: { url: "/ai/digest-2026-11-21/", rank: 15 } },
   ]);
   assert.equal(stale.ok, false);
   assert.equal(stale.staleIndex.length, 1);
@@ -96,11 +99,15 @@ test("没有旧期压在前面就算新鲜（聚合页排前面是正常的）",
 
 // 第 232 轮：真实事故。`2026-11-30` 在 pagefind 里被拆成 2026/11/30，正文里数字多的页面
 // 全都命中（实测 464 条），最新一期日报排在第 15 名 —— 索引是新的，红的是探针的取样深度。
-test("日期探针必须挖到 60 名（10 名会把分词噪声误判成索引没更新）", async () => {
+test("新鲜度探针用「这一期自己的一条快讯」而不是日期（日期 token 会和旧期撞）", async () => {
   const { readFile } = await import("node:fs/promises");
   const probe = await readFile(new URL("../scripts/check-search.mjs", import.meta.url), "utf8");
-  assert.match(probe, /probeQuery\(page, item\.date, 60\)/, "新鲜度探针要挖 60 名");
-  assert.match(probe, /async function probeQuery\(page, query, depth = 10\)/, "默认深度仍是 10，只有新鲜度探针加深");
+  // 第 1216 轮真实事故：`2026-12-18` 与 `2026-09-18` 共享 2026/18，旧期正文更长，
+  // 新期被压到第 2 名 → 日期探针红，但页面其实在索引里。
+  assert.match(probe, /probeQuery\(page, probeText, 10\)/, "用内容探针，深度 10 足够");
+  assert.match(probe, /const probeText = item\.headline \?\? item\.date;/, "有独特标题就用它");
+  assert.match(probe, /assertIndexed\(row\.freshness\.rank\)/, "判据只看存在性");
+  assert.doesNotMatch(probe, /probeQuery\(page, item\.date, 60\)/, "旧的日期深挖探针已移除");
 });
 
 test("完全没有命中仍然要红", () => {
@@ -193,4 +200,30 @@ test("完全不相关的旧期压在前面：仍然失败", () => {
   });
   assert.equal(verdict.ok, false);
   assert.match(verdict.reason, /2025-03-04/);
+});
+
+// ── 第 1216 轮：新鲜度不再测"排序"，只测"进没进索引" ─────────────────────
+
+test("assertIndexed：能搜到（哪怕排在旧期后面）就算索引是新的", () => {
+  assert.equal(assertIndexed(1).ok, true);
+  assert.equal(assertIndexed(2).ok, true, "12-18 被 09-18 压到第 2 名，但页面确实在索引里");
+  assert.equal(assertIndexed(10).ok, true);
+  assert.equal(assertIndexed(11).ok, false);
+  assert.match(assertIndexed(11).reason, /第 11 名/);
+  assert.equal(assertIndexed(null).ok, false, "索引没重跑时页面根本搜不到，必须红");
+});
+
+test("firstHeadline：取日报第一条快讯标题当内容探针", () => {
+  const raw = [
+    "---",
+    'title: "投资资讯日报 · 2026-12-18"',
+    "---",
+    "",
+    "## 一、今日要闻",
+    "## <a href='https://x' target='_blank'>央行开展 5000 亿元逆回购操作</a>",
+    "",
+  ].join("\n");
+  assert.equal(firstHeadline(raw), "央行开展 5000 亿元逆回购操作");
+  assert.equal(firstHeadline("## 短"), null, "太短的标题没辨识度，要跳过");
+  assert.equal(firstHeadline(""), null);
 });

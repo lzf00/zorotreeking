@@ -1,3 +1,5 @@
+import { toSeconds } from "./snapshot-age";
+
 export type MacroComparison = {
   actual: number | null;
   expected: number | null;
@@ -110,8 +112,10 @@ export function mergeUsMarketDashboardData(
   current: UsMarketDashboardData | null,
   incoming: UsMarketDashboardData,
 ): UsMarketDashboardData {
-  const macro = fresherByKey(current?.macro ?? null, incoming.macro ?? null, (value) => value?.fetched_at ?? 0);
-  const market = fresherByKey(current?.market ?? null, incoming.market ?? null, (value) => value?.quote_ts ?? 0);
+  const macro = fresherByKey(current?.macro ?? null, incoming.macro ?? null, (value) => toSeconds(value?.fetched_at) ?? 0);
+  // 时间戳一律先归一化到秒再比大小：两个生产方混用过秒/毫秒，
+  // 直接比会把"毫秒"判成更新（数值大 1000 倍），于是永远选错块。
+  const market = fresherByKey(current?.market ?? null, incoming.market ?? null, (value) => toSeconds(value?.quote_ts) ?? 0);
   return {
     ...incoming,
     ts: Math.max(incoming.ts ?? 0, current?.ts ?? 0),

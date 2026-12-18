@@ -205,11 +205,20 @@ async function main() {
         //   - 只在段落中间（非 <a>/<FeedbackButtons> 白名单）出现的 `<Capitalized...>` 转成 &lt;&gt;
         //   - 白名单：a/FeedbackButtons/div/span/ul/li/img/code/strong/em/br/hr
         const JSX_WHITELIST = /^(a|div|span|ul|li|img|code|strong|em|br|hr|p|Fragment|FeedbackButtons)(\s|>|\/)/;
-        const sanitized = withLang.replace(/<([A-Z][a-zA-Z0-9]*)(\s[^>\n]{0,200})?(>|\/>)/g, (m, tag, attrs, close) => {
+        // 兜底：模型会把 arXiv 作者名里的 LaTeX 原样抄回来（`Rafa{\l} Stachowiak`）。
+        // MDX 会把 `{...}` 当 JS 表达式编译，`\l` 不是合法 JS → **整个站构建失败**
+        // （第 1216 轮真实事故：12-17 的 en 日报把全站构建卡了两天）。
+        // 只转义"花括号里带反斜杠命令"这种 LaTeX 形态，不动正常的 JSX/MDX 表达式。
+        const latexSafe = withLang.replace(/\{([^{}\n]*\\[a-zA-Z'^_][^{}\n]*)\}/g, "\\{$1\\}");
+        const sanitized = latexSafe.replace(/<([A-Z][a-zA-Z0-9]*)(\s[^>\n]{0,200})?(>|\/>)/g, (m, tag, attrs, close) => {
           if (JSX_WHITELIST.test(tag + (close === ">" ? ">" : "/"))) return m;
           // 未闭合且是段落中间的（引号包着的书名/剧名之类），转 &lt;
           return `&lt;${tag}${attrs || ""}&gt;`;
         });
+        const residual = sanitized.match(/(?<!\\)\{[^{}\n]*\\[a-zA-Z'^_][^{}\n]*(?<!\\)\}/);
+        if (residual) {
+          throw new Error(`残留 LaTeX 花括号（会让 MDX 全站构建失败）：${residual[0].slice(0, 60)}`);
+        }
         await fs.writeFile(dstPath, sanitized + (sanitized.endsWith("\n") ? "" : "\n"), "utf-8");
         ok++;
         if (attempt > 1) console.log(`    ✓ 重试 #${attempt} 成功，out=${out.length}B`);

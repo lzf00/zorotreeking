@@ -20,6 +20,7 @@ import {
   type UsQuote,
   type UsTrendPoint,
 } from "./us-market";
+import { deriveMarketWatch, type MarketWatch } from "./us-market-signal";
 import { absoluteStamp, describeIsoSnapshot, describeSnapshot } from "./snapshot-age";
 
 const esc = (value: unknown): string =>
@@ -261,6 +262,61 @@ export function renderUsMarketSkeleton(options: RenderOptions): string {
   </div>`;
 }
 
+/**
+ * 「今日判读」区（第 1215 轮加，第 1216 轮挪进渲染器）。
+ *
+ * 为什么必须在渲染器里而不是 Astro 模板里：页面挂载后每 60 秒会拉 `/api/market/us` 重新渲染
+ * 整个面板。判读一旦写在模板里，刷新后上方结论还是构建时的，下面数字却变了 —— 同一屏两套数字。
+ * 挪进来以后 SSR 和客户端刷新走同一个函数，结论永远跟着当前数据走（债 #18 关闭）。
+ */
+export function renderMarketWatch(data: UsMarketDashboardData): string {
+  const watch: MarketWatch = deriveMarketWatch({
+    indices: data.market?.indices ?? [],
+    sectors: data.market?.sectors ?? [],
+    macro: data.macro ?? null,
+  });
+  const cards = watch.cards
+    .map(
+      (card) => `<article class="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4">
+              <h3 class="text-[10px] font-semibold uppercase tracking-[0.24em] text-[var(--text-secondary)]">${esc(card.title)}</h3>
+              <p class="mt-2 text-sm font-medium leading-snug text-[var(--text-primary)]">${esc(card.lead)}</p>
+              <dl class="mt-3 space-y-1.5">
+                ${card.readings
+                  .map(
+                    (reading) => `<div class="flex items-baseline justify-between gap-2 text-xs">
+                    <dt class="text-[var(--text-tertiary)]">${esc(reading.label)}</dt>
+                    <dd class="font-mono tabular-nums text-[var(--text-secondary)]">${esc(reading.value)}</dd>
+                  </div>`,
+                  )
+                  .join("")}
+              </dl>
+              <details class="mt-3 group">
+                <summary class="cursor-pointer list-none text-[11px] text-[var(--text-tertiary)] hover:text-section-invest">
+                  判断依据 ↓
+                </summary>
+                <ul class="mt-2 space-y-1 text-[11px] leading-relaxed text-[var(--text-tertiary)]">
+                  ${card.basis.map((line) => `<li>${esc(line)}</li>`).join("")}
+                </ul>
+              </details>
+            </article>`,
+    )
+    .join("");
+
+  return `<section class="mt-8" aria-labelledby="watch-heading">
+      <div class="rounded-[1.35rem] border border-[var(--border)] bg-[var(--bg-soft)] p-5 sm:p-6">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="watch-heading" class="text-lg font-semibold tracking-tight text-[#17324d] dark:text-[#dceaf2]">
+            今日判读
+          </h2>
+          <span class="font-mono text-[11px] text-[var(--text-tertiary)]">规则判读 · 不含预测</span>
+        </div>
+        <p class="mt-3 text-base leading-relaxed text-[var(--text-primary)] sm:text-lg">${esc(watch.headline)}</p>
+        ${watch.caveat ? `<p class="mt-2 text-xs leading-relaxed text-[var(--text-tertiary)]">⚠️ ${esc(watch.caveat)}</p>` : ""}
+        <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">${cards}</div>
+      </div>
+    </section>`;
+}
+
 export function renderUsMarketDashboard(data: UsMarketDashboardData, options: RenderOptions): string {
   const { nowMs, error = null, loading = false, session = null } = options;
   const macro: UsMacroData | null = data.macro ?? null;
@@ -370,6 +426,7 @@ export function renderUsMarketDashboard(data: UsMarketDashboardData, options: Re
     : "";
 
   return `<div class="space-y-12" aria-live="polite">
+    ${renderMarketWatch(data)}
       <section aria-labelledby="us-thermometer-title">
         <div class="rounded-[1.6rem] border border-[#17324d]/15 bg-[#f4f1e8] px-5 py-7 text-[#13283b] shadow-[0_26px_80px_rgba(23,50,77,0.08)] dark:border-white/10 dark:bg-[#14202b] dark:text-[#edf4f7] sm:px-8 sm:py-9">
           <div class="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">

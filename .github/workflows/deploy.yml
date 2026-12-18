@@ -1077,6 +1077,13 @@ jobs:
           # `git add` 会因为"路径被忽略"整体失败、什么都没暂存，然后下面静默输出
           # "没有新结果" —— 第 153 轮实测踩过：巡检跑了，戳记和报告却没进仓库。
           git add -f src/data/weekly-audit.json
+          # 外链缓存（第 1216 轮）：weekly-audit 调 check-external-links 时会带上
+          # --cache=src/data/external-links-cache.json，但以前这个文件从不被 git add，
+          # 于是"六周轮换检查"永远只查同一批旧链接（实测停在 2026-11-26）。缓存就是
+          # 那份轮换游标的持久化，必须跟报告一起提交。
+          if [ -f src/data/external-links-cache.json ]; then
+            git add -f src/data/external-links-cache.json
+          fi
           # 通配符没匹配到文件时 `git add` 会整条失败（sh 不做 nullglob 展开），
           # 所以先判断再添加 —— 第 153 轮第二次踩坑：戳记进了仓库、报告没进。
           if ls reports/weekly-audit-*.md >/dev/null 2>&1; then

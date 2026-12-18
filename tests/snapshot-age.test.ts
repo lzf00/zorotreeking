@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { describeIsoSnapshot, describeSnapshot, humanAge, parseSnapshotIso } from "../src/lib/snapshot-age";
+import { absoluteStamp, toSeconds, describeIsoSnapshot, describeSnapshot, humanAge, parseSnapshotIso } from "../src/lib/snapshot-age";
 
 const NOW = new Date("2026-11-21T08:00:00Z"); // 北京 16:00
 
@@ -115,4 +115,26 @@ test("美股首屏必须自曝宏观数据陈旧（不能只在页脚写小字�
   const note = component.slice(component.indexOf("const macroStaleNote"), component.indexOf("const macroCards"));
   assert.match(note, /absoluteStamp\(macro\.fetched_at\)/, "用绝对日期，避免首帧不一致");
   assert.doesNotMatch(note, /describeSnapshot\(macro\.fetched_at\)/, "首屏不要用相对时间");
+});
+
+// ── 第 1216 轮：秒/毫秒混用的隐形 1970 陷阱 ─────────────────────────────
+
+test("toSeconds：毫秒值归一化到秒，秒值原样返回，坏值返回 null", () => {
+  assert.equal(toSeconds(1_797_541_200), 1_797_541_200, "秒应该原样返回");
+  assert.equal(toSeconds(1_797_541_200_000), 1_797_541_200, "毫秒要除以 1000");
+  assert.equal(toSeconds(null), null);
+  assert.equal(toSeconds(0), null);
+  assert.equal(toSeconds(Number.NaN), null);
+});
+
+test("absoluteStamp / describeSnapshot 对毫秒输入都不再渲染 1970", () => {
+  const seconds = 1_797_541_200; // 2026-12-17 前后
+  // 如果毫秒值被当秒用，会得到 1970-01-21；归一化后必须是同一天
+  assert.equal(absoluteStamp(seconds * 1000), absoluteStamp(seconds));
+  assert.match(absoluteStamp(seconds * 1000), /^2026-/);
+  const described = describeSnapshot(seconds * 1000, seconds * 1000);
+  // 归一化后，毫秒输入与秒输入的文案、天数必须完全一致（而不是变成 1970-01-21）
+  assert.equal(described.text, describeSnapshot(seconds, seconds * 1000).text);
+  assert.doesNotMatch(described.text, /^1970/, `毫秒输入被渲染成了 ${described.text}`);
+  assert.equal(described.days, 0);
 });

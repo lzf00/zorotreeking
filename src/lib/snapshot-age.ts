@@ -34,9 +34,22 @@ function beijingParts(date: Date) {
  * 绝对日期（第 135 轮）：不带"多久以前"，因此**与当前时间无关**，
  * SSR 与客户端水合出来的字符串一致，可以放进首屏。
  */
+/**
+ * 秒级时间戳归一化（第 1216 轮）。
+ *
+ * 后端契约是**秒**，但历史上不同生产方给过毫秒（`quote_ts` 与顶层 `ts` 混用）。
+ * 毫秒值当秒用会被格式化到 **1970-01-21**——不会报错，只会静默显示错日期。
+ * 判据：> 1e11 的一定是毫秒（1e11 秒 = 公元 5138 年，1e11 毫秒 = 1973 年）。
+ */
+export function toSeconds(value: number | null | undefined): number | null {
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) return null;
+  return value > 1e11 ? Math.round(value / 1000) : value;
+}
+
 export function absoluteStamp(seconds: number | null | undefined): string {
-  if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds <= 0) return "未知时间";
-  const shifted = new Date(seconds * 1000 + 8 * 3600 * 1000);
+  const normalized = toSeconds(seconds);
+  if (normalized === null) return "未知时间";
+  const shifted = new Date(normalized * 1000 + 8 * 3600 * 1000);
   const pad = (value: number) => String(value).padStart(2, "0");
   return `${shifted.getUTCFullYear()}-${pad(shifted.getUTCMonth() + 1)}-${pad(shifted.getUTCDate())}`;
 }
@@ -55,10 +68,11 @@ export function humanAge(days: number | null): string {
  * @param options.severeAfterDays 超过多少天算"严重陈旧"
  */
 export function describeSnapshot(
-  seconds: number | null | undefined,
+  rawSeconds: number | null | undefined,
   now: number | Date = Date.now(),
   { severeAfterDays = 7 }: { severeAfterDays?: number } = {},
 ): SnapshotAge {
+  const seconds = toSeconds(rawSeconds);
   if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds <= 0) {
     return { text: "时间未知", days: null, severe: false };
   }

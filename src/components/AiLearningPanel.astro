@@ -34,9 +34,13 @@ const TOPIC_EMOJI: Record<string, string> = {
 const topics = aiIndex.topics;
 // en 页面只渲染有英文标题的条目：以前用 `item.tEn ?? ""` 兜底，缺标题时会渲染出
 // 一个可访问名为空的链接；而且卡片总数（含无英文标题的）会和列表页的「共 N 条」打架。
-const visible = <T extends { tEn?: string }>(list: T[]): T[] =>
-  isZh ? list : list.filter((item) => (item.tEn ?? "").trim().length > 0);
-const pickList = visible(aiIndex.picks);
+// ai-index.json 里 `e: []` 的条目会被 TS 推断成 `never[]`，于是 `latest` 变成两种
+// 元素类型的联合；泛型从联合里推 T 会失败（astro check 报 ts(2345)）。这里显式只取
+// 「列表渲染真正用到的字段」，不把整个 IndexItem 结构带进推断。
+type ListItem = { d: string; t: string; u: string; tEn?: string; score?: number; topic?: string };
+const visible = <T extends ListItem>(list: readonly T[]): T[] =>
+  isZh ? [...list] : list.filter((item) => (item.tEn ?? "").trim().length > 0);
+const pickList = visible<ListItem>(aiIndex.picks as ListItem[]);
 const topicCount = (topic: (typeof topics)[number]) => (isZh ? topic.count : topic.countEn);
 const topicWeek = (topic: (typeof topics)[number]) => (isZh ? topic.week : topic.weekEn);
 const picks = pickList;
@@ -102,7 +106,7 @@ const dateLabel = (date: string) => date.slice(5); // MM-DD
         </div>
         <p class="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">{isZh ? topic.zhDesc : topic.enDesc}</p>
         <ul class="mt-3 space-y-1.5">
-          {visible(topic.latest).slice(0, 2).map((item) => (
+          {visible<ListItem>(topic.latest as ListItem[]).slice(0, 2).map((item) => (
             <li class="text-xs leading-snug">
               <span class="font-mono text-[10px] text-[var(--text-tertiary)] mr-2">{dateLabel(item.d)}</span>
               <a href={item.u} target="_blank" rel="noopener noreferrer" class="hover:text-section-ai transition-colors break-words">
@@ -169,7 +173,7 @@ const dateLabel = (date: string) => date.slice(5); // MM-DD
             <div class="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-[var(--text-tertiary)] font-mono">
               <span>{item.d}</span>
               <span aria-hidden="true">·</span>
-              <span>{topicLabel(item.topic)}</span>
+              <span>{topicLabel(item.topic ?? "industry")}</span>
               <span aria-hidden="true">·</span>
               <a href={pathWithLang(`/ai/digest-${item.d}`, lang)} class="underline decoration-dotted hover:text-section-ai">
                 {txt("本期日报", "in that digest")}

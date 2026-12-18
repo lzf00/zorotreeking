@@ -126,7 +126,7 @@ export function summarizeSearchProbe(rows) {
   // 第 118 轮：索引不是新的、命中是死链，都算"搜索坏了"——用户感知和 403 一样
   const staleIndex = rows
     .filter((row) => row.freshness)
-    .map((row) => ({ url: row.freshness.url, ...assertFreshHit(row.freshness.rank === null ? null : row.freshness) }))
+    .map((row) => ({ url: row.freshness.url, ...assertIndexed(row.freshness.rank) }))
     .filter((item) => !item.ok);
   // 标题探针只报警告：它受分词和聚合页影响，不构成"搜索坏了"的证据
   const titleWarnings = rows
@@ -208,6 +208,23 @@ export function hasSwappedMonthDay(a = "", b = "") {
   const right = monthDay(b);
   if (!left || !right) return false;
   return left.month === right.day || left.day === right.month;
+}
+
+/**
+ * 纯逻辑：**索引存在性**判定（第 1216 轮）。
+ *
+ * 第 118 轮用的是"最新日报必须排第 1"，第 134 轮加了"不能排在旧期后面"。这两条
+ * 都在测**排序**，而排序会被分词噪声主导：`投资资讯日报 · 2026-12-18` 与
+ * `2026-09-18` 共享 `2026` / `18` 两个 token，旧期正文更长，就能把新期压到第 2 名。
+ * 实测 12-18 页面明明在索引里（内容探针命中），却因为这条规则红了整条门禁。
+ *
+ * 所以新鲜度只看一件事：**用这一期的一条独特快讯去搜，页面能不能出现在前 N 名**。
+ * 索引没重跑 → 搜不到 → 红；只是排得靠后 → 不构成本守卫的证据。
+ */
+export function assertIndexed(rank, { expectedRank = 10 } = {}) {
+  if (rank == null) return { ok: false, reason: `最新日报没有出现在搜索结果（期望前 ${expectedRank} 名）` };
+  if (rank > expectedRank) return { ok: false, reason: `最新日报排在第 ${rank} 名（期望前 ${expectedRank} 名）` };
+  return { ok: true, reason: null };
 }
 
 export function assertFreshHit(hit, { expectedRank = 3 } = {}) {
@@ -342,6 +359,21 @@ async function probeQuery(page, query, depth = 10) {
   }, { q: query, d: depth });
 }
 
+/**
+ * 纯逻辑：从日报 mdx 正文里取第一条快讯标题，作为"这一页进了索引吗"的探针。
+ * 返回 null 表示取不到（没有 `##` 标题行），调用方就退回标题探针。
+ */
+export function firstHeadline(raw) {
+  for (const line of String(raw ?? "").split("\n")) {
+    const m = /^##\s+(?:<a[^>]*>)?([\s\S]+?)(?:<\/a>)?\s*$/.exec(line.trim());
+    if (!m) continue;
+    const text = m[1].replace(/<[^>]+>/g, "").trim();
+    // 太短的标题没有辨识度（"## 一、"这种），换下一个
+    if (text.length >= 8) return text.slice(0, 40);
+  }
+  return null;
+}
+
 /** 从内容目录里找最新日报，用它来断言"索引是新的"。 */
 async function newestDigests(root) {
   const out = [];
@@ -354,7 +386,11 @@ async function newestDigests(root) {
       // 标题要从 frontmatter 读：页面 <title> 带站名后缀，切出来往往只剩通用词
       const raw = await readFile(path.join(dir, `digest-${date}.zh.mdx`), "utf8");
       const title = /^title:\s*"?(.+?)"?\s*$/m.exec(raw)?.[1] ?? date;
-      out.push({ kind, date, title, url: `/${kind}/digest-${date}/` });
+      // 第 1216 轮：日期/标题探针都会被分词噪声影响（`2026-12-18` 与 `2026-09-18`
+      // 共享 2026/18 两个 token，旧期页正文更长就排在前面）。真正能证明"这一页
+      // 进没进索引"的是它自己的一条独特内容。取正文第一条快讯标题当探针。
+      const headline = firstHeadline(raw);
+      out.push({ kind, date, title, headline, url: `/${kind}/digest-${date}/` });
     } catch {
       // 没有内容目录（比如只跑 dist 的 CI）就跳过这条断言
     }
@@ -424,19 +460,22 @@ async function main() {
         // 凡是正文里数字多的页面都会命中（实测 464 条），最新一期掉到第 15 名是**正常的**，
         // 只挖前 10 名就会把"索引没更新"和"分词噪声"混为一谈 —— 判据仍然只看
         // 「有没有旧期压在它前面」，但得先把名次挖出来。
-        const dateProbe = await probeQuery(page, item.date, 60);
-        const dateRank = dateProbe.top.findIndex((u) => u.startsWith(item.url));
+        // 内容探针（硬）：查这一期自己的一条快讯标题，页面必须出现在前 10 名。
+        // 不再要求"排在所有旧期前面"——那是在测排序，不是在测索引。
+        const probeText = item.headline ?? item.date;
+        const contentProbe = await probeQuery(page, probeText, 10);
+        const contentRank = contentProbe.top.findIndex((u) => u.startsWith(item.url));
         const titleProbe = await probeQuery(page, item.title);
         const titleRank = titleProbe.top.findIndex((u) => u.startsWith(item.url));
         rows.push({
-          query: `${item.date}（索引新鲜度）`,
-          total: dateProbe.total,
-          top: dateProbe.top,
+          query: `${probeText}（索引新鲜度）`,
+          total: contentProbe.total,
+          top: contentProbe.top,
           meta: true,
           freshness: {
             url: item.url,
-            rank: dateRank === -1 ? null : dateRank + 1,
-            top: dateProbe.top,
+            rank: contentRank === -1 ? null : contentRank + 1,
+            top: contentProbe.top,
             titleRank: titleRank === -1 ? null : titleRank + 1,
             titleTop: titleProbe.top,
           },

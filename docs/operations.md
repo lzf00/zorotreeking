@@ -955,9 +955,26 @@ curl -s "https://api.github.com/repos/lzf00/zorotreeking/check-runs/<id>/annotat
 
 | 问题 | 结论 |
 |---|---|
+| **12-17～12-18 连续两天部署全红、线上静默停在 12-16 的构建（第 1216 轮）** | 两个互不相关的 `Unit and guard tests` / `Build` 失败叠在一起：① 新日报引入 `₁`（下标 1），不在字体覆盖清单里；② 自动翻译把 arXiv 作者名里的 LaTeX 原样抄进 en 日报（`Rafa{\l} Stachowiak`），MDX 把 `{...}` 当 JS 表达式编译 → `Could not parse expression with acorn`。已修：字形进 `known_uncovered`、内容转义 + `translate-digest.ts` 自动转义并在写盘前守卫、`tests/mdx-content-safety.test.ts` 扫全库。**教训**：部署失败只体现在"线上不更新"，没有告警——巡检看 `Build & Deploy` 最近状态比看页面更早发现问题 |
+
+
+| 问题 | 结论 |
+|---|---|
 | `/api/feedback` GET 长期 422 | 第 104 轮复查已正常（合法 slug 返回 `{"likes":0,"dislikes":0,"my_vote":null}`）；`slug` 缺失时仍会 422，那是 FastAPI 的参数校验，正常。现在部署验收会打一次探针，再坏就会在部署阶段红 |
 | 首页精选是 5 个月前的旧闻 | 第 101 轮改成「最近 20 篇里挑最长」，已上线 |
 | 边缘可能缓存旧 HTML | 第 102 轮加了 `<meta name="build">` + 验收断言 |
+
+### 第 1216 轮：数据口径与"看不见的失败"
+
+| 修的东西 | 之前 | 现在 | 验证 |
+|---|---|---|---|
+| 行情缺字段被写成 0 | `Number(null)` = 0，上游某天不给 `f169/f170` 时 NDX 显示 `0.00%`（价格却是对的） | `parseQuote` 显式区分 `null`/`undefined`/`""`/`"-"`，缺了就用前收 `f60` 推算，推不出给 `null`（页面显示「—」） | `tests/us-quotes-compute.test.ts` 新增 2 条 |
+| 秒/毫秒混用 → 1970 | 不同生产方给过两种单位；毫秒当秒会渲染成 **1970-01-21**，不报错 | `toSeconds()`（>1e11 视为毫秒）在 `absoluteStamp`/`describeSnapshot`/数据合并比较里统一归一化 | `tests/snapshot-age.test.ts` 新增 2 条 |
+| 判读层只在构建期算（债 #18） | 页面挂载后每 60 秒换一遍数字，上方结论不动 | 判读挪进 `renderMarketWatch()`，由 `renderUsMarketDashboard()` 输出，SSR 与刷新共用 | `tests/us-market.test.ts` 两份数据重渲染断言结论跟着变 |
+| 外链缓存从不进仓库 | `weekly-audit` 带 `--cache` 跑，但 commit 步骤没有它 → 六周轮换永远查同一批旧链接（停在 11-26） | `deploy.yml` 的巡检提交步骤补 `git add -f src/data/external-links-cache.json` | 下次巡检后看 `git log -- src/data/external-links-cache.json` |
+| `engines.node` 虚报 | 写 `>=22.12.0`，实际本机/CI 都是 22.23.2 及以上；依赖 `@astrojs/prism` 还要 22.23.4 | 改成 `>=22.23.2`（= 实际验证下限）；22.23.4 的依赖要求仍记在 `known-debt` #5 | `node -v` + `npm install` 无 EBADENGINE（自身） |
+| `functions/` 幽灵引用 | `tsconfig.json` include 与 `astro.config.mjs` 注释还指向 Cloudflare Pages 时代的 `functions/_middleware.ts`（目录不存在，站点早已是 rsync + nginx） | 删 include、改注释 | `npx tsc --noEmit` |
+| `known-debt.md` 表结构损坏 | 10–18 号行被误插进"冻住的防线"表，18 号那行还多一列，n 号乱序 | 重排为 1–19 顺序、6 列对齐，防线表回到 5 条；`sync-known-debt.mjs` 复跑后 0 行改动 | `npx tsx scripts/sync-known-debt.mjs` |
 
 ## 6. 变更这一页的规矩
 

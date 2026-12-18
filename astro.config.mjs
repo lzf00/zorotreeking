@@ -9,8 +9,9 @@ import rehypeCjkLang from "./src/lib/rehype-cjk-lang.mjs";
 
 const SITE = "https://www.zorotreeking.online";
 
-// 静态输出。子域名 rewrite 由 functions/_middleware.ts 在 Cloudflare Pages 边缘处理，
-// 不依赖 Astro 的 cloudflare adapter（adapter 仅 SSR 模式需要）。
+// 静态输出。站点由 rsync 推到自建服务器（nginx），构建产物里只有静态文件；
+// 子域名/旧路径的跳转在服务器 nginx 里配置（见 docs/operations.md），
+// 不依赖 Astro adapter（adapter 仅 SSR 模式需要）。
 export default defineConfig({
   site: SITE,
   output: "static",

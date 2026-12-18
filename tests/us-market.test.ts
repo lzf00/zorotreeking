@@ -217,3 +217,41 @@ test("面板不再有 React 岛：页面、入口、删除的 TSX 三处都对�
   const fs = await import("node:fs");
   assert.equal(fs.existsSync(new URL("../src/components/UsMarketDashboard.tsx", import.meta.url)), false, "旧 TSX 应当已删除");
 });
+
+// ── 第 1216 轮：判读区必须跟着刷新一起重算（债 #18 关闭） ─────────────────
+
+test("dashboard 渲染里带「今日判读」，且同一函数用新数据重渲染时结论会变", () => {
+  const quote = (name: string, pct: number) => ({
+    symbol: name, name, price: 100, change: pct, change_pct: pct, quote_ts: 1_797_578_990,
+  });
+  const dashboard = (sectors: ReturnType<typeof quote>[]): UsMarketDashboardData =>
+    ({
+      ok: true,
+      ts: 1_797_578_990,
+      partial: false,
+      stale: false,
+      issues: [],
+      macro: null,
+      market: {
+        source: "eastmoney_delayed",
+        source_url: "https://quote.eastmoney.com/usstocklist.html",
+        fetched_at: 1_797_578_990,
+        quote_ts: 1_797_578_990,
+        requested: sectors.length,
+        succeeded: sectors.length,
+        partial: false,
+        indices: [quote("SPX", sectors[0]?.change_pct ?? 0)],
+        sectors,
+        companies: [],
+      },
+    }) as UsMarketDashboardData;
+
+  const falling = renderUsMarketDashboard(dashboard([quote("科技", -1.5), quote("金融", -1.4), quote("能源", -1.6)]), { nowMs: null });
+  assert.match(falling, /今日判读/, "判读区必须由渲染器输出，否则刷新后不会重算");
+  assert.match(falling, /市场情绪偏恐慌/);
+
+  // 模拟 60 秒后接口返回了完全不同的行情：同一个渲染器必须跟着变
+  const rising = renderUsMarketDashboard(dashboard([quote("科技", 1.6), quote("金融", 1.7), quote("能源", 1.5)]), { nowMs: null });
+  assert.match(rising, /市场情绪偏贪婪/);
+  assert.notEqual(falling, rising, "重渲染结果不能和旧数据一样");
+});

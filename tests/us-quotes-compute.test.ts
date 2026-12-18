@@ -56,3 +56,41 @@ test("buildMarketBlocks：抓不到的标的保留旧值并计入 partial，不�
   assert.deepEqual(blocks.problems, ["etf:XLK"]);
   assert.equal(blocks.quote_ts, 1_800_000_001, "取最新的一条行情时间");
 });
+
+// ── 第 1216 轮：上游缺字段时不能把涨跌幅写成 0 ───────────────────────────
+
+test("parseQuote：f169/f170 缺失时用前收推算，推不出就给 null（绝不伪装成 0.00%）", () => {
+  // 2026-12 实测 NDX 出现过：价格对得上，chg 却是 0 → 页面显示「0.00%」
+  const withPrevClose = { data: { f43: 2_330_869, f59: 2, f60: 2_320_897, f169: null, f170: null, f86: 1_797_578_897 } };
+  const derived = parseQuote("NDX", withPrevClose);
+  assert.equal(derived.change, 99.72, "应该用 f43 - f60 推算涨跌额");
+  assert.equal(derived.change_pct, 0.43);
+
+  // 字符串 "-" 是东方财富的另一种缺失写法
+  const dashed = parseQuote("NDX", { data: { ...withPrevClose.data, f169: "-", f170: "-" } });
+  assert.equal(dashed.change, 99.72);
+
+  // 连前收都没有：只能 null，让页面显示「—」
+  const noPrevClose = parseQuote("NDX", { data: { f43: 2_330_869, f59: 2, f86: 1_797_578_897 } });
+  assert.equal(noPrevClose.change, null);
+  assert.equal(noPrevClose.change_pct, null);
+
+  // 真的平盘（前收=现价）要能算出 0，而不是被当成缺失
+  const flat = parseQuote("NDX", { data: { f43: 2_330_869, f59: 2, f60: 2_330_869, f169: null, f170: null, f86: 1_797_578_897 } });
+  assert.equal(flat.change, 0);
+  assert.equal(flat.change_pct, 0);
+});
+
+test("buildMarketBlocks：缺涨跌幅的标的不会把 0 写进页面", () => {
+  const previous = {
+    indices: [{ symbol: "NDX", name: "纳斯达克 100", price: 23308.69, change: 0, change_pct: 0, quote_ts: 1_797_541_200 }],
+    sectors: [],
+    companies: [],
+  };
+  const blocks = buildMarketBlocks(
+    previous,
+    { indices: { NDX: { data: { f43: 2_330_869, f59: 2, f60: 2_320_897, f169: null, f170: null, f86: 1_797_578_897 } } } },
+    { now: 1_797_578_900 },
+  );
+  assert.equal(blocks.indices[0].change_pct, 0.43, "上游缺字段时应该推算，不能沿用旧的 0");
+});
