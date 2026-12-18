@@ -1,0 +1,133 @@
+---
+lang: en
+translationKey: digest-2026-12-19
+title: "Daily AI Highlights · 2026-12-19"
+description: "12 papers · multi-source aggregation + AI summaries"
+date: 2026-12-19
+tags: [digest, auto, hf-papers, openai, hf-blog, qbitai]
+category: paper
+cover: "/photos/uploads/baokemeng/baokemeng-27.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · 30-second recap of today's content</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Hugging Face released multiple technical achievements, covering 360° video generation, agent evaluation, code reasoning, multilingual ASR and other fields</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">OpenAI published two official blogs, revealing the implementation logic of ChatGPT's Intelligent UI and the human supervision evaluation method for AI research respectively</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Plenty of industry updates: MiniMax launched a financial AI evaluation dataset, and the robotics simulation startup founded by top Chinese researchers from Meta has gained attention</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧠 Cutting-edge Research</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔥 OpenAI Updates</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🤗 HF Updates</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">💡 Agent Technology</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">⚡ Industry News</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.22924" target="_blank" rel="noopener noreferrer">Surround: Camera-Controllable 360° Video Generation from Sparse Views via Persistent 3D Conditioning</a>
+
+*HF ★ 0 · Khiem Vuong, Nikhil Keetha, Johannes Schönberger… · [HF Mirror](https://huggingface.co/papers/2612.22924)*
+
+Addressing the pain points of existing view synthesis methods having narrow fields of view and 360° generation models being unable to leverage a small number of unordered perspective inputs, this work proposes the Surround solution: it conditions on persistent 3D point cloud rendering, combines input context to fine-tune pre-trained video diffusion models, and also distills a fast version that can generate 6.8 frames per second. The camera-controllable 360° videos it generates outperform existing solutions in image quality and temporal consistency, and also deliver better results when used for 3D Gaussian reconstruction.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.22924" />
+
+## <a href="https://arxiv.org/abs/2612.27739" target="_blank" rel="noopener noreferrer">BSM Atlas: Forces and Matter Beyond the Standard Model</a>
+
+*HF ★ 1 · Davi Bastos Costa, James Evans, Chenhao Tan · [HF Mirror](https://huggingface.co/papers/2612.27739)*
+
+This paper launches BSM Atlas, a theoretical resource library for Beyond the Standard Model (BSM) physics: it uses AI to extract field theory parameters from 146,000 high-energy physics preprints published before November 2026, and includes a total of 11,688 independent theories corresponding to 258 gauge algebras. Statistics show that research in the field is highly concentrated, with the top 10 popular theories accounting for 2/3 of related papers. This resource library can support cutting-edge research such as AI-assisted BSM phenomenology and reinforcement learning on theory spaces.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.27739" />
+
+## <a href="https://arxiv.org/abs/2612.28290" target="_blank" rel="noopener noreferrer">Training at the Capability Frontier: Self-Improving Search Agents via Policy-Guided Task Synthesis</a>
+
+*HF ★ 5 · Siqi Miao, Xuehan Xiong, Youbao Tang… · [HF Mirror](https://huggingface.co/papers/2612.28290)*
+
+This paper addresses the problem of lack of low-cost training data adapted to capability progression for search agent training. Based on Qwen3.5-35B, it proposes a policy-guided self-generated task paradigm, paired with a local simulated search environment containing 645 million documents. After SFT cold start + two rounds of asynchronous RL training, Cirrus-Search-35B is obtained, with accuracy improved by 26.3 percentage points compared to the SFT stage. The single model leads the 35B parameter level search agents, and the multi-agent version can match cutting-edge large models.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.28290" />
+
+## <a href="https://arxiv.org/abs/2612.29393" target="_blank" rel="noopener noreferrer">Benchmarking Embodied Fluid Intelligence</a>
+
+*HF ★ 6 · Boyang Deng, Carl Vondrick, Raja Giryes… · [HF Mirror](https://huggingface.co/papers/2612.29393)*
+
+This paper studies embodied fluid intelligence and launches Flint, a benchmark containing 283 immersive 3D physics puzzle tasks: it requires agents to use first-person visual perception, have no privileged information, independently infer goals and manipulate the environment to complete tasks. Tests show that between May and November 2026, the success rate of cutting-edge models on this benchmark jumped from 25.6% to 98.1%, already exceeding the average human level of 92.9%, providing direction for subsequent research in this field.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.29393" />
+
+## <a href="https://arxiv.org/abs/2612.25628" target="_blank" rel="noopener noreferrer">FEAL: The First Exam for Agentic Laboratories</a>
+
+*HF ★ 12 · Renxiong Wang, Jingxuan Fan, Xueying Ding… · [HF Mirror](https://huggingface.co/papers/2612.25628)*
+
+To evaluate the operational reliability and safety of autonomous experimental AI agents, the research team launched FEAL, a general agent laboratory capability test benchmark covering 90 types of virtual experimental scenarios across 9 disciplines. Tests on 12 large models show that GPT-6 Astra has the highest pass rate, yet only fully passes 16.7% of tasks; over 50% of model failures stem from data interpretation errors, and 6.4% of runs have safety violations. This benchmark is open-source and will continue to be expanded.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.25628" />
+
+# OpenAI
+
+## <a href="https://openai.com/index/human-oversight-of-ai-research" target="_blank" rel="noopener noreferrer">Staying in the loop: Measuring human oversight of agent-mediated AI research</a>
+
+*OpenAI*
+
+This paper focuses on the problem of quantifying the level of human oversight in AI agent-mediated scientific research scenarios, with relevant research carried out by OpenAI: the core method is to track various autonomous decisions output by the Codex programming assistant during the experimental design stage, and simultaneously count the recognition rate of these AI decisions by human researchers. This research constructs a measurement paradigm for human supervision intensity in human-machine collaborative scientific research scenarios, which can provide quantitative references for risk prevention and control, and compliant iteration of AI scientific research tools.
+
+<FeedbackButtons lang="en" slug="item:openai-blog-human-oversight-of-ai-research" />
+
+## <a href="https://openai.com/index/how-we-built-intelligent-ui" target="_blank" rel="noopener noreferrer">How we built Intelligent UI in ChatGPT</a>
+
+*OpenAI*
+
+This article introduces the core technical solution OpenAI built for ChatGPT's Intelligent UI: the team uses a self-developed new response format as the underlying protocol, paired with a server-side compiler, client-side runtime, and multi-platform native renderer to form a complete technology stack, realizing seamless connection between large model outputs and interactive interfaces, greatly optimizing the ChatGPT interaction experience, and also providing a reference paradigm for the engineering implementation of interactive UI generated by large models.
+
+<FeedbackButtons lang="en" slug="item:openai-blog-how-we-built-intelligent-ui" />
+
+# Hugging Face Blog
+
+## <a href="https://huggingface.co/blog/nvidia/nemotron-transcribe-arabic-prompts" target="_blank" rel="noopener noreferrer">Arabic ASR with NVIDIA Nemotron 3.5 Transcribe: Why the Prompt Language Matters</a>
+
+*Hugging Face*
+
+This article focuses on the Arabic Automatic Speech Recognition (ASR) task, conducting controlled experiments based on NVIDIA's Nemotron 3.5 Transcribe model. The core finding is that the language choice of prompts has a significant impact on recognition performance: using Arabic prompts that match the target language can greatly reduce the word error rate compared to English prompts. This conclusion provides practical references for prompt engineering optimization of large model ASR for low-resource languages with complex morphology.
+
+<FeedbackButtons lang="en" slug="item:hf-blog-nemotron-transcribe-arabic-prompts" />
+
+## <a href="https://huggingface.co/blog/qwen4-harness-adapters" target="_blank" rel="noopener noreferrer">The finest Qwen4 harness adapters: a single LoRA adapter for efficient agentic coding at every reasoning level</a>
+
+*Hugging Face*
+
+Addressing the pain points of current large model agent coding mostly using multi-LoRA adaptation solutions, which have parameter redundancy and low inference efficiency, this work proposes a single LoRA adapter solution for the Qwen4 model, which can adapt to coding tasks of all reasoning difficulty levels at the same time. Actual tests show that this solution greatly reduces parameter overhead, significantly improves inference speed, and its coding performance at all levels is not inferior to multi-LoRA solutions, balancing light weight and high performance.
+
+<FeedbackButtons lang="en" slug="item:hf-blog-qwen4-harness-adapters" />
+
+# QbitAI
+
+## <a href="https://www.qbitai.com/2026/12/517984.html" target="_blank" rel="noopener noreferrer">Miracle made! Mass-produced Denza Z takes first place in Nürburgring lap time for electric cars</a>
+
+*QbitAI*
+
+The Denza Z Racing track version, in mass-production delivery specification, achieved an officially certified lap time of 6:50.964 at the Nürburgring Nordschleife, winning first place in the mass-production electric car Nürburgring lap time ranking, breaking the long-term monopoly of overseas brands on the performance list. The car relies on self-developed core technologies such as the Yisifang Racing triple motor, Yunnian-M Racing chassis, and second-generation Blade Battery, marking that Chinese electric supercars have entered the global top echelon.
+
+<FeedbackButtons lang="en" slug="item:qbitai-517984" />
+
+## <a href="https://www.qbitai.com/2026/12/517972.html" target="_blank" rel="noopener noreferrer">Just now, MiniMax released the "ultimate test paper" for financial AI, co-created by 40 experts</a>
+
+*QbitAI*
+
+MiniMax recently launched FLE v1.0, a financial large model evaluation benchmark, inviting 40 senior financial practitioners from top institutions such as Blackstone, TPG, Bain Capital to design questions, focusing on the practical operational requirements of real financial scenarios. Actual tests on 8 mainstream large models around the world including GPT and Claude showed that the highest score was only 38.3, with none exceeding 40 points. This type of vertical domain benchmark is the core yardstick for defining capabilities and guiding iteration in the second half of the large model race.
+
+<FeedbackButtons lang="en" slug="item:qbitai-517972" />
+
+## <a href="https://www.qbitai.com/2026/12/517873.html" target="_blank" rel="noopener noreferrer">Two top Chinese researchers from Meta launch RSI simulation startup, robot demo playing *Für Elise* gets tens of thousands of likes</a>
+
+*QbitAI*
+
+Persim Labs, founded by Chinese researchers with Meta backgrounds, focuses on simulation RSI (Recursive Sim-to-Real) technology: no teleoperation or robot demonstration is required, robots learn only from human simulation videos, supplemented by parallel simulation environments for reinforcement learning, and real robot data is only used for simulation calibration. The demo of its dexterous hand autonomously and smoothly playing *Für Elise* received tens of thousands of likes, and this technology is expected to overturn the data collection paradigm for embodied intelligence.
+
+<FeedbackButtons lang="en" slug="item:qbitai-517873" />
