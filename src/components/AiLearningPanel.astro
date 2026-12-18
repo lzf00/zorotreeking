@@ -37,7 +37,7 @@ const topics = aiIndex.topics;
 // ai-index.json 里 `e: []` 的条目会被 TS 推断成 `never[]`，于是 `latest` 变成两种
 // 元素类型的联合；泛型从联合里推 T 会失败（astro check 报 ts(2345)）。这里显式只取
 // 「列表渲染真正用到的字段」，不把整个 IndexItem 结构带进推断。
-type ListItem = { d: string; t: string; u: string; tEn?: string; score?: number; topic?: string };
+type ListItem = { d: string; t: string; u: string; tEn?: string; score?: number; topic?: string; s?: string };
 const visible = <T extends ListItem>(list: readonly T[]): T[] =>
   isZh ? [...list] : list.filter((item) => (item.tEn ?? "").trim().length > 0);
 const pickList = visible<ListItem>(aiIndex.picks as ListItem[]);
@@ -151,13 +151,13 @@ const dateLabel = (date: string) => date.slice(5); // MM-DD
   </section>
 )}
 
-{/* 区四：本周必读（两轴评分 ≥70，按分数排） */}
+{/* 区四：本周必读（最近 7 期 · 每个来源内部前 10% · 同源最多 2 条） */}
 {picks.length > 0 && (
   <section class="max-w-3xl lg:max-w-5xl mx-auto px-5 mt-16">
     <div class="flex items-baseline justify-between mb-4 pb-2 border-b border-[var(--border)]">
       <h2 class="text-lg font-semibold tracking-tight">{txt("🏆 本周必读", "🏆 Must-read this week")}</h2>
       <span class="text-xs text-[var(--text-tertiary)] font-mono">
-        {txt("严谨度 × 实用性 均分 ≥70", "rigor × utility average ≥70")}
+        {txt("近 7 期 · 每个来源内部前 10% · 同源最多 2 条", "last 7 digests · top 10% within each source · max 2 per source")}
       </span>
     </div>
     <ol class="space-y-3">
@@ -175,6 +175,8 @@ const dateLabel = (date: string) => date.slice(5); // MM-DD
               <span aria-hidden="true">·</span>
               <span>{topicLabel(item.topic ?? "industry")}</span>
               <span aria-hidden="true">·</span>
+              <span>{item.s ?? ""}</span>
+              <span aria-hidden="true">·</span>
               <a href={pathWithLang(`/ai/digest-${item.d}`, lang)} class="underline decoration-dotted hover:text-section-ai">
                 {txt("本期日报", "in that digest")}
               </a>
@@ -185,8 +187,8 @@ const dateLabel = (date: string) => date.slice(5); // MM-DD
     </ol>
     <p class="mt-3 text-[11px] text-[var(--text-tertiary)] leading-relaxed">
       {txt(
-        "分数是规则算的（来源分级 + 研究性/工程性措辞），不是模型打分；想核对就点开原文。",
-        "Scores are rule-based (source tier plus research/engineering wording), not model judgment — open the original to verify.",
+        "分数与标签都是规则算的：分数看措辞（研究性/工程性用词为主，来源分级只做有限偏移）；「必读」是同一来源内部的前 10%，所以媒体源也会有自己的必读，不代表和论文同一权重。不是模型打分，想核对就点开原文。",
+        "Scores and labels are rule-based: the score leans on wording (research/engineering terms, with source tier only a bounded shift); \"must-read\" means top 10% within that same source, so a news outlet has its own picks rather than equal weight to papers. Not model judgment — open the original to verify.",
       )}
     </p>
   </section>

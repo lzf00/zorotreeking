@@ -24,7 +24,11 @@ import {
   TOPICS,
   classifyTopic,
   matchEntities,
+  bandOf,
   scoreItem,
+  scoreThresholds,
+  selectPicks,
+  sourceCuts,
 } from "./lib/ai-topics.ts";
 import { canonicalUrl, RECENT_DIGEST_WINDOW } from "./lib/digest-freshness.ts";
 
@@ -181,7 +185,7 @@ async function main(): Promise<void> {
           s: source,
           topic: classifyTopic(`${item.title} ${item.summary}`),
           score: scored.score,
-          band: scored.band,
+          band: "ref" as const, // 占位：下面按语料分位统一重新贴标签
           e: matchEntities(`${item.title} ${item.summary}`),
           ...(enTitles.has(canonicalUrl(item.url)) ? { tEn: enTitles.get(canonicalUrl(item.url))! } : {}),
         } satisfies IndexItem;
@@ -192,6 +196,20 @@ async function main(): Promise<void> {
   const all = digests.flatMap((digest) => digest.items);
   const latestDates = digests.map((digest) => digest.date).sort();
   const weekFrom = latestDates.at(-RECENT_DIGEST_WINDOW) ?? latestDates[0] ?? "";
+
+  // 标签按语料自己的分数分布来贴（第 1216 轮）。旧口径是写死 70/55，结果"必读"
+  // 变成来源白名单（arxiv 100% 必读、qbitai 0%），且占比随语料膨胀到 73.7%。
+  // 现在用去重后的语料算分位 cut：必读≈10%、值得读≈30%，标签回到"排序"的本义。
+  const uniqueByUrl = new Map<string, IndexItem>();
+  for (const item of all) {
+    const key = canonicalUrl(item.u);
+    const seen = uniqueByUrl.get(key);
+    if (!seen || item.score > seen.score) uniqueByUrl.set(key, item);
+  }
+  const dedupedItems = [...uniqueByUrl.values()];
+  const globalCuts = scoreThresholds(dedupedItems.map((item) => item.score));
+  const cutsBySource = sourceCuts(dedupedItems);
+  for (const item of all) item.band = bandOf(item.score, cutsBySource.get(item.s) ?? globalCuts);
 
   // 去重：同一篇会被多期日报反复收进来（债条 #16：316 个 URL、最高 152 次），
   // 主题页/话题线页必须按 canonicalUrl 只留一条，否则会出现"连续 9 行同一篇"。
@@ -272,9 +290,11 @@ async function main(): Promise<void> {
       byUrl.set(key, item);
     }
   }
-  const picks = [...byUrl.values()]
-    .sort((a, b) => b.score - a.score || (a.d < b.d ? 1 : -1))
-    .slice(0, 6);
+  // 来源多样性：旧实现取分数前 6，实测 6/6 全是 arxiv。现在同源最多 2 条（见 selectPicks）。
+  const picks = selectPicks(
+    [...byUrl.values()].sort((a, b) => b.score - a.score || (a.d < b.d ? 1 : -1)),
+    { limit: 6, maxPerSource: 2 },
+  );
 
   // ── 归档层：主题页与话题线页要"全部条目"，单独一份文件，别把 ai-index.json 撑大 ──
   //

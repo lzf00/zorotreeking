@@ -146,19 +146,135 @@ const RIGOR_DOWN = ["传闻", "爆料", "据称", "或将", "观点", "评论"];
 
 const countHits = (text: string, words: string[]) => words.reduce((sum, w) => (text.toLowerCase().includes(w) ? sum + 1 : sum), 0);
 
-export type Score = { rigor: number; utility: number; score: number; band: "must" | "worth" | "ref" };
+export type Band = "must" | "worth" | "ref";
+export type Score = { rigor: number; utility: number; score: number };
 
 /**
- * 两轴评分（0–100）：严谨度 = 来源分级 + 研究性措辞；实用性 = 工程/可复现措辞。
- * 平均值 ≥70 记为「必读」，55–69「值得读」，其余「参考」。
+ * 两轴评分（0–100）。第 1216 轮重做，起因是实测出来的两个数：
+ *
+ *   1. 旧公式里 `rigor = 来源分级 + 措辞`、`utility = 来源分级 - 8 + 措辞`，
+ *      来源分级（52–85）直接决定分数，措辞最多拉 20 分 —— 于是"必读"实际是
+ *      **来源白名单**：arxiv 1049/1049 全是必读、qbitai 0/610，必读占比 73.7%，
+ *      label 内部没有任何区分度；
+ *   2. 旧的固定阈值（≥70）随语料漂移，占比只涨不跌。
+ *
+ * 新口径：**措辞是主信号，来源只做有限偏移**。
+ *   content = 50 + 研究性措辞×9 + 工程性措辞×8 − 负面措辞×8/9（0–100，中心 50）
+ *   score   = content×0.85 + (来源分级−50)×0.45
+ * 来源带来的极差被压到约 15 分（52→85），而措辞能拉开 50 分以上，所以一篇
+ * 有代码+复现+基准的 qbitai 稿可以压过一篇没有任何方法/实验措辞的 arxiv 摘要。
+ *
+ * 标签不再由这里决定：`scoreThresholds()` 按语料分位给 cut，`bandOf()` 套用。
  */
 export function scoreItem(input: { source: string; title: string; summary?: string }): Score {
   const text = `${input.title} ${input.summary ?? ""}`;
-  const base = SOURCE_TIER[input.source] ?? 58;
-  const rigor = clamp(base + countHits(text, RIGOR_UP) * 3 - countHits(text, RIGOR_DOWN) * 5);
-  const utility = clamp(base - 8 + countHits(text, UTILITY_UP) * 5 - countHits(text, UTILITY_DOWN) * 6);
-  const score = Math.round((rigor + utility) / 2);
-  return { rigor, utility, score, band: score >= 70 ? "must" : score >= 55 ? "worth" : "ref" };
+  const prior = SOURCE_TIER[input.source] ?? 58;
+  const rigor = clamp(
+    50 + countHits(text, RIGOR_UP) * 9 + countHits(text, UTILITY_UP) * 3 - countHits(text, RIGOR_DOWN) * 8,
+  );
+  const utility = clamp(
+    50 + countHits(text, UTILITY_UP) * 8 + countHits(text, RIGOR_UP) * 2 - countHits(text, UTILITY_DOWN) * 9,
+  );
+  const content = (rigor + utility) / 2;
+  const score = clamp(content * 0.85 + (prior - 50) * 0.45);
+  return { rigor, utility, score };
+}
+
+/** 分位阈值：必须的分数下限（前 10%）与值得读的下限（前 40%）。 */
+export type ScoreThresholds = { must: number; worth: number };
+
+/** 低于这个样本量时分位没有意义，退回固定阈值（与旧口径一致，便于小语料测试）。 */
+export const MIN_THRESHOLD_SAMPLES = 20;
+
+/**
+ * 纯函数：按语料自己的分数分布算 cut，而不是写死 70/55。
+ * 语料变多、分数整体上移时，标签比例保持稳定（必读≈10%、值得读≈30%）。
+ */
+export function scoreThresholds(scores: number[]): ScoreThresholds {
+  const sorted = scores.filter((value) => Number.isFinite(value)).sort((a, b) => a - b);
+  if (sorted.length < MIN_THRESHOLD_SAMPLES) return { must: 70, worth: 55 };
+  const at = (q: number): number => {
+    const index = (sorted.length - 1) * q;
+    const low = Math.floor(index);
+    const high = Math.ceil(index);
+    return sorted[low] + (sorted[high] - sorted[low]) * (index - low);
+  };
+  return { must: Math.round(at(0.9) * 10) / 10, worth: Math.round(at(0.6) * 10) / 10 };
+}
+
+/** 每个来源自己的分位门限（第 1216 轮的最终口径）。 */
+export type SourceCuts = Map<string, ScoreThresholds>;
+
+/**
+ * 纯函数：按**来源内部**的分位算门限。
+ *
+ * 为什么不用全局分位：score 的主信号是措辞（论文语言 vs 产品新闻语言），措辞本身
+ * 就和来源类型高度相关，所以全局分位算出来的"前 10%"实测仍是 arxiv 的 96%。
+ * 换成来源内分位后，标签回答的问题变成「**这一来源里今天最值得看的是哪几篇**」，
+ * 跨来源的绝对优劣交给页面上的 score 数字表达 —— 这正是原来"来源白名单"想要的
+ * 反面：qbitai 也有它自己的前 10%。
+ *
+ * 小来源（< MIN_COHORT_SAMPLES）不参与：不能让只有 1 篇的源"100% 必读"。
+ */
+export const MIN_COHORT_SAMPLES = 20;
+
+export function sourceCuts<T extends { s: string; score: number }>(items: T[]): SourceCuts {
+  const bySource = new Map<string, number[]>();
+  for (const item of items) {
+    const list = bySource.get(item.s);
+    if (list) list.push(item.score);
+    else bySource.set(item.s, [item.score]);
+  }
+  const cuts: SourceCuts = new Map();
+  for (const [source, scores] of bySource) {
+    if (scores.length < MIN_COHORT_SAMPLES) {
+      // 小来源一律不给「必读」名额，避免一篇就 100%
+      cuts.set(source, { must: Number.POSITIVE_INFINITY, worth: scoreThresholds(scores).worth });
+      continue;
+    }
+    cuts.set(source, scoreThresholds(scores));
+  }
+  return cuts;
+}
+
+/** 纯函数：分数 → 标签。 */
+export function bandOf(score: number, cuts: ScoreThresholds): Band {
+  if (score >= cuts.must) return "must";
+  if (score >= cuts.worth) return "worth";
+  return "ref";
+}
+
+/**
+ * 纯函数：挑「本周必读」，并强制来源多样性。
+ *
+ * 旧实现直接取分数前 6，实测 6/6 全是 arxiv（arxiv 的来源分级最高）。读者看到的是
+ * "本周必读"其实等于"本周的 arxiv 列表"。现在：同一来源最多 `maxPerSource` 条，
+ * 名额没填满再放宽；这样 6 条至少覆盖 3 个来源。
+ */
+export function selectPicks<T extends { s: string; score: number }>(
+  candidates: T[],
+  { limit = 6, maxPerSource = 2 }: { limit?: number; maxPerSource?: number } = {},
+): T[] {
+  const sorted = [...candidates].sort((a, b) => b.score - a.score);
+  const picked: T[] = [];
+  const perSource = new Map<string, number>();
+  const overflow: T[] = [];
+  for (const item of sorted) {
+    if (picked.length >= limit) break;
+    const used = perSource.get(item.s) ?? 0;
+    if (used >= maxPerSource) {
+      overflow.push(item);
+      continue;
+    }
+    perSource.set(item.s, used + 1);
+    picked.push(item);
+  }
+  // 语料太单一时（比如这一周只有 arxiv），宁可用超额的也不要返回半张空榜
+  for (const item of overflow) {
+    if (picked.length >= limit) break;
+    picked.push(item);
+  }
+  return picked.slice(0, limit);
 }
 
 const clamp = (value: number) => Math.max(0, Math.min(100, Math.round(value)));

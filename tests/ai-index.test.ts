@@ -2,7 +2,17 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
 
-import { LEARN_PATHS, TOPICS, classifyTopic, scoreItem } from "../scripts/lib/ai-topics.ts";
+import {
+  LEARN_PATHS,
+  MIN_COHORT_SAMPLES,
+  TOPICS,
+  bandOf,
+  classifyTopic,
+  scoreItem,
+  scoreThresholds,
+  selectPicks,
+  sourceCuts,
+} from "../scripts/lib/ai-topics.ts";
 import { guessSource, parseDigestMdx } from "../scripts/build-ai-index.ts";
 
 test("主题分类：论文/工程/产业各归其位", () => {
@@ -21,18 +31,63 @@ test("分类兜底：一个关键词都没命中时归到「产业与产品」�
   assert.equal(classifyTopic("Zzz"), "industry");
 });
 
-test("两轴评分：学术一手 > 媒体二手；必读门槛 70", () => {
+test("评分主信号是措辞，来源只做有限偏移（第 1216 轮重做）", () => {
   const paper = scoreItem({
     source: "arxiv",
     title: "A benchmark and ablation study of sparse attention",
     summary: "我们提出方法并做了对比实验，附代码与数据集。",
   });
   const media = scoreItem({ source: "qbitai", title: "某公司或将于下周发布新模型（据称）", summary: "观点与传闻。" });
-  assert.ok(paper.score >= 70, `论文应到必读档，实际 ${paper.score}`);
-  assert.equal(paper.band, "must");
-  assert.ok(media.score < 55, `传闻类媒体稿应落在参考档，实际 ${media.score}`);
-  assert.equal(media.band, "ref");
+  assert.ok(paper.score > media.score + 15, `论文(${paper.score}) 应明显高于传闻稿(${media.score})`);
   assert.ok(paper.rigor > media.rigor);
+  // 关键：同一段文字，换个来源不该翻天。旧的"来源分级直接进公式"会让 arxiv 恒高 30 分。
+  const sameTextOnArxiv = scoreItem({ source: "arxiv", title: "某公司或将于下周发布新模型（据称）", summary: "观点与传闻。" });
+  const sameTextOnMedia = scoreItem({ source: "qbitai", title: "某公司或将于下周发布新模型（据称）", summary: "观点与传闻。" });
+  const gap = Math.abs(sameTextOnArxiv.score - sameTextOnMedia.score);
+  assert.ok(gap <= 20, `同文换来源的分数差应被压住，实际 ${gap}（arxiv ${sameTextOnArxiv.score} vs media ${sameTextOnMedia.score}）`);
+});
+
+test("标签改按分位算：必读约 10%、值得读约 30%，不再写死 70/55", () => {
+  const scores = Array.from({ length: 100 }, (_, i) => 60 + i * 0.35); // 60 → 94.65
+  const cuts = scoreThresholds(scores);
+  assert.ok(cuts.must > cuts.worth, "必读门槛必须高于值得读");
+  const bands = scores.map((score) => bandOf(score, cuts));
+  const mustShare = bands.filter((band) => band === "must").length / bands.length;
+  assert.ok(mustShare > 0.05 && mustShare < 0.2, `必读占比应在 5%–20%，实际 ${(mustShare * 100).toFixed(1)}%`);
+  // 小样本仍退回固定阈值，避免几条数据就想当然分档
+  assert.deepEqual(scoreThresholds([10, 20, 30]), { must: 70, worth: 55 });
+});
+
+test("标签按「来源内前 10%」贴：媒体源也有自己的必读，不再等于来源白名单", () => {
+  const items = [
+    ...Array.from({ length: 100 }, (_, i) => ({ s: "arxiv", score: 70 + (i % 20) })),
+    ...Array.from({ length: 100 }, (_, i) => ({ s: "qbitai", score: 40 + (i % 20) })),
+    ...Array.from({ length: 2 }, (_, i) => ({ s: "tiny-blog", score: 99 - i })),
+  ];
+  const cuts = sourceCuts(items);
+  const mustOf = (source: string) =>
+    items.filter((item) => item.s === source && bandOf(item.score, cuts.get(source)! ?? { must: 101, worth: 0 }) === "must");
+  assert.ok(mustOf("arxiv").length >= 8, "arxiv 应有自己的必读");
+  assert.ok(mustOf("qbitai").length >= 8, "媒体源 qbitai 也必须有必读，否则标签还是来源白名单");
+  // 小来源不给必读名额：只有 2 篇的博客不能 50% 必读
+  assert.equal(bandOf(99, cuts.get("tiny-blog")!), "worth");
+  assert.ok(MIN_COHORT_SAMPLES >= 10);
+});
+
+test("本周必读强制来源多样性：同源最多 2 条，至少覆盖 3 个来源", () => {
+  const picks = selectPicks(
+    [
+      ...Array.from({ length: 8 }, (_, i) => ({ s: "arxiv", score: 90 - i })),
+      ...Array.from({ length: 3 }, (_, i) => ({ s: "hf-blog", score: 80 - i })),
+      ...Array.from({ length: 2 }, (_, i) => ({ s: "qbitai", score: 70 - i })),
+    ],
+    { limit: 6, maxPerSource: 2 },
+  );
+  assert.equal(picks.length, 6);
+  const bySource = new Map<string, number>();
+  for (const pick of picks) bySource.set(pick.s, (bySource.get(pick.s) ?? 0) + 1);
+  assert.ok(bySource.size >= 3, `覆盖来源应 ≥3，实际 ${[...bySource.keys()].join(",")}`);
+  for (const [source, count] of bySource) assert.ok(count <= 2, `${source} 超过 2 条`);
 });
 
 test("每条学习路径的每一步都指向真实存在的主题", () => {
@@ -116,14 +171,15 @@ test("构建产物 ai-index.json 与内容对得上（防止忘了重新生成�
   assert.ok(raw.meta.items > 3000, `条目数异常：${raw.meta.items}`);
   assert.ok(raw.meta.digests > 150, `期数异常：${raw.meta.digests}`);
   assert.ok(raw.picks.length <= 6);
-  // picks 必须都是「必读」档，且不重复引用同一篇
+  // picks：不重复引用同一篇，且来源要多样（第 1216 轮：以前 6/6 全是 arxiv）
   const urls = new Set<string>();
+  const pickSources = new Set<string>();
   for (const pick of raw.picks) {
-    assert.equal(pick.band, "must");
-    assert.ok(pick.score >= 70);
     assert.ok(!urls.has(pick.u), `picks 里重复了 ${pick.u}`);
     urls.add(pick.u);
+    pickSources.add(pick.s);
   }
+  assert.ok(pickSources.size >= 3, `本周必读只覆盖 ${pickSources.size} 个来源：${[...pickSources].join(",")}`);
   // repeats 只是诊断数据，页面不渲染；但阈值要保证它真的只装"反复出现"的
   for (const item of raw.repeats) assert.ok(item.count >= 3);
 });
