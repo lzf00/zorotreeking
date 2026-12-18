@@ -1,0 +1,133 @@
+---
+lang: zh
+translationKey: digest-2026-12-19
+title: "AI 每日精选 · 2026-12-19"
+description: "12 篇论文 · 多源聚合 + AI 摘要"
+date: 2026-12-19
+tags: [digest, auto, hf-papers, openai, hf-blog, qbitai]
+category: paper
+cover: "/photos/uploads/baokemeng/baokemeng-27.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · 30 秒看完今日</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Hugging Face发布多项技术成果，覆盖360°视频生成、智能体评测、编码推理、多语言ASR等方向</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">OpenAI公开两篇官方博客，分别披露ChatGPT智能UI实现逻辑、AI研究的人类监督评测方法</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">产业端动态密集，MiniMax推出金融AI评测集，Meta华人大牛的机器人仿真创业项目获关注</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧠 前沿研究</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔥 OpenAI动态</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🤗 HF更新</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">💡 智能体技术</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">⚡ 产业动态</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.22924" target="_blank" rel="noopener noreferrer">Surround: Camera-Controllable 360° Video Generation from Sparse Views via Persistent 3D Conditioning</a>
+
+*HF ★ 0 · Khiem Vuong, Nikhil Keetha, Johannes Schönberger… · [HF 镜像](https://huggingface.co/papers/2612.22924)*
+
+针对现有视角合成方法视角窄、360°生成模型无法利用少量无序透视输入的痛点，该工作提出Surround方案：以持久3D点云渲染为条件、结合输入上下文微调预训练视频扩散模型，还蒸馏出每秒可生成6.8帧的快速版本。其生成的相机可控360°视频画质、时序一致性优于现有方案，输出用于3D高斯重建的效果也更好。
+
+<FeedbackButtons slug="item:arxiv-2612.22924" />
+
+## <a href="https://arxiv.org/abs/2612.27739" target="_blank" rel="noopener noreferrer">BSM Atlas: Forces and Matter Beyond the Standard Model</a>
+
+*HF ★ 1 · Davi Bastos Costa, James Evans, Chenhao Tan · [HF 镜像](https://huggingface.co/papers/2612.27739)*
+
+本文推出超标准模型（BSM）理论资源库BSM Atlas：利用AI提取2026年11月前14.6万篇高能物理预印本的场论参数，共收录258种规范代数对应的11688个独立理论。统计显示领域研究高度集中，TOP10热门理论占相关论文的2/3。该资源库可支撑AI辅助BSM现象学、理论空间强化学习等前沿研究。
+
+<FeedbackButtons slug="item:arxiv-2612.27739" />
+
+## <a href="https://arxiv.org/abs/2612.28290" target="_blank" rel="noopener noreferrer">Training at the Capability Frontier: Self-Improving Search Agents via Policy-Guided Task Synthesis</a>
+
+*HF ★ 5 · Siqi Miao, Xuehan Xiong, Youbao Tang… · [HF 镜像](https://huggingface.co/papers/2612.28290)*
+
+本文针对搜索智能体训练缺乏适配能力进阶的低成本训练数据问题，基于Qwen3.5-35B，提出策略引导的自生成任务范式，搭配6.45亿文档本地模拟搜索环境，经SFT冷启动+两轮异步RL训练得到Cirrus-Search-35B，精度较SFT阶段提升26.3个百分点，单模型领跑35B参数级搜索智能体，多智能体版本可对标前沿大模型。
+
+<FeedbackButtons slug="item:arxiv-2612.28290" />
+
+## <a href="https://arxiv.org/abs/2612.29393" target="_blank" rel="noopener noreferrer">Benchmarking Embodied Fluid Intelligence</a>
+
+*HF ★ 6 · Boyang Deng, Carl Vondrick, Raja Giryes… · [HF 镜像](https://huggingface.co/papers/2612.29393)*
+
+本文研究具身流体智力，推出包含283个沉浸式3D物理解谜任务的基准Flint：要求智能体以第一人称视觉感知、无特权信息，自主推断目标并操控环境完成任务。测试显示，2026年5-11月半年间，前沿模型在该基准上成功率从25.6%跃升至98.1%，已超过人类92.9%的平均水平，为该领域后续研究提供方向。
+
+<FeedbackButtons slug="item:arxiv-2612.29393" />
+
+## <a href="https://arxiv.org/abs/2612.25628" target="_blank" rel="noopener noreferrer">FEAL: The First Exam for Agentic Laboratories</a>
+
+*HF ★ 12 · Renxiong Wang, Jingxuan Fan, Xueying Ding… · [HF 镜像](https://huggingface.co/papers/2612.25628)*
+
+为评估自主实验AI智能体的实操可靠性与安全性，研究团队推出通用智能体实验室能力测试基准FEAL，覆盖9个学科共90类虚拟实验场景。对12款大模型测试显示，GPT-6 Astra通过率最高，也仅16.7%的任务全通过；超五成模型失效源于数据判读错误，6.4%的运行存在安全违规，该基准已开源并将持续扩容。
+
+<FeedbackButtons slug="item:arxiv-2612.25628" />
+
+# OpenAI
+
+## <a href="https://openai.com/index/human-oversight-of-ai-research" target="_blank" rel="noopener noreferrer">Staying in the loop: Measuring human oversight of agent-mediated AI research</a>
+
+*OpenAI*
+
+这篇论文聚焦AI代理介导科研场景的人类监督水平量化问题，由OpenAI开展相关研究：核心方法是跟踪Codex编程助手在实验设计环节输出的各类自主决策，同步统计人类研究员对这些AI决策的识别率。该研究构建了人机协作科研场景下人类监督力度的测量范式，可为AI科研工具的风险防控、合规迭代提供量化参考。
+
+<FeedbackButtons slug="item:openai-blog-human-oversight-of-ai-research" />
+
+## <a href="https://openai.com/index/how-we-built-intelligent-ui" target="_blank" rel="noopener noreferrer">How we built Intelligent UI in ChatGPT</a>
+
+*OpenAI*
+
+本文介绍OpenAI为ChatGPT搭建智能UI的核心技术方案：团队以自研全新响应格式为基础协议，配套服务端编译器、客户端运行时、多平台原生渲染器构成完整技术栈，实现大模型输出与交互界面无缝衔接，大幅优化ChatGPT交互体验，也为大模型生成可交互UI的工程落地提供了参考范式。
+
+<FeedbackButtons slug="item:openai-blog-how-we-built-intelligent-ui" />
+
+# Hugging Face Blog
+
+## <a href="https://huggingface.co/blog/nvidia/nemotron-transcribe-arabic-prompts" target="_blank" rel="noopener noreferrer">Arabic ASR with NVIDIA Nemotron 3.5 Transcribe: Why the Prompt Language Matters</a>
+
+*Hugging Face*
+
+这篇论文聚焦阿拉伯语自动语音识别（ASR）任务，基于英伟达Nemotron 3.5 Transcribe模型开展对照实验，核心发现提示语的语言选择对识别性能影响显著：使用与目标语种匹配的阿拉伯语提示，相比英语提示可大幅降低词错率。该结论为形态复杂的低资源语种大模型ASR的提示工程优化提供了实操参考。
+
+<FeedbackButtons slug="item:hf-blog-nemotron-transcribe-arabic-prompts" />
+
+## <a href="https://huggingface.co/blog/qwen4-harness-adapters" target="_blank" rel="noopener noreferrer">The finest Qwen4 harness adapters: a single LoRA adapter for efficient agentic coding at every reasoning level</a>
+
+*Hugging Face*
+
+针对当前大模型智能体编码多采用多LoRA适配方案、存在参数冗余、推理效率低的痛点，这篇工作面向Qwen4模型提出单个LoRA适配器方案，可同时适配所有推理难度层级的编码任务。实测该方案参数开销大幅降低，推理速度显著提升，各层级编码性能不输多LoRA方案，兼顾轻量化与高性能。
+
+<FeedbackButtons slug="item:hf-blog-qwen4-harness-adapters" />
+
+# 量子位
+
+## <a href="https://www.qbitai.com/2026/12/517984.html" target="_blank" rel="noopener noreferrer">创造奇迹！腾势Z量产电车纽北圈速第一</a>
+
+*量子位*
+
+腾势Z Racing赛道版以量产交付规格在纽北跑出6:50.964的官方认证成绩，拿下量产电车纽北圈速第一，打破海外品牌长期垄断性能榜的局面。该车依托易三方Racing三电机、云辇-M Racing底盘、二代刀片电池等自研核心技术，标志中国电动超跑已跻身全球顶级梯队。
+
+<FeedbackButtons slug="item:qbitai-517984" />
+
+## <a href="https://www.qbitai.com/2026/12/517972.html" target="_blank" rel="noopener noreferrer">刚刚，MiniMax发布金融AI「终极考卷」，40位专家联手共创</a>
+
+*量子位*
+
+MiniMax近日推出金融大模型评测基准FLE v1.0，邀请40位来自黑石、TPG、贝恩资本等顶尖机构的资深金融从业者出题，聚焦真实金融场景实操要求。实测GPT、Claude等8款全球主流大模型，最高得分仅38.3，无一过40分。这类垂直领域评测是大模型下半场定义能力、指引迭代的核心标尺。
+
+<FeedbackButtons slug="item:qbitai-517972" />
+
+## <a href="https://www.qbitai.com/2026/12/517873.html" target="_blank" rel="noopener noreferrer">两个Meta华人大牛仿真RSI创业，一手机器人《献给爱丽丝》上万点赞</a>
+
+*量子位*
+
+Meta背景华人创立的Persim Labs主打仿真RSI（递归sim-to-real）技术：无需遥操作或机器人示范，仅靠人类仿真视频供机器人学习，辅以并行仿真环境做强化学习，真机数据仅用作仿真校准。其放出的灵巧手自主流畅弹奏《致爱丽丝》的demo获万赞，该技术有望颠覆具身智能数据采集范式。
+
+<FeedbackButtons slug="item:qbitai-517873" />
