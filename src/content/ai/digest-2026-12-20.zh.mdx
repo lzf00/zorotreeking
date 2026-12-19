@@ -1,0 +1,65 @@
+---
+lang: zh
+translationKey: digest-2026-12-20
+title: "AI 每日精选 · 2026-12-20"
+description: "4 篇论文 · 多源聚合 + AI 摘要"
+date: 2026-12-20
+tags: [digest, auto, hf-papers, qbitai]
+category: paper
+cover: "/photos/uploads/baokemeng/baokemeng-10.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · 30 秒看完今日</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Hugging Face发布多轮安全最新研究，提出对抗自玩方案提升大模型长交互安全性</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">GPT-6.3 Astra新增汽修能力，可通过车辆异响判断故障，AI落地场景进一步拓展</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">前清华数学系退学创业者获1亿融资做3A，A社CEO称曾主动放弃数十亿盈利</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧠 模型研究</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">⚡ GPT新能</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🎮 游戏创投</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">💸 行业言论</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔧 产业落地</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.23707" target="_blank" rel="noopener noreferrer">Playing the Long Game: Adversarial Self-Play for Multi-Turn Safety</a>
+
+*HF ★ 1 · Mickel Liu, Arman Zharmagambetov, Liwei Jiang… · [HF 镜像](https://huggingface.co/papers/2612.23707)*
+
+针对大模型易被多轮分步越狱、静态防御数据集存在分布偏移、单轮自玩防御有缺陷的问题，本文提出多轮安全对齐框架PARRY：同基座攻防双方用多智能体强化学习协同训练，攻方用低秩适配器不修改防御端权重，搭配分层奖励规避过早妥协和过度拒答。实验显示其攻击成功率较基线降31-47个百分点，保留通用能力，达多轮安全SOTA。
+
+<FeedbackButtons slug="item:arxiv-2612.23707" />
+
+# 量子位
+
+## <a href="https://www.qbitai.com/2026/12/518011.html" target="_blank" rel="noopener noreferrer">清华数学系退学转码做3A，他带着1个亿逐梦游戏圈</a>
+
+*量子位*
+
+清华数学系退学的濮冠楠，曾任职海外游戏公司、Facebook、趣加，创办的星辰无双靠仅3人开发的弹幕游戏《萌宠宠之战》拿下10亿流水。他近期斥1亿打造国内首个科幻3A《时空低语》，首支PV遭玩家差评却称符合预期，目标是赶在AI重构游戏行业前落地自有IP。
+
+<FeedbackButtons slug="item:qbitai-518011" />
+
+## <a href="https://www.qbitai.com/2026/12/518009.html" target="_blank" rel="noopener noreferrer">绷，GPT-6.3 Astra学会汽修了，听声就能修。。。</a>
+
+*量子位*
+
+海外网友测试GPT-6.3 Astra：选取6条已知故障的汽车视频，去除画面、人声仅保留异响，屏蔽车型、故障背景信息后投喂模型，最终5个故障一次答对，剩余1次正确答案位列次选，还可生成3D模型演示故障原理。此外它还能实现去马赛克、读唇等功能，具备从物理痕迹推理隐含信息的潜力。
+
+<FeedbackButtons slug="item:qbitai-518009" />
+
+## <a href="https://www.qbitai.com/2026/12/517999.html" target="_blank" rel="noopener noreferrer">A社CEO也嘉豪：本可血洗AI圈但我忍住了，少赚数十亿美元</a>
+
+*量子位*
+
+Anthropic CEO达里奥·阿莫迪近期接受科技博主专访，回应“一边预警AI生存风险一边推进研发”的争议。他称本可靠Mythos模型碾压竞品赚数十亿美元但选择克制，若无法解决安全问题将停训新模型，按其发展路径可避免自主RSI，目前Claude已产出数千项待验证科研猜想。
+
+<FeedbackButtons slug="item:qbitai-517999" />
