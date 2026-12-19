@@ -1,0 +1,65 @@
+---
+lang: en
+translationKey: digest-2026-12-20
+title: "Daily AI Picks · 2026-12-20"
+description: "4 papers · multi-source aggregation + AI summaries"
+date: 2026-12-20
+tags: [digest, auto, hf-papers, qbitai]
+category: paper
+cover: "/photos/uploads/baokemeng/baokemeng-10.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · Catch up on today's content in 30 seconds</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Hugging Face releases latest multi-turn safety research, proposing an adversarial self-play solution to improve long-interaction safety of large models</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">GPT-6.3 Astra adds auto repair capabilities, can diagnose faults from abnormal vehicle noises, further expanding AI implementation scenarios</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Former Tsinghua University math department dropout entrepreneur raises 100 million RMB funding to develop AAA games; Anthropic CEO says he voluntarily gave up billions in profits</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧠 Model Research</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">⚡ New GPT Capabilities</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🎮 Gaming Venture Capital</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">💸 Industry Comments</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔧 Industrial Implementation</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.23707" target="_blank" rel="noopener noreferrer">Playing the Long Game: Adversarial Self-Play for Multi-Turn Safety</a>
+
+*HF ★ 1 · Mickel Liu, Arman Zharmagambetov, Liwei Jiang… · [HF Mirror](https://huggingface.co/papers/2612.23707)*
+
+To address the issues that large models are vulnerable to multi-turn step-by-step jailbreaking, static defense datasets have distribution shift, and single-turn self-play defense has flaws, this paper proposes PARRY, a multi-turn safety alignment framework: both attack and defense parties based on the same base model are co-trained using multi-agent reinforcement learning, the attacker uses a LoRA without modifying the defender's weights, paired with hierarchical rewards to avoid premature compromise and excessive refusal. Experiments show that its attack success rate is reduced by 31-47 percentage points compared to the baseline, retains general capabilities, and achieves SOTA in multi-turn safety.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.23707" />
+
+# QbitAI
+
+## <a href="https://www.qbitai.com/2026/12/518011.html" target="_blank" rel="noopener noreferrer">Dropped out of Tsinghua Math Department, switched to coding to make AAA games, he chases his gaming dream with 100 million RMB</a>
+
+*QbitAI*
+
+Pu Guannan, who dropped out of the Department of Mathematics at Tsinghua University, previously worked at overseas gaming companies, Facebook, and FunPlus. The company he founded, Xingchen Wushuang, achieved 1 billion RMB in revenue with the bullet hell game *Battle of Cute Pets* developed by only 3 people. He recently invested 100 million RMB to build China's first sci-fi AAA game *Whispers of Time*. The first PV received negative reviews from players, but he said it met expectations, with the goal of launching his own IP before AI restructures the gaming industry.
+
+<FeedbackButtons lang="en" slug="item:qbitai-518011" />
+
+## <a href="https://www.qbitai.com/2026/12/518009.html" target="_blank" rel="noopener noreferrer">Wow, GPT-6.3 Astra has learned auto repair, it can fix cars just by listening to sounds...</a>
+
+*QbitAI*
+
+Overseas netizens tested GPT-6.3 Astra: they selected 6 car videos with known faults, removed footage and human voices leaving only abnormal noises, blocked vehicle model and fault background information before feeding to the model. In the end, 5 faults were answered correctly on the first try, the correct answer for the remaining one was the second choice, and it can also generate 3D models to demonstrate fault principles. In addition, it can also perform functions such as removing mosaics and lip reading, and has the potential to infer implicit information from physical traces.
+
+<FeedbackButtons lang="en" slug="item:qbitai-518009" />
+
+## <a href="https://www.qbitai.com/2026/12/517999.html" target="_blank" rel="noopener noreferrer">Anthropic CEO Dario Amodei: I could have dominated the AI industry but held back, earning billions less</a>
+
+*QbitAI*
+
+Anthropic CEO Dario Amodei recently gave an exclusive interview to a tech blogger, responding to the controversy of "warning about AI existential risks while advancing R&D at the same time". He said he could have crushed competitors and earned billions of dollars with the Mythos model but chose restraint, and will stop training new models if safety issues cannot be resolved. Following their development path can avoid autonomous RSI, and currently Claude has produced thousands of scientific conjectures waiting to be verified.
+
+<FeedbackButtons lang="en" slug="item:qbitai-517999" />
