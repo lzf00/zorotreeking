@@ -83,7 +83,7 @@ export function selectWeeklyHighlights(
   return picked;
 }
 
-export async function collectRecent(daysBack: number, now = new Date()): Promise<Item[]> {
+export async function collectRecent(daysBack: number, now = new Date(), excludeKey?: string): Promise<Item[]> {
   const cutoff = now.getTime() - daysBack * 86400000;
   const out: Item[] = [];
   for (const col of ["ai", "invest", "hike"]) {
@@ -99,7 +99,7 @@ export async function collectRecent(daysBack: number, now = new Date()): Promise
       const full = path.join(dir, f);
       const raw = await fs.readFile(full, "utf-8");
       const fm = parseFrontmatter(raw);
-      if (!fm?.date || !fm?.title || !fm?.translationKey) continue;
+      if (!fm?.date || !fm?.title || !fm?.translationKey || fm.translationKey === excludeKey) continue;
       const dt = new Date(fm.date + "T00:00:00Z");
       if (dt.getTime() < cutoff || dt.getTime() > now.getTime()) continue;
       const tagsRaw = (fm.tags ?? "").toString();
@@ -165,9 +165,9 @@ async function main() {
   const dateArg = process.argv.find((arg) => arg.startsWith("--date="))?.slice(7);
   const today = dateArg && /^\d{4}-\d{2}-\d{2}$/.test(dateArg) ? new Date(`${dateArg}T12:00:00Z`) : new Date();
   const force = process.argv.includes("--force");
-  const items = await collectRecent(7, today);
   const { year, week } = isoWeek(today);
   const weekStr = `${year}-W${String(week).padStart(2, "0")}`;
+  const items = await collectRecent(7, today, `weekly-${weekStr}`);
   const outPath = path.join(ROOT, "src", "content", "ai", `weekly-${weekStr}.zh.mdx`);
 
   if (!force) {

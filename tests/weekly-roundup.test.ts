@@ -106,6 +106,13 @@ test("collectRecent 使用注入的 now，并识别日报、周报和市场复�
   assert.ok(items.every((entry) => entry.date.getTime() <= new Date("2026-12-20T12:00:00Z").getTime()));
 });
 
+test("强制重建排除当前周报自身，不错误增加期数或生成自链", async () => {
+  const { collectRecent } = await loadRoundup();
+  const items = await collectRecent(7, new Date("2026-12-21T12:00:00Z"), "weekly-2026-W51");
+  assert.equal(items.find((entry) => entry.key === "weekly-2026-W51"), undefined);
+  assert.ok(items.some((entry) => entry.key === "digest-2026-12-21"), "只能排除当前周报，不能误删同期日报");
+});
+
 test("空周仍渲染可解释空状态，脚本不依赖 LLM", async () => {
   const { renderWeekly } = await loadRoundup();
   const html = renderWeekly({ items: [], highlights: [], weekStr: "2026-W51", dateStr: "2026-12-20" });
