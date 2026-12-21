@@ -1,6 +1,6 @@
 name: Weekly roundup
 
-# 每周日北京 09:00 = UTC 周日 01:00：聚合本周新内容 + 豆包 LLM 生成观察文 + 推 main
+# 每周日北京 09:00 = UTC 周日 01:00：聚合本周新内容 + 可核验精选 + 推 main
 # GitHub safety: 用 GITHUB_TOKEN push 的 commit 不触发 push event，所以
 # 显式调 deploy.yml workflow_call。
 
@@ -45,13 +45,10 @@ jobs:
       - name: Install deps
         run: npm ci
 
+      - name: Refresh AI archive before weekly selection
+        run: npm run build:ai-index
+
       - name: Run weekly roundup
-        env:
-          DOUBAO_API_KEY: ${{ secrets.DOUBAO_API_KEY }}
-          ARK_API_KEY: ${{ secrets.ARK_API_KEY }}
-          # 第 1211 轮：runner 直连 ark.cn-beijing.volces.com 会 ETIMEDOUT，
-          # 改走本站 nginx 的 /llm-proxy/（境内出网）。不配则仍直连。
-          ARK_BASE_URL: https://www.zorotreeking.online/llm-proxy/api/v3
         run: npx tsx scripts/weekly-roundup.ts
 
       - name: Commit and push if changed
@@ -59,7 +56,8 @@ jobs:
         run: |
           git config user.name "zorotreeking-bot"
           git config user.email "bot@zorotreeking.online"
-          git add src/content/ai/weekly-*.zh.mdx 2>/dev/null || true
+          git add src/content/ai/weekly-*.zh.mdx \
+                  src/data/ai-index.json src/data/ai-archive.json
           if git diff --cached --quiet; then
             echo "No new weekly file."
             echo "committed=false" >> "$GITHUB_OUTPUT"
