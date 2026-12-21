@@ -43,10 +43,13 @@ test("纽约日期同时接受秒和毫秒，跨日不按 UTC 错记", () => {
 
 const snapshot = {
   ok: true, ts: 1797541200, partial: false, stale: false, issues: [],
-  macro: { source: "bls", source_url: "https://www.bls.gov/", trends: {}, cpi: {}, core_cpi: {}, payroll: {}, unemployment: {}, consensus: null },
+  macro: { source: "bls", source_url: "https://www.bls.gov/", fetched_at: 1797541500, stale: false, trends: {},
+    cpi: { actual: 2.5, reference: "2026-11" }, core_cpi: { actual: 2.4, reference: "2026-11" },
+    payroll: {}, unemployment: {}, consensus: null },
   market: {
     source: "eastmoney_delayed", source_url: "https://quote.eastmoney.com/", quote_ts: 1797541200,
-    fetched_at: 1797541500, requested: 1, succeeded: 1, partial: false, indices: [], companies: [],
+    fetched_at: 1797541500, requested: 1, succeeded: 1, partial: false, stale: false,
+    indices: [{ symbol: "SPX", name: "标普500", price: 5000, change: 10, change_pct: 0.2, quote_ts: 1797541200 }], companies: [],
     sectors: [{ symbol: "XLK", name: "科技", price: 100, change: 2, change_pct: 2, quote_ts: 1797541200 }],
   },
 };
@@ -83,6 +86,7 @@ test("归档记录可以重建同一判读输入，不带客户端状态", () =>
 ```js
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { verifySnapshot } from "../verify-us-market-snapshot.mjs";
 
 const seconds = (value) => {
   const number = Number(value);
@@ -103,7 +107,7 @@ export function newYorkDate(value) {
 export function buildWatchRecord(snapshot) {
   const quoteTs = seconds(snapshot?.market?.quote_ts ?? snapshot?.ts);
   const date = newYorkDate(quoteTs);
-  if (!date || !snapshot?.market || snapshot.partial) return null;
+  if (!date || !snapshot?.market || snapshot.partial || !verifySnapshot(snapshot).ok) return null;
   return {
     schemaVersion: 1, date, quoteTs,
     fetchedAt: seconds(snapshot.market.fetched_at),
