@@ -90,6 +90,14 @@ test("本周必读强制来源多样性：同源最多 2 条，至少覆盖 3 �
   for (const [source, count] of bySource) assert.ok(count <= 2, `${source} 超过 2 条`);
 });
 
+test("稀疏语料也严守同源上限：不足六个就留白，不用超额条目补位", () => {
+  const picks = selectPicks(
+    Array.from({ length: 8 }, (_, i) => ({ s: "arxiv", score: 90 - i })),
+    { limit: 6, maxPerSource: 2 },
+  );
+  assert.deepEqual(picks.map((pick) => pick.score), [90, 89]);
+});
+
 test("每条学习路径的每一步都指向真实存在的主题", () => {
   const slugs = new Set(TOPICS.map((topic) => topic.slug));
   for (const path of LEARN_PATHS) {

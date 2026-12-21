@@ -249,7 +249,7 @@ export function bandOf(score: number, cuts: ScoreThresholds): Band {
  *
  * 旧实现直接取分数前 6，实测 6/6 全是 arxiv（arxiv 的来源分级最高）。读者看到的是
  * "本周必读"其实等于"本周的 arxiv 列表"。现在：同一来源最多 `maxPerSource` 条，
- * 名额没填满再放宽；这样 6 条至少覆盖 3 个来源。
+ * 来源不足时宁可留白，也不能用超额条目补位，破坏页面公开的上限。
  */
 export function selectPicks<T extends { s: string; score: number }>(
   candidates: T[],
@@ -258,23 +258,14 @@ export function selectPicks<T extends { s: string; score: number }>(
   const sorted = [...candidates].sort((a, b) => b.score - a.score);
   const picked: T[] = [];
   const perSource = new Map<string, number>();
-  const overflow: T[] = [];
   for (const item of sorted) {
     if (picked.length >= limit) break;
     const used = perSource.get(item.s) ?? 0;
-    if (used >= maxPerSource) {
-      overflow.push(item);
-      continue;
-    }
+    if (used >= maxPerSource) continue;
     perSource.set(item.s, used + 1);
     picked.push(item);
   }
-  // 语料太单一时（比如这一周只有 arxiv），宁可用超额的也不要返回半张空榜
-  for (const item of overflow) {
-    if (picked.length >= limit) break;
-    picked.push(item);
-  }
-  return picked.slice(0, limit);
+  return picked;
 }
 
 const clamp = (value: number) => Math.max(0, Math.min(100, Math.round(value)));
