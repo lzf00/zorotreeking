@@ -35,7 +35,7 @@
 | 位置 | 作用 |
 |---|---|
 | `scripts/lib/ai-topics.ts` | 9 个主题的关键词与两轴评分（严谨度 / 实用性）+ 3 条学习路径配置 |
-| `scripts/build-ai-index.ts` | 扫 `src/content/ai/*.zh.mdx`（205 期 / 3526 条）→ `src/data/ai-index.json`（15 KB） |
+| `scripts/build-ai-index.ts` | 扫 `src/content/ai/*.zh.mdx`（217 期 / 3650 条，2026-12-21 实测）→ `src/data/ai-index.json`（约 23 KB）与 `src/data/ai-archive.json` |
 | `src/components/AiLearningPanel.astro` | 学习路径 / 主题矩阵 / 本周必读，zh 与 en 共用一份，靠 `lang` 切换文案 |
 | `scripts/lib/digest-freshness.ts` | 跨期去重（最近 7 期已用 URL）+ 时效门槛（14 天） |
 
@@ -892,6 +892,7 @@ test("筛选面板的"按需加载"是可见触发", ...)     // ✗ esbuild: Ex
 | `scripts/measure-font-metrics.mjs` | 量网页字体与兜底字体的宽度差，结果手写进 `src/styles/fonts.css` 的 metric-matched fallback。只在换字体/改 `size-adjust` 时需要重跑 |
 | `scripts/render-ali-loop-film.py` | 给阿里大环线那篇生成配图/胶片效果，手工跑一次 |
 | `scripts/check-script-index.mjs` | 本页这张表自己的守卫：有脚本没登记就红 |
+| `scripts/smoke-weekly-watch.mjs` | 真实 Chromium 验收 W51 中英 `details`、美股每日判读归档与 60 秒动态判读；先 `npm run build` 并启动静态服务，再传 `--base=http://127.0.0.1:4321`，需要验证刷新时加 `--refresh`；线上只读验收使用正式域名 |
 
 **服务端生成端副本**（在 `/opt/wind-recap` 上运行，本仓库只是副本，CI 不跑）：
 
@@ -952,7 +953,7 @@ curl -s "https://api.github.com/repos/lzf00/zorotreeking/check-runs/<id>/annotat
 | Node 升到 ≥22.23.4 | 本机 22.23.2 被审计拦住；Astro 7.4.13 能清掉两条 advisory | 依赖审计告警常驻 | 用户（改本机/CI 版本） |
 | nginx 三条配置 | 文档已写好（`docs/nginx-hardening.md`） | `index.html` 301、`cache-control` 重复、brotli 未开 | 用户（服务器权限） |
 | `/api/market/*` 缓存 TTL | 服务端没设 TTL | 冷启动 3.5 秒会拖 LCP | 用户（服务端） |
-| `gh` token 失效 | 本机无法用高额度 API、无法 dispatch | 排障只能靠匿名额度 | 用户（`gh auth login`） |
+| GitHub API 共享出口限流 / 日志权限 | `gh` 可查询运行，但同一出口会返回 403 rate limit；Actions 日志接口仍可能无权限 | 排障需结合公开运行页、step summary、`deploy-meta.json`，不能把监控工具退出码当成 Action 结论 | 用户（如需稳定高额度与日志权限，调整 token/权限） |
 | 生产直连被站点频控 | 本机 IP 拿 `000` | 无法直接 curl 验证线上 | 等冷却 |
 | 缺 11-19 ~ 11-21 的日报 | 内容流水线静默停更三天 | 读者看到旧内容 | 已修权限，等下一次定时运行验证 |
 
@@ -1002,3 +1003,43 @@ curl -s "https://api.github.com/repos/lzf00/zorotreeking/check-runs/<id>/annotat
   `curl -s "https://api.github.com/repos/lzf00/zorotreeking/actions/runs/<id>/jobs"` 拿 steps，
   再看 run 页面的 annotations。
 - **不需要人做的事**：正常情况下不用点 "Run workflow"；手动跑仍然可用（`Daily digest`）。
+
+## 2026-12-21：部署停摆、证据周报与每日判读归档
+
+### 症状、根因与修复
+
+- **症状**：日报提交继续增加，但线上 `/deploy-meta.json` 停在 `1522afc5…`（2026-12-18），用户看不到新内容。
+- **根因**：日报/翻译提交没有同时带上重建后的 `ai-index.json` / `ai-archive.json`，部署的索引新鲜度测试在构建前失败；单看定时任务是否产生提交，无法证明部署链活着。
+- **修复**：日报和周报 workflow 都在提交前重建并暂存两份索引；周报改为只从实际日报日期和已评分条目生成可回源精选；英文写盘统一修正内部 `/en` 链接。首页人写头条排除 weekly，AI 中英页将周报独立分区。
+- **美股写端防线**：`verifySnapshot()` 与 `buildWatchRecord()` 统一拒绝 `partial` / `stale`；workflow 只在归档确有变化时暂存目录，提交失败不得再打印「刷新成功」或额外触发部署。
+
+### 已验证的恢复结果
+
+| 层 | 结果 |
+|---|---|
+| 本地完整门禁（第一阶段提交） | 退出码 0；**1252/1252** 测试通过；唯一非阻塞警告是 `/en/invest/` 两个中文 `aria-label`，已记入 `known-debt` #23 |
+| 第一阶段生产版本 | `a815dbc9a42b060b7751b1694678b8dcf763e024`，`built_at=2026-12-21T13:37:02.426990+00:00` |
+| Action `50811731593` 主部署步骤 | rsync、原子切换、API、生产验收、生产搜索全部成功；回滚步骤 skipped。rsync 用时约 8 分钟，不能把监控工具中途退出误判成部署失败 |
+| 真实线上 W51 | 中英均 200；19 期（AI 7 / 投资 12 / 徒步 0）+ 6 条精选；英文内部内容链接为 `/en`，没有混入 `digest-2026-12-21` |
+| 后续本地归档实现 | 真实种子仅 **2026-12-18**；新增静态索引/单日页，构建 1479 页，相关测试 41/41、真实 Chromium 及 60 秒刷新验收通过；在这部分单独推送前，不声称线上已有这些路由 |
+
+`gh run watch` 曾因共享出口 API rate limit 以 1 退出，而最后一次有效状态仍是进行中。实际排障改用公开运行页的
+`check-step` 结论和线上 `deploy-meta.json` 交叉核验；**监控工具自己的失败不等于 Action 失败**。
+
+### 外链缓存验收口径
+
+本轮基线为 5536 条，最新 `at=2026-11-25T22:23:56.436Z`；周巡检基线为
+`2026-12-14T05:19:44.307Z`。部署成功不自动等于缓存前进：必须等末尾周巡检及其提交步骤结束，分别核对
+`origin/main` 的提交、`weekly-audit.json.ranAt` 和缓存最大 `at`。若巡检没有运行或没有提交，保持未恢复结论，
+不能拿 HTML 或 Action 的局部绿灯代替。
+
+### 本地归档验收命令
+
+```bash
+npm run build
+# 另一个终端先启动静态预览，再运行：
+node scripts/smoke-weekly-watch.mjs --base=http://127.0.0.1:4321 --refresh
+```
+
+`--refresh` 只拦截测试浏览器里的 `/api/market/us`，同时断言 `-2.00% + 偏恐慌` 和 60 秒后的
+`+2.00% + 偏贪婪`；不会修改服务器或生产数据。

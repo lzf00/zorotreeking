@@ -8463,8 +8463,8 @@ frontmatter，宁可套话也不中英混排。
 | 打分 | `scoreItem()` | 措辞为主信号（研究性×9/×3、工程性×8/×2、负面×8/×9，中心 50），来源分级只做 `(tier−50)×0.45` 的有限偏移 —— 同文换来源的分数差实测 ≤20 |
 | 打标签 | `scoreThresholds()` → `sourceCuts()` → `bandOf()` | 先按语料算全局分位（必读≈前 10%、值得读≈前 40%），再按**每个来源内部**的分位覆盖；少于 20 条的来源不给必读名额。标签回答的是「这一来源里今天最该看的是哪几篇」，跨来源的绝对优劣交给页面上的 `score` 数字 |
 
-`selectPicks()` 在同一窗口内按分数排序但**同源最多 2 条**（名额不足才放宽），
-所以 `/ai/` 的「本周必读」不会再被单一来源占满。
+`selectPicks()` 在同一窗口内按分数排序且**同源最多 2 条**；稀疏语料不足时直接少选，
+不再为了凑满数量放宽来源上限，所以 `/ai/` 的「本周必读」不会被单一来源占满。
 
 ## 数据链路上的两条时间口径（第 1216 轮）
 
@@ -8501,3 +8501,35 @@ recharts 3 / marked 18），每条单独提交、单独回归，细节见 `docs/
 | Renovate | astro / `@astrojs/*` 分组为 `astro-stack` 不自动合并；React 允许 `^19`，大版本仍人工审 |
 
 剩下 3 个 moderate advisory 都在构建期、不进浏览器：`satori`（只用于 `/og/*.png`）、`postcss-selector-parser`（被 `@tailwindcss/typography` 钉版本）。
+
+## 证据驱动的日报、周报与每日判读（2026-12-21）
+
+### 周报：只编译已经存在的证据
+
+`ai-archive.json` 的条目先按本周实际存在的 AI 日报日期过滤，再经 canonical URL 去重、分数排序和
+「同一来源最多 2 条」选出至多 6 条精选。周报生成器只产出可复算的栏目计数、原文链接、所属日报和
+完整 `<details>` 索引，不生成资金流向、趋势比例或「站长观察」。强制重建会排除当前周报自身，
+`collectRecent()` 同时有上下界，避免把下一期日报或本周报自己算进去。
+
+英文写盘只对 `ai/weekly-*` 调用 `localizeWeeklyEnglish()`：中文内部内容链接补 `/en`，自动复盘不再标
+`Original`；历史散文不做批量重写。AI 中英栏目只展示最新 3 期周报并链接全部标签页，首页第一张精选卡
+仍只从人写内容里选择。
+
+### 美股：每日快照 → 每日记录 → 静态判读页
+
+```text
+公开行情 / BLS 宏观
+  → src/data/us-market-latest.json
+  → verifySnapshot()（拒绝顶层/行情 partial、stale 与不完整记录）
+  → buildWatchRecord()（归一化秒/毫秒与纽约报价日期）
+  → src/data/us-market-watch/YYYY-MM-DD.json（同日覆盖，不回填没有证据的历史）
+  → dashboardFromWatch() + deriveMarketWatch() + renderMarketWatch()
+  → /invest/us-market/watch/ 与 /invest/us-market/watch/[date]/
+```
+
+记录只保留重建判读需要的字段。索引与单日页在构建期通过 `import.meta.glob` 读取真实记录，前后导航只
+指向相邻的已归档日期；它们不挂载主面板的客户端运行时。主面板的 60 秒刷新仍与 SSR 共用同一个
+`renderMarketWatch()`，所以数字和结论一起变化。
+
+2026-12-21 的唯一种子是 **2026-12-18**：来自当时通过完整性闸门的真实 latest，含 11 个行业记录。
+历史没有报价证据的日期保持缺席，不能用当前数据倒推或编造。
