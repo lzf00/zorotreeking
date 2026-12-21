@@ -128,7 +128,6 @@ const stats = {
             const m = metaMap.get(p.key);
             if (!m) return null;
             const { cx, cy } = toSvg(p.x, p.y);
-            const color = colorMap[m.collection] ?? "#71717a";
             const r = m.isDigest ? 0.7 : 1.1;
             const opacity = m.isDigest ? 0.55 : 1;
             // digest 的标题里已经含日期，再拼一次会出现 "2026-05-14 · 2026-05-14"
@@ -136,10 +135,10 @@ const stats = {
             const label = m.title.includes(dateStr) ? m.title : `${m.title} · ${dateStr}`;
             // 每节点只留必要属性：class 用 #explore-map a 统一控制，
             // tooltip 文本直接用 aria-label（本来内容一样，复制一份等于白占 45B×500），
-            // opacity=1 是默认值就省略。
+            // opacity=1 是默认值就省略，fill 由下方栏目选择器统一继承。
             return (
               <a href={`/${m.collection}/${m.key}/`} aria-label={label}>
-                <circle cx={cx} cy={cy} r={r} fill={color}
+                <circle cx={cx} cy={cy} r={r}
                         opacity={opacity === 1 ? undefined : opacity} />
               </a>
             );
@@ -207,6 +206,17 @@ const stats = {
   /* 点：过渡与 hover 放大统一在 CSS 里，避免每个 <a>/<circle> 重复携带 class */
   #explore-map a {
     cursor: pointer;
+    fill: #71717a;
+  }
+  /* fill 可继承：按链接栏目着色，避免每个 circle 重复同一个颜色属性。 */
+  #explore-map a[href^="/ai/"] {
+    fill: #1d4ed8;
+  }
+  #explore-map a[href^="/invest/"] {
+    fill: #991b1b;
+  }
+  #explore-map a[href^="/hike/"] {
+    fill: #166534;
   }
   #explore-map circle {
     transition: r 0.15s ease, opacity 0.15s ease;
