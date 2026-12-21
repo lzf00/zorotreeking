@@ -14,6 +14,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chat } from "./lib/llm.ts";
+import { localizeWeeklyEnglish } from "./lib/weekly-links.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const FORCE_ALL = process.argv.includes("--all");
@@ -55,7 +56,7 @@ async function loadGlossary(): Promise<{ preserve: string[]; translations: Recor
 let SYS_PROMPT = `You are a translator turning Chinese MDX articles into natural, fluent English.
 
 Rules:
-1) Preserve ALL markdown syntax exactly: headings (# ##), lists (- *), links [text](url), images ![](), code fences, blockquotes (>), <a> / <FeedbackButtons> JSX tags. Do not change attribute values, URLs, slug strings.
+1) Preserve ALL markdown syntax exactly: headings (# ##), lists (- *), links [text](url), images ![](), code fences, blockquotes (>), <a> / <FeedbackButtons> / <details> / <summary> JSX tags. Do not change attribute values, URLs, slug strings.
 2) In the frontmatter:
    - change \`lang: zh\` to \`lang: en\`
    - keep \`translationKey\` exactly the same
@@ -219,7 +220,8 @@ async function main() {
         if (residual) {
           throw new Error(`残留 LaTeX 花括号（会让 MDX 全站构建失败）：${residual[0].slice(0, 60)}`);
         }
-        await fs.writeFile(dstPath, sanitized + (sanitized.endsWith("\n") ? "" : "\n"), "utf-8");
+        const localized = rel.startsWith("ai/weekly-") ? localizeWeeklyEnglish(sanitized) : sanitized;
+        await fs.writeFile(dstPath, localized + (localized.endsWith("\n") ? "" : "\n"), "utf-8");
         ok++;
         if (attempt > 1) console.log(`    ✓ 重试 #${attempt} 成功，out=${out.length}B`);
         return;

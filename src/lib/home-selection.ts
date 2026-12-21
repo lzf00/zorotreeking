@@ -33,7 +33,7 @@ export function isDailyDigest(post: SelectablePost): boolean {
 }
 
 /**
- * 「自动生成」的内容：digest 日报 **和** market-recap 每日复盘。
+ * 「自动生成」的内容：digest 日报、market-recap 每日复盘 **和** weekly 周报。
  *
  * 第 206 轮线上实测：首页首屏第一张精选卡是 **2026-11-18 的股票日报**，而当天已经有
  * 11-25 的内容 —— 注释写着"自动生成的日报/复盘不参与"，代码却只排掉了 digest：
@@ -41,13 +41,14 @@ export function isDailyDigest(post: SelectablePost): boolean {
  * translationKey 也不是 `digest-` 开头，于是它一路混进"原创长文"池，
  * 靠几十行涨跌停表格天然最长，把首屏占了一周。
  *
- * 所以判"自动生成"必须把两类都算上；「最近更新」那条规则不变（复盘是站点每天的真实产出，
+ * 所以判"自动生成"必须把三类都算上；「最近更新」那条规则不变（复盘是站点每天的真实产出，
  * 该出现在信息流里），只有"精选头条"这个位置要求是人写的。
  */
 export function isAutoReport(post: SelectablePost): boolean {
   if (isDailyDigest(post)) return true;
   const tags = post.data.tags ?? [];
-  return tags.includes("market-recap") || post.data.translationKey.startsWith("market-recap-");
+  return tags.includes("market-recap") || post.data.translationKey.startsWith("market-recap-") ||
+    post.data.translationKey.startsWith("weekly-") || tags.includes("weekly");
 }
 
 /**

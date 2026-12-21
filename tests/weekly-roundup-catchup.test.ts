@@ -80,3 +80,23 @@ test("translate-digest 支持 --expect：期望文件没产出就非零退出", 
   const early = script.slice(script.indexOf("if (todo.length === 0)"), script.indexOf("let ok = 0"));
   assert.match(early, /expectSatisfied/, "todo 为空时也要检查期望");
 });
+
+test("translate-digest 只对英文 weekly 做写盘前机械本地化，并保留 details/summary", async () => {
+  const script = await read("scripts/translate-digest.ts");
+  assert.match(script, /import \{ localizeWeeklyEnglish \} from "\.\/lib\/weekly-links\.ts";/);
+  assert.match(
+    script,
+    /const localized = rel\.startsWith\("ai\/weekly-"\) \? localizeWeeklyEnglish\(sanitized\) : sanitized;/,
+    "其他栏目和其他 AI 内容必须原样写盘",
+  );
+  assert.match(
+    script,
+    /await fs\.writeFile\(dstPath, localized \+ \(localized\.endsWith\("\\n"\) \? "" : "\\n"\), "utf-8"\);/,
+    "最终写盘必须使用 localized，并只补末尾换行",
+  );
+  assert.doesNotMatch(script, /await fs\.writeFile\(dstPath, sanitized/);
+
+  const prompt = script.slice(script.indexOf("let SYS_PROMPT"), script.indexOf("async function applyGlossary"));
+  assert.match(prompt, /<details>/, "翻译提示要保留 details");
+  assert.match(prompt, /<summary>/, "翻译提示要保留 summary");
+});

@@ -15,8 +15,11 @@ const all = (await getCollection("ai", p => p.data.lang === lang && !p.data.draf
 const isDigest = (p: { data: { tags?: string[]; translationKey: string } }) =>
   (p.data.tags ?? []).includes("digest") || p.data.translationKey.startsWith("digest-");
 
-const posts = all.filter(p => !isDigest(p));
+const isWeekly = (p: { data: { translationKey: string } }) => p.data.translationKey.startsWith("weekly-");
+const weeklies = all.filter(isWeekly);
+const posts = all.filter(p => !isDigest(p) && !isWeekly(p));
 const digests = all.filter(isDigest);
+const recentWeeklies = weeklies.slice(0, 3);
 const recentDigests = digests.slice(0, 3);
 ---
 
@@ -36,8 +39,38 @@ const recentDigests = digests.slice(0, 3);
   {/* ── Learning panel: paths / topics / must-read (built at build time) ── */}
   <AiLearningPanel lang={lang} />
 
-  {/* ── Zone 1: Original notes (slow, hand-crafted) ── */}
-  <section class="max-w-3xl lg:max-w-5xl mx-auto px-5">
+  {/* ── Zone 1: Weekly highlights (automated, latest 3 issues) ── */}
+  {weeklies.length > 0 && (
+    <section class="max-w-3xl lg:max-w-5xl mx-auto px-5">
+      <div class="flex items-baseline justify-between mb-4 pb-2 border-b border-[var(--border)]">
+        <h2 class="text-lg font-semibold tracking-tight">🗓️ Weekly highlights</h2>
+        <span class="text-xs text-[var(--text-tertiary)] font-mono">Auto-summarised · {weeklies.length} issues</span>
+      </div>
+      <ul class="divide-y divide-[var(--border)]">
+        {recentWeeklies.map(p => (
+          <li class="py-5">
+            <div class="flex items-center gap-2 text-xs text-[var(--text-tertiary)] mb-1">
+              <time>{siteDateString(p.data.date)}</time>
+              {p.data.tags.slice(0, 3).map(tag => <TagChip tag={tag} lang={lang} />)}
+            </div>
+            <h3 class="text-lg font-semibold">
+              <a href={pathWithLang(`/ai/${p.data.translationKey}`, lang)}
+                 class="hover:text-section-ai transition-colors">
+                {p.data.title}
+              </a>
+            </h3>
+            {p.data.description && <p class="mt-1 text-sm text-[var(--text-secondary)] line-clamp-2">{p.data.description}</p>}
+          </li>
+        ))}
+      </ul>
+      <p class="mt-4 text-right text-sm">
+        <a href={pathWithLang("/tag/weekly", lang)} class="underline hover:text-section-ai">Browse all {weeklies.length} weekly issues →</a>
+      </p>
+    </section>
+  )}
+
+  {/* ── Zone 2: Original notes (slow, hand-crafted) ── */}
+  <section class="max-w-3xl lg:max-w-5xl mx-auto px-5 mt-16">
     <div class="flex items-baseline justify-between mb-4 pb-2 border-b border-[var(--border)]">
       <h2 class="text-lg font-semibold tracking-tight">🧠 Original notes</h2>
       <span class="text-xs text-[var(--text-tertiary)] font-mono">
@@ -73,7 +106,7 @@ const recentDigests = digests.slice(0, 3);
     )}
   </section>
 
-  {/* ── Zone 2: AI daily digest (automated) ── */}
+  {/* ── Zone 3: AI daily digest (automated) ── */}
   {digests.length > 0 && (
     <section class="max-w-3xl lg:max-w-5xl mx-auto px-5 mt-16">
       <div class="flex items-baseline justify-between mb-4 pb-2 border-b border-[var(--border)]">

@@ -17,8 +17,11 @@ const all = (await getCollection("ai", p => p.data.lang === lang && !p.data.draf
 const isDigest = (p: { data: { tags?: string[]; translationKey: string } }) =>
   (p.data.tags ?? []).includes("digest") || p.data.translationKey.startsWith("digest-");
 
-const posts = all.filter(p => !isDigest(p));
+const isWeekly = (p: { data: { translationKey: string } }) => p.data.translationKey.startsWith("weekly-");
+const weeklies = all.filter(isWeekly);
+const posts = all.filter(p => !isDigest(p) && !isWeekly(p));
 const digests = all.filter(isDigest);
+const recentWeeklies = weeklies.slice(0, 3);
 const recentDigests = digests.slice(0, 3);
 ---
 
@@ -39,8 +42,35 @@ const recentDigests = digests.slice(0, 3);
   <!-- ── 学习面板：学习路径 / 主题矩阵 / 本周必读（数据来自构建期索引） ── -->
   <AiLearningPanel lang={lang} />
 
-  <!-- ── 区一：原创笔记（个人观点，慢速产出） ── -->
-  <section class="max-w-3xl lg:max-w-5xl mx-auto px-5">
+  <!-- ── 区一：本周看点（自动汇总，最新 3 期） ── -->
+  {weeklies.length > 0 && (
+    <section class="max-w-3xl lg:max-w-5xl mx-auto px-5">
+      <div class="flex items-baseline justify-between mb-4 pb-2 border-b border-[var(--border)]">
+        <h2 class="text-lg font-semibold tracking-tight">🗓️ 本周看点</h2>
+        <span class="text-xs text-[var(--text-tertiary)] font-mono">自动汇总 · {weeklies.length} 期</span>
+      </div>
+      <ul class="divide-y divide-[var(--border)]">
+        {recentWeeklies.map(p => (
+          <li>
+            <PostCard
+              href={pathWithLang(`/ai/${p.data.translationKey}`, lang)}
+              title={p.data.title}
+              description={p.data.description}
+              date={p.data.date}
+              section="ai"
+              cover={p.data.cover}
+              tags={p.data.tags} />
+          </li>
+        ))}
+      </ul>
+      <p class="mt-4 text-right text-sm">
+        <a href={pathWithLang("/tag/weekly", lang)} class="underline hover:text-section-ai">查看全部 {weeklies.length} 期周报 →</a>
+      </p>
+    </section>
+  )}
+
+  <!-- ── 区二：原创笔记（个人观点，慢速产出） ── -->
+  <section class="max-w-3xl lg:max-w-5xl mx-auto px-5 mt-16">
     <div class="flex items-baseline justify-between mb-4 pb-2 border-b border-[var(--border)]">
       <h2 class="text-lg font-semibold tracking-tight">🧠 原创笔记</h2>
       <span class="text-xs text-[var(--text-tertiary)] font-mono">
@@ -73,7 +103,7 @@ const recentDigests = digests.slice(0, 3);
     )}
   </section>
 
-  <!-- ── 区二：AI 每日精选（自动化产出，86 期归档） ── -->
+  <!-- ── 区三：AI 每日精选（自动化产出，86 期归档） ── -->
   {digests.length > 0 && (
     <section class="max-w-3xl lg:max-w-5xl mx-auto px-5 mt-16">
       <div class="flex items-baseline justify-between mb-4 pb-2 border-b border-[var(--border)]">

@@ -44,12 +44,47 @@ test("第一张是自动生成的日报/复盘 → 报错", () => {
 });
 
 test("够 3 张卡、第一张是人写的 → 通过；不足 3 张 → 报错", () => {
-  assert.deepEqual(judgeFeatured(["/ai/weekly-2026-W46/", "/ai/digest-2026-11-25/", "/photo/baokemeng/"]), []);
-  assert.equal(judgeFeatured(["/ai/weekly-2026-W46/"]).length, 1);
+  assert.deepEqual(judgeFeatured(["/note/", "/ai/digest-2026-11-25/", "/photo/baokemeng/"]), []);
+  assert.equal(judgeFeatured(["/note/"]).length, 1);
+});
+
+test("weekly 是自动汇总，不能占据人写头条", () => {
+  assert.equal(judgeFeatured(["/ai/weekly-2026-W46/", "/ai/digest-2026-11-25/", "/photo/x/"]).length, 1);
 });
 
 test("第二、三张是自动内容没问题（精选第 2 张本来就该是最新日报）", () => {
   assert.deepEqual(judgeFeatured(["/note/", "/ai/digest-2026-11-25/", "/invest/digest-2026-11-25/"]), []);
+});
+
+test("AI 中英页把 weekly 独立成分区，原创笔记不再混入周报", async () => {
+  const pages = [
+    { rel: "src/pages/ai/index.astro", weekly: "本周看点", originals: "原创笔记", meta: "自动汇总 · {weeklies.length} 期" },
+    { rel: "src/pages/en/ai/index.astro", weekly: "Weekly highlights", originals: "Original notes", meta: "Auto-summarised · {weeklies.length} issues" },
+  ];
+  for (const { rel, weekly, originals, meta } of pages) {
+    const source = await read(rel);
+    assert.match(source, /const isWeekly = /, `${rel} 缺少 weekly 判定`);
+    assert.match(source, /translationKey\.startsWith\("weekly-"\)/, `${rel} 要按 translationKey 判定 weekly`);
+    assert.match(source, /const weeklies = all\.filter\(isWeekly\);/, `${rel} 缺少独立周报数据`);
+    assert.match(source, /const posts = all\.filter\(p => !isDigest\(p\) && !isWeekly\(p\)\);/, `${rel} 原创池仍可能混入 weekly`);
+    assert.ok(source.includes(meta), `${rel} 缺少自动汇总和总期数说明`);
+
+    const weeklyAt = source.indexOf(weekly);
+    const originalsAt = source.indexOf(originals);
+    assert.ok(weeklyAt >= 0, `${rel} 缺少 ${weekly} 标题`);
+    assert.ok(originalsAt > weeklyAt, `${rel} 的周报区应在原创笔记之前`);
+    const weeklySection = source.slice(weeklyAt, originalsAt);
+    assert.match(weeklySection, rel.startsWith("src/pages/en/") ? /<TagChip/ : /<PostCard/, `${rel} 周报区要复用现有卡片样式`);
+  }
+});
+
+test("AI 周报区只渲染最新 3 期，并保留全部周报标签入口", async () => {
+  for (const rel of ["src/pages/ai/index.astro", "src/pages/en/ai/index.astro"]) {
+    const source = await read(rel);
+    assert.match(source, /const recentWeeklies = weeklies\.slice\(0, 3\);/, `${rel} 要限制为最新 3 期`);
+    assert.match(source, /recentWeeklies\.map\(p =>/, `${rel} 不能映射全量 weeklies`);
+    assert.match(source, /href=\{pathWithLang\("\/tag\/weekly", lang\)\}/, `${rel} 缺少全部周报链接`);
+  }
 });
 
 test("本地门禁里有它，且在 build 之后", async () => {

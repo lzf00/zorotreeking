@@ -109,3 +109,21 @@ test("复盘仍然留在「最近更新」里（它是站点每天的真实产�
   const recent = pickRecent([{ post: recap, section: "invest" }], 6);
   assert.equal(recent.length, 1);
 });
+
+test("weekly 不参与人写头条竞争", () => {
+  const weeklyByKey = post("weekly-2026-W46", day(0), ["auto"], "x".repeat(20000));
+  const weeklyByTag = post("roundup", day(0), ["weekly", "auto"], "x".repeat(20000));
+  assert.equal(isAutoReport(weeklyByKey), true);
+  assert.equal(isAutoReport(weeklyByTag), true, "只看 weekly tag 也要认出来");
+
+  const handwritten = post("ali-grand-loop", day(3), ["travel-guide"], "x".repeat(500));
+  const featured = pickFeatured({
+    originals: [
+      { post: weeklyByKey, section: "ai" },
+      { post: handwritten, section: "hike" },
+    ],
+    digests: [],
+    visuals: [],
+  });
+  assert.equal(featured[0]?.post.data.translationKey, "ali-grand-loop");
+});

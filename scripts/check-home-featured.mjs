@@ -19,7 +19,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 
 /** 自动生成内容的 URL 前缀：这些不许出现在精选头条位置 */
-export const AUTO_HREF_PREFIXES = ["/ai/digest-", "/invest/digest-", "/invest/market-recap-"];
+export const AUTO_HREF_PREFIXES = ["/ai/digest-", "/invest/digest-", "/invest/market-recap-", "/ai/weekly-"];
 
 /** 精选区最多/最少几张卡 */
 export const FEATURED_CARDS = 3;
