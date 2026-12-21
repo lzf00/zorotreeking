@@ -135,12 +135,11 @@ const dateLabel = (date: string) => date.slice(5); // MM-DD
         {txt("按公司 / 模型拉时间线", "company / model timelines")}
       </span>
     </div>
-    <ul class="flex flex-wrap gap-2">
+    <ul id="ai-storylines" class="flex flex-wrap gap-2">
       {entities.map((entity) => (
         <li>
           <a
             href={pathWithLang(`/ai/entity/${entity.slug}`, lang)}
-            class="inline-flex items-baseline gap-1.5 rounded-full border border-[var(--border)] px-3 py-1 text-xs hover:border-section-ai transition-colors"
           >
             <span>{isZh ? entity.zh : entity.en}</span>
             <span class="font-mono text-[10px] text-[var(--text-tertiary)]">{isZh ? entity.count : entity.countEn}</span>
@@ -193,3 +192,10 @@ const dateLabel = (date: string) => date.slice(5); // MM-DD
     </p>
   </section>
 )}
+
+<style is:global>
+  /* 新实体会随日报增加；同一组芯片共享样式，不重复传输整串工具类。 */
+  #ai-storylines a {
+    @apply inline-flex items-baseline gap-1.5 rounded-full border border-[var(--border)] px-3 py-1 text-xs hover:border-section-ai transition-colors;
+  }
+</style>
