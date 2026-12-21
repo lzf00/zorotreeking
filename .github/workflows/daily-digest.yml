@@ -144,12 +144,16 @@ jobs:
 
       # 先 commit digest（embedding 慢/失败也不影响 digest 落地）。
       # embedding 在下一个 step 跑，跑成功后再单独 commit。
+      - name: Refresh AI index before committing digests
+        run: npm run build:ai-index
+
       - name: Commit digest mdx first
         id: commit
         run: |
           git config user.name "zorotreeking-bot"
           git config user.email "bot@zorotreeking.online"
-          git add src/content/ai/digest-*.mdx src/content/invest/digest-*.mdx 2>/dev/null || true
+          git add src/content/ai/digest-*.mdx src/content/invest/digest-*.mdx \
+                  src/data/ai-index.json src/data/ai-archive.json
           if git diff --cached --quiet; then
             echo "No new digest files. Nothing to commit."
             echo "committed=false" >> "$GITHUB_OUTPUT"
@@ -243,9 +247,11 @@ jobs:
         if: always()
         continue-on-error: true
         run: |
+          npm run build:ai-index
           git add src/data/embeddings.json \
                   src/content/ai/*.en.mdx src/content/invest/*.en.mdx src/content/photo/*.en.mdx src/content/hike/*.en.mdx \
                   src/content/ai/digest-*.zh.mdx src/content/invest/digest-*.zh.mdx \
+                  src/data/ai-index.json src/data/ai-archive.json \
                   2>/dev/null || true
           if git diff --cached --quiet; then
             echo "embeddings + 翻译都没变化，跳过"
