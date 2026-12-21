@@ -9,6 +9,7 @@ const ZH_STATIC_PATHS = [
   "/invest/market",
   "/invest/hk-market",
   "/invest/us-market",
+  "/invest/us-market/watch",
   "/photo",
   "/hike",
   "/explore",

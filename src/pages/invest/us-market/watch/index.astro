@@ -1,10 +1,9 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { deriveMarketWatch } from "@/lib/us-market-signal";
-import { dashboardFromWatch, type UsMarketWatchRecord } from "@/lib/us-market-watch";
+import { dashboardFromWatch, loadUsMarketWatchRecords } from "@/lib/us-market-watch";
 
-const modules = import.meta.glob("../../../../data/us-market-watch/*.json", { eager: true, import: "default" });
-const records = (Object.values(modules) as UsMarketWatchRecord[]).sort((a, b) => b.date.localeCompare(a.date));
+const records = loadUsMarketWatchRecords();
 const rows = records.map((record) => {
   const data = dashboardFromWatch(record);
   return {

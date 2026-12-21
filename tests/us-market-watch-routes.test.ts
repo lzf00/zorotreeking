@@ -35,10 +35,10 @@ test("唯一种子必须由当前真实 latest 经 writeUsMarketWatch 生成", (
 
 test("归档索引从真实记录构建，按日期倒序并保留诚实空状态", () => {
   const page = readPage("src/pages/invest/us-market/watch/index.astro");
-  assert.match(page, /import\.meta\.glob\([^\n]*us-market-watch\/\*\.json/);
+  assert.match(page, /loadUsMarketWatchRecords/);
   assert.match(page, /dashboardFromWatch/);
   assert.match(page, /deriveMarketWatch/);
-  assert.match(page, /\.sort\(\(a,\s*b\)\s*=>\s*b\.date\.localeCompare\(a\.date\)\)/);
+  assert.match(read("src/lib/us-market-watch.ts"), /\.sort\(\(a,\s*b\)\s*=>\s*b\.date\.localeCompare\(a\.date\)\)/);
   assert.match(page, /rows\.length\s*===\s*0/);
   assert.match(page, /暂无每日判读记录/);
 });
@@ -46,13 +46,28 @@ test("归档索引从真实记录构建，按日期倒序并保留诚实空状�
 test("单日页只生成真实记录路径，复用共享判读渲染且前后导航来自排序记录", () => {
   const page = readPage("src/pages/invest/us-market/watch/[date].astro");
   assert.match(page, /export function getStaticPaths\(\)/);
-  assert.match(page, /import\.meta\.glob\([^\n]*us-market-watch\/\*\.json/);
+  assert.match(page, /loadUsMarketWatchRecords/);
   assert.match(page, /dashboardFromWatch/);
   assert.match(page, /deriveMarketWatch/);
   assert.match(page, /renderMarketWatch\(dashboard\)/);
   assert.match(page, /newer:\s*sorted\[index\s*-\s*1\]\?\.date\s*\?\?\s*null/);
   assert.match(page, /older:\s*sorted\[index\s*\+\s*1\]\?\.date\s*\?\?\s*null/);
   assert.doesNotMatch(stripComments(page), /<script\b|client:(load|idle|visible|only)/, "归档页不能新增客户端运行时");
+});
+
+test("归档路由与 sitemap 共用真实记录读取层，索引和日期页全部可发现", () => {
+  const library = read("src/lib/us-market-watch.ts");
+  assert.match(library, /export function loadUsMarketWatchRecords\(\)/);
+  for (const path of ["src/pages/invest/us-market/watch/index.astro", "src/pages/invest/us-market/watch/[date].astro"]) {
+    const page = readPage(path);
+    assert.match(page, /loadUsMarketWatchRecords/, `${path} 必须读取共享记录层`);
+    assert.doesNotMatch(page, /import\.meta\.glob/, `${path} 不应再维护一份 glob`);
+  }
+  const sitemap = read("src/pages/sitemap.xml.ts");
+  assert.match(sitemap, /loadUsMarketWatchRecords/);
+  assert.match(sitemap, /\/invest\/us-market\/watch\/\$\{record\.date\}/);
+  const staticPaths = read("src/lib/sitemap.ts");
+  assert.match(staticPaths, /"\/invest\/us-market\/watch"/);
 });
 
 test("主美股页提供归档入口，但不引入新的客户端岛", () => {

@@ -16,6 +16,7 @@ import { pagePaths } from "@/lib/pagination";
 import { TAG_PAGE_SIZE } from "@/lib/tag-pagination";
 import { CHANGELOG_PAGE_SIZE } from "@/lib/changelog-pagination";
 import { escapeXml } from "@/lib/xml";
+import { loadUsMarketWatchRecords } from "@/lib/us-market-watch";
 
 type Section = "ai" | "invest" | "hike" | "photo";
 
@@ -88,6 +89,8 @@ export async function GET(context: APIContext) {
     getCollection("photo", (p) => p.data.lang === "zh" && !p.data.draft),
     getCollection("photo", (p) => p.data.lang === "en" && !p.data.draft),
   ]);
+  const watchRecords = loadUsMarketWatchRecords();
+  const watchLastmod = watchRecords[0] ? new Date(`${watchRecords[0].date}T00:00:00+08:00`) : undefined;
 
   // 板块首页跟着内容走，其余静态页跟着源码提交走
   const latestBySection: Record<string, Date | undefined> = {
@@ -99,6 +102,7 @@ export async function GET(context: APIContext) {
     "/en/invest": latestOf(invEn),
     "/invest/digest": latestOf(invZh.filter((e: any) => (e.data.tags ?? []).includes("digest"))),
     "/en/invest/digest": latestOf(invEn.filter((e: any) => (e.data.tags ?? []).includes("digest"))),
+    "/invest/us-market/watch": watchLastmod,
     "/invest/market": latestOf(invZh.filter((e: any) => e.data.translationKey.startsWith("market-recap-"))),
     "/en/invest/market": latestOf(invEn.filter((e: any) => e.data.translationKey.startsWith("market-recap-"))),
     "/photo": latestOf(photoZh),
@@ -136,6 +140,12 @@ export async function GET(context: APIContext) {
   };
   push("ai", "zh", aiZh); push("ai", "en", aiEn);
   push("invest", "zh", invZh); push("invest", "en", invEn);
+  for (const record of watchRecords) {
+    urls.push({
+      loc: withSlash(`${site}/invest/us-market/watch/${record.date}`),
+      lastmod: new Date(`${record.date}T00:00:00+08:00`),
+    });
+  }
   push("hike", "zh", hikeZh); push("hike", "en", hikeEn);
   /**
    * 日报归档的第 2..N 页（第 189 轮）。

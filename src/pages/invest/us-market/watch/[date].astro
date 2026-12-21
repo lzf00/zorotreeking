@@ -2,12 +2,10 @@
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { deriveMarketWatch } from "@/lib/us-market-signal";
 import { renderMarketWatch } from "@/lib/us-market-view";
-import { dashboardFromWatch, type UsMarketWatchRecord } from "@/lib/us-market-watch";
+import { dashboardFromWatch, loadUsMarketWatchRecords } from "@/lib/us-market-watch";
 
 export function getStaticPaths() {
-  const modules = import.meta.glob("../../../../data/us-market-watch/*.json", { eager: true, import: "default" });
-  const records = Object.values(modules) as UsMarketWatchRecord[];
-  const sorted = records.sort((a, b) => b.date.localeCompare(a.date));
+  const sorted = loadUsMarketWatchRecords();
   return sorted.map((record, index) => ({
     params: { date: record.date },
     props: {
