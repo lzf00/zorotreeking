@@ -1335,8 +1335,14 @@ jobs:
           fi
           git config user.name "zorotreeking-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add src/data/us-market-latest.json src/data/us-market-watch/
-          git commit -m "data: refresh us market snapshot"
+          git add src/data/us-market-latest.json
+          if [ -n "$(git status --porcelain -- src/data/us-market-watch/)" ]; then
+            git add -A -- src/data/us-market-watch/
+          fi
+          if ! git commit -m "data: refresh us market snapshot"; then
+            echo "::warning::行情快照提交失败，本次不触发额外部署"
+            exit 0
+          fi
           git pull --rebase --autostash origin main || true
           if ! git push origin main; then
             echo "::warning::行情快照推送失败，下次部署会再试"

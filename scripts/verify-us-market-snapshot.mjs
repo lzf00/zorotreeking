@@ -22,6 +22,7 @@ export function verifySnapshot(data) {
 
   if (data.ok !== true) problems.push(`ok 不是 true（${JSON.stringify(data.ok)}）`);
   if (data.stale === true) problems.push("整份快照被标记为 stale（抓取不完整）");
+  if (data.partial === true) problems.push("整份快照被标记为 partial（抓取不完整）");
 
   const macro = data.macro;
   if (!macro || typeof macro !== "object") {
@@ -42,6 +43,8 @@ export function verifySnapshot(data) {
   if (!market || typeof market !== "object") {
     problems.push("缺少 market 段");
   } else {
+    if (market.partial === true) problems.push("行情数据被标记为 partial");
+    if (market.stale === true) problems.push("行情数据被标记为 stale");
     if (!Number.isFinite(market.quote_ts)) problems.push("market.quote_ts 缺失");
     if (!Array.isArray(market.indices) || market.indices.length === 0) problems.push("market.indices 为空");
     else {

@@ -42,6 +42,16 @@ test("标了 stale 的一律不能发", () => {
   assert.match(verifySnapshot(macroStale).problems.join(), /宏观数据被标记为 stale/);
 });
 
+test("partial 或行情 stale 的快照也不能发布", () => {
+  for (const data of [
+    { ...good(), partial: true },
+    { ...good(), market: { ...good().market, partial: true } },
+    { ...good(), market: { ...good().market, stale: true } },
+  ]) {
+    assert.equal(verifySnapshot(data).ok, false, JSON.stringify(data));
+  }
+});
+
 test("缺块 / 缺关键数字 / 一条行情都没抓到时拦住", () => {
   const noMacro: any = good();
   delete noMacro.macro;
