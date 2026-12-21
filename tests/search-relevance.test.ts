@@ -50,6 +50,29 @@ test("目标页排在可接受名次之外 → 失败并说明第几名", () => 
   assert.match(result.reason ?? "", /排第 3 名/);
 });
 
+test("三个真实聚合入口之后，全站归档排第 4 仍是有效命中", () => {
+  // 2026-12-21 真实 Pagefind 榜单：新增的每日判读归档也是用户会找的合法结果。
+  const rows = [{
+    query: "归档",
+    top: ["/ai/digest/", "/invest/digest/", "/invest/us-market/watch/", "/archive/"],
+    total: 27,
+  }];
+  const [result] = evaluateRelevance(rows, RELEVANCE_EXPECTATIONS.filter((item) => item.query === "归档"));
+  assert.equal(result.actual, 4);
+  assert.equal(result.ok, true);
+});
+
+test("无关页面继续把全站归档挤到第 5 → 仍然失败", () => {
+  const rows = [{
+    query: "归档",
+    top: ["/ai/digest/", "/invest/digest/", "/invest/us-market/watch/", "/invest/", "/archive/"],
+    total: 27,
+  }];
+  const [result] = evaluateRelevance(rows, RELEVANCE_EXPECTATIONS.filter((item) => item.query === "归档"));
+  assert.equal(result.actual, 5);
+  assert.equal(result.ok, false);
+});
+
 test("目标页根本没出现 → 失败", () => {
   const rows = [{ query: "归档", top: ["/x/", "/y/"], total: 2 }];
   const [result] = evaluateRelevance(rows, [{ query: "归档", url: "/archive/", rank: 3 }]);
