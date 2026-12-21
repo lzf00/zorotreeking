@@ -41,7 +41,7 @@ jobs:
 
       - name: Commit if the numbers moved
         run: |
-          if git diff --quiet -- src/data/us-market-latest.json; then
+          if [ -z "$(git status --porcelain -- src/data/us-market-latest.json src/data/us-market-watch/)" ]; then
             echo "数据没有变化，不提交" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
@@ -52,11 +52,15 @@ jobs:
             echo "::warning::这次抓取的快照不完整，已丢弃（保留仓库里原来那份）" >> "$GITHUB_STEP_SUMMARY"
             echo "::warning::美股快照抓取不完整，本次不提交"
             git checkout -- src/data/us-market-latest.json
+            if [ -n "$(git ls-files -- src/data/us-market-watch/)" ]; then
+              git checkout -- src/data/us-market-watch/
+            fi
+            git clean -f -- src/data/us-market-watch/
             exit 0
           fi
           node -e "const d=require('./src/data/us-market-latest.json');console.log('行情',d.market.succeeded+'/'+d.market.requested,'SPX',d.market.indices[0]?.price,'CPI',d.macro.cpi.reference,d.macro.cpi.actual+'%','非农',d.macro.payroll.reference,d.macro.payroll.actual+'k')" >> "$GITHUB_STEP_SUMMARY"
           git config user.name "zoro-bot"
           git config user.email "bot@zorotreeking.online"
-          git add src/data/us-market-latest.json
+          git add src/data/us-market-latest.json src/data/us-market-watch/
           git commit -m "chore(us-market): refresh quotes and macro from public APIs"
           git push

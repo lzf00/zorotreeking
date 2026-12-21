@@ -1320,18 +1320,22 @@ jobs:
           note "抓取退出码：quotes=$Q macro=$M"
           tail -3 /tmp/us-quotes.log >> "$GITHUB_STEP_SUMMARY" 2>/dev/null
           tail -3 /tmp/us-macro.log >> "$GITHUB_STEP_SUMMARY" 2>/dev/null
-          if git diff --quiet -- src/data/us-market-latest.json; then
+          if [ -z "$(git status --porcelain -- src/data/us-market-latest.json src/data/us-market-watch/)" ]; then
             note "抓取没有产生变化，不提交（保持原样）"
             exit 0
           fi
           if ! node scripts/verify-us-market-snapshot.mjs; then
             echo "::warning::刷新后的快照不完整，回滚，发布旧但完整的那份"
-            git checkout -- src/data
+            git checkout -- src/data/us-market-latest.json
+            if [ -n "$(git ls-files -- src/data/us-market-watch/)" ]; then
+              git checkout -- src/data/us-market-watch/
+            fi
+            git clean -f -- src/data/us-market-watch/
             exit 0
           fi
           git config user.name "zorotreeking-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add src/data/us-market-latest.json
+          git add src/data/us-market-latest.json src/data/us-market-watch/
           git commit -m "data: refresh us market snapshot"
           git pull --rebase --autostash origin main || true
           if ! git push origin main; then

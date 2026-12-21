@@ -18,7 +18,7 @@ test("美股数据刷新工作流：每天定时 + 手动触发 + 只在有变�
   assert.match(workflow, /node scripts\/fetch-us-quotes\.mjs/, "调用行情抓取脚本（第 137 轮）");
   // 两个脚本各自 try：宏观挂了不该让行情也刷不了（反之亦然）
   assert.equal((workflow.match(/continue-on-error: true/g) ?? []).length, 2);
-  assert.match(workflow, /git diff --quiet -- src\/data\/us-market-latest\.json/, "没变化就不提交");
+  assert.match(workflow, /git status --porcelain -- src\/data\/us-market-latest\.json src\/data\/us-market-watch\//, "没变化就不提交，未跟踪的每日记录也要算变化");
   assert.match(workflow, /contents: write/, "需要写权限才能提交");
 });
 

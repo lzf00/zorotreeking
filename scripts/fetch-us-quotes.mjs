@@ -10,6 +10,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { buildMarketBlocks, secidCandidates } from "./lib/us-quotes-compute.mjs";
+import { writeUsMarketWatch } from "./lib/us-market-watch.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const DATA_FILE = path.join(ROOT, "src/data/us-market-latest.json");
@@ -109,11 +110,13 @@ async function main() {
 
   const summary = `${blocks.succeeded}/${blocks.requested} 只 · SPX ${blocks.indices[0]?.price ?? "—"} · AAPL ${blocks.companies[0]?.price ?? "—"}`;
   if (dryRun) {
+    writeUsMarketWatch(ROOT, next, { dryRun: true });
     console.log(JSON.stringify({ indices: blocks.indices.slice(0, 2), companies: blocks.companies.slice(0, 2) }, null, 2));
     console.log(summary);
     return;
   }
   writeFileSync(DATA_FILE, `${JSON.stringify(next, null, 2)}\n`);
+  writeUsMarketWatch(ROOT, next);
   console.log(`✓ 行情块已刷新：${summary}${blocks.problems.length > 0 ? `（缺失：${blocks.problems.join(",")}）` : ""}`);
 }
 

@@ -13,6 +13,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { BLS_SERIES, computeUsMacro } from "./lib/us-macro-compute.mjs";
+import { writeUsMarketWatch } from "./lib/us-market-watch.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const DATA_FILE = path.join(ROOT, "src/data/us-market-latest.json");
@@ -102,10 +103,12 @@ async function main() {
     macro: result.macro,
   };
   if (dryRun) {
+    writeUsMarketWatch(ROOT, next, { dryRun: true });
     console.log(JSON.stringify(next.macro, null, 2));
     return;
   }
   writeFileSync(DATA_FILE, `${JSON.stringify(next, null, 2)}\n`);
+  writeUsMarketWatch(ROOT, next);
   console.log(`✓ 宏观块已刷新：CPI ${result.macro.cpi.reference} ${result.macro.cpi.actual}% · `
     + `核心 ${result.macro.core_cpi.actual}% · 非农 ${result.macro.payroll.reference} ${result.macro.payroll.actual}k · `
     + `失业率 ${result.macro.unemployment.actual}%`);
