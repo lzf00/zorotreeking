@@ -1,3 +1,5 @@
+import { contentKindOfPost, isDigestPost } from "./auto-content";
+
 /**
  * 首页"精选阅读"与"最近更新"的挑选规则（第 101 轮）。
  *
@@ -27,9 +29,7 @@ export interface SelectablePost {
  * 不参与"最长的原创长文"竞争，也不进"最近更新"（否则首页会变成日报列表）。
  */
 export function isDailyDigest(post: SelectablePost): boolean {
-  return (
-    (post.data.tags ?? []).includes("digest") || post.data.translationKey.startsWith("digest-")
-  );
+  return isDigestPost(post.data);
 }
 
 /**
@@ -45,10 +45,7 @@ export function isDailyDigest(post: SelectablePost): boolean {
  * 该出现在信息流里），只有"精选头条"这个位置要求是人写的。
  */
 export function isAutoReport(post: SelectablePost): boolean {
-  if (isDailyDigest(post)) return true;
-  const tags = post.data.tags ?? [];
-  return tags.includes("market-recap") || post.data.translationKey.startsWith("market-recap-") ||
-    post.data.translationKey.startsWith("weekly-") || tags.includes("weekly");
+  return contentKindOfPost(post.data) !== null;
 }
 
 /**

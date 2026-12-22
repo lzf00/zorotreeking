@@ -42,18 +42,44 @@ export function autoKindOfPath(pathname: string): AutoKind | null {
   return null;
 }
 
-/** 按 frontmatter 判定（列表页/首页这类拿不到最终 URL 的地方用） */
-export function autoKindOfPost(post: {
+export type ContentPost = {
   translationKey?: string;
   tags?: readonly string[];
-}): AutoKind | null {
+};
+
+/**
+ * 按显式结构判断内容类别，供首页、栏目和归档选择复用。
+ *
+ * 不把宽泛 `auto` 当成日报：它只说明“来自自动流水线”，不足以决定编辑分类。
+ * 显式规则沿用原有 recap → digest → weekly 顺序，避免这次共享顺带改变旧条目语义。
+ */
+export function contentKindOfPost(post: ContentPost): AutoKind | null {
   const tags = post.tags ?? [];
   const key = post.translationKey ?? "";
   if (tags.includes("market-recap") || key.startsWith("market-recap-")) return "recap";
   if (tags.includes("digest") || key.startsWith("digest-")) return "digest";
-  if (key.startsWith("weekly-")) return "weekly";
+  if (tags.includes("weekly") || key.startsWith("weekly-")) return "weekly";
+  return null;
+}
+
+export function isDigestPost(post: ContentPost): boolean {
+  return contentKindOfPost(post) === "digest";
+}
+
+export function isRecapPost(post: ContentPost): boolean {
+  return contentKindOfPost(post) === "recap";
+}
+
+export function isWeeklyPost(post: ContentPost): boolean {
+  return contentKindOfPost(post) === "weekly";
+}
+
+/** 按 frontmatter 判定披露口径；宽泛 auto 的兼容兜底只留在这里。 */
+export function autoKindOfPost(post: ContentPost): AutoKind | null {
+  const explicit = contentKindOfPost(post);
+  if (explicit) return explicit;
   // `auto` 是内容流水线打的宽标签（日报/周报都有），兜底认它
-  if (tags.includes("auto")) return "digest";
+  if ((post.tags ?? []).includes("auto")) return "digest";
   return null;
 }
 

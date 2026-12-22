@@ -110,6 +110,14 @@ test("复盘仍然留在「最近更新」里（它是站点每天的真实产�
   assert.equal(recent.length, 1);
 });
 
+test("宽泛 auto 披露标签不直接决定日报或人写分类", () => {
+  const legacy = post("legacy-auto-entry", day(0), ["auto"], "x".repeat(100));
+  assert.equal(isDailyDigest(legacy), false, "auto 兜底不能升级成日报语义");
+  assert.equal(isAutoReport(legacy), false, "显式类别未识别时仍按现有人写候选规则处理");
+  assert.equal(isAutoReport(post("roundup", day(0), ["weekly"])), true);
+  assert.equal(isAutoReport(post("weekly-2026-W51", day(0), [])), true);
+});
+
 test("weekly 不参与人写头条竞争", () => {
   const weeklyByKey = post("weekly-2026-W46", day(0), ["auto"], "x".repeat(20000));
   const weeklyByTag = post("roundup", day(0), ["weekly", "auto"], "x".repeat(20000));

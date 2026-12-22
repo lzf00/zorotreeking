@@ -1539,6 +1539,29 @@ pageerror。结果**立刻又抓到一处**：
 两处自伤：空壳 `{"@type":"Article"}` 让 SEO 校验按 Article 必填项报了 537 次；
 嵌套 `inLanguage` 又让每页多一条语言不一致告警。
 
+### 显式分类、披露兜底与原创计数不能混用（2026-12-22）
+
+中文 AI 当时有 246 篇内容：218 日报、27 周报、1 篇人写笔记。首页却只排日报，
+把 27 期周报也计入栏目卡的“原创”，显示成 28。根因不是文案，而是同一个 `aiOriginal`
+数组同时服务最近更新、头条候选和原创计数，三种规则被误当成一种。
+
+现在边界如下：
+
+- `src/lib/auto-content.ts` 的 `contentKindOfPost` 只按显式标签/键识别 recap、digest、weekly；
+  `autoKindOfPost` 才保留宽泛 `auto → digest` 的旧披露兼容，不能拿它判断日报或原创。
+- 首页 `aiFeed` 继续保留周报和复盘，服务最近更新与现有头条算法；`aiOriginalCount`
+  只统计显式类别为 null 的内容。中英 AI 页也复用同一组显式谓词，不再各写一份。
+- 全部归档仍只按语言和 draft 过滤。统一分类不等于统一隐藏内容。
+- `tests/publication-boundaries.test.ts` 用真实源码和合成反例约束 `src → scripts` 直接依赖及
+  局部依赖环；Astro frontmatter 与可执行客户端 script 都扫描，声明级 `import/export type`、JSON
+  数据块和 `is:inline` 不进入构建模块图。全内联 `import { type T }` 在项目的
+  `verbatimModuleSyntax` 下仍保留空运行时导入，不能误删这条边。审计不是完整运行时代理图，
+  计算生成的模块名不在保证范围内。
+- `scripts/check-home-featured.mjs` 继续独立读取 dist，不能用共享分类后的自证替代构建验收。
+
+本轮同内容构建对比：首页除“28 原创 → 1 原创”外逐字节不变，中英 AI 页与 sitemap 逐字节不变；
+最近更新仍含周报和复盘，精选首卡仍是人写笔记。
+
 ### 机器整理的 1068 个页面，没一句说明（第 210 轮）
 
 AI 日报、投资日报、投资复盘、周报共 1068 个页面由脚本产出，页面上没有任何标记说明它们不是人写的。

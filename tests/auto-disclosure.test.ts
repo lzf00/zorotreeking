@@ -11,7 +11,16 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
-import { AUTO_RULES, autoDisclosure, autoKindOfPath, autoKindOfPost } from "../src/lib/auto-content";
+import {
+  AUTO_RULES,
+  autoDisclosure,
+  autoKindOfPath,
+  autoKindOfPost,
+  contentKindOfPost,
+  isDigestPost,
+  isRecapPost,
+  isWeeklyPost,
+} from "../src/lib/auto-content";
 import { AUTO_PREFIXES, disclosureKind, hasContributor, isAutoPage, judge } from "../scripts/check-auto-disclosure.mjs";
 
 const read = (rel: string) => readFile(new URL(`../${rel}`, import.meta.url), "utf8");
@@ -38,6 +47,30 @@ test("按 frontmatter 判定与按路径判定结论一致", () => {
   // 复盘的 tag 是 market-recap/wind/daily，没有 digest —— 第 206 轮就是漏了这个
   assert.equal(autoKindOfPost({ translationKey: "market-recap-2026-11-25", tags: ["market-recap"] }), "recap");
   assert.equal(autoKindOfPost({ translationKey: "hello-world", tags: ["essay"] }), null);
+});
+
+test("显式内容类别支持标签和键，宽泛 auto 只保留披露兜底", () => {
+  const weeklyByTag = { translationKey: "roundup", tags: ["weekly", "auto"] };
+  const weeklyByKey = { translationKey: "weekly-2026-W51", tags: ["auto"] };
+  const autoOnly = { translationKey: "legacy-auto-entry", tags: ["auto"] };
+
+  assert.equal(contentKindOfPost(weeklyByTag), "weekly");
+  assert.equal(contentKindOfPost(weeklyByKey), "weekly");
+  assert.equal(isWeeklyPost(weeklyByTag), true);
+  assert.equal(isWeeklyPost(weeklyByKey), true);
+  assert.equal(isDigestPost(weeklyByTag), false, "weekly 不能被宽泛 auto 兜底误判成日报");
+  assert.equal(autoKindOfPost(weeklyByTag), "weekly", "披露也要识别显式 weekly 标签");
+
+  assert.equal(contentKindOfPost(autoOnly), null, "仅有宽泛 auto 不代表它一定是日报");
+  assert.equal(autoKindOfPost(autoOnly), "digest", "旧自动流水线仍保留原披露兼容");
+  assert.equal(isDigestPost(autoOnly), false);
+  assert.equal(isRecapPost(autoOnly), false);
+
+  assert.equal(contentKindOfPost({ translationKey: "digest-2026-12-22", tags: [] }), "digest");
+  assert.equal(isDigestPost({ translationKey: "x", tags: ["digest"] }), true);
+  assert.equal(contentKindOfPost({ translationKey: "market-recap-2026-12-22", tags: [] }), "recap");
+  assert.equal(isRecapPost({ translationKey: "x", tags: ["market-recap"] }), true);
+  assert.equal(contentKindOfPost({ translationKey: "hello-world", tags: ["essay"] }), null);
 });
 
 test("说法是固定的一句话，中英都不含内部实现细节", () => {

@@ -13,6 +13,7 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
 import { AUTO_HREF_PREFIXES, FEATURED_CARDS, featuredLinks, judgeFeatured } from "../scripts/check-home-featured.mjs";
+import { AUTO_RULES } from "../src/lib/auto-content";
 
 const read = (rel: string) => readFile(new URL(`../${rel}`, import.meta.url), "utf8");
 
@@ -56,17 +57,37 @@ test("第二、三张是自动内容没问题（精选第 2 张本来就该是�
   assert.deepEqual(judgeFeatured(["/note/", "/ai/digest-2026-11-25/", "/invest/digest-2026-11-25/"]), []);
 });
 
-test("AI 中英页把 weekly 独立成分区，原创笔记不再混入周报", async () => {
+test("首页最近更新 feed 与人写原创计数分开，周报不能从信息流误删", async () => {
+  const source = await read("src/pages/index.astro");
+  assert.match(source, /const aiFeed = aiPosts\.filter\(p => !isDailyDigest\(p\)\);/, "最近更新候选必须继续包含周报");
+  assert.match(source, /const aiOriginalCount = aiPosts\.filter\(p => contentKindOfPost\(p\.data\) === null\)\.length;/, "原创计数必须排除全部显式自动类别");
+  assert.match(source, /count=\{aiOriginalCount\}/, "AI 卡不能继续拿非日报 feed 的数量冒充原创");
+
+  const recentStart = source.indexOf("const latest = pickRecent([");
+  const recentEnd = source.indexOf("], 6).map", recentStart);
+  assert.ok(recentStart >= 0 && recentEnd > recentStart, "必须能定位最近更新输入");
+  const recentInput = source.slice(recentStart, recentEnd);
+  assert.match(recentInput, /\.\.\.aiFeed\.map/, "最近更新必须继续读取 aiFeed");
+  assert.doesNotMatch(recentInput, /aiOriginalCount|aiOriginals/, "修原创计数不能收窄最近更新");
+});
+
+test("独立 dist 头条校验与产品路径规则保持同一份中文前缀口径", () => {
+  const sourcePrefixes = AUTO_RULES.map((rule) => rule.prefix).filter((prefix) => !prefix.startsWith("/en/"));
+  assert.deepEqual([...AUTO_HREF_PREFIXES].sort(), sourcePrefixes.sort(), "两层可以独立实现，但 URL 口径不能漂移");
+});
+
+test("AI 中英页共享显式分类，weekly 独立分区且原创只含未分类内容", async () => {
   const pages = [
     { rel: "src/pages/ai/index.astro", weekly: "本周看点", originals: "原创笔记", meta: "自动汇总 · {weeklies.length} 期" },
     { rel: "src/pages/en/ai/index.astro", weekly: "Weekly highlights", originals: "Original notes", meta: "Auto-summarised · {weeklies.length} issues" },
   ];
   for (const { rel, weekly, originals, meta } of pages) {
     const source = await read(rel);
-    assert.match(source, /const isWeekly = /, `${rel} 缺少 weekly 判定`);
-    assert.match(source, /translationKey\.startsWith\("weekly-"\)/, `${rel} 要按 translationKey 判定 weekly`);
-    assert.match(source, /const weeklies = all\.filter\(isWeekly\);/, `${rel} 缺少独立周报数据`);
-    assert.match(source, /const posts = all\.filter\(p => !isDigest\(p\) && !isWeekly\(p\)\);/, `${rel} 原创池仍可能混入 weekly`);
+    assert.match(source, /@\/lib\/auto-content/, `${rel} 必须复用共享显式分类`);
+    assert.doesNotMatch(source, /const isDigest =|const isWeekly =/, `${rel} 不应再维护一份分类谓词`);
+    assert.match(source, /const weeklies = all\.filter\(p => isWeeklyPost\(p\.data\)\);/, `${rel} 缺少共享周报分类`);
+    assert.match(source, /const digests = all\.filter\(p => isDigestPost\(p\.data\)\);/, `${rel} 缺少共享日报分类`);
+    assert.match(source, /const posts = all\.filter\(p => contentKindOfPost\(p\.data\) === null\);/, `${rel} 原创池必须排除全部显式自动类别`);
     assert.ok(source.includes(meta), `${rel} 缺少自动汇总和总期数说明`);
 
     const weeklyAt = source.indexOf(weekly);

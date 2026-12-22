@@ -65,6 +65,14 @@ test("分页页带 rel=prev/next，并与对端同页码互链", async () => {
   }
 });
 
+test("全部归档只按语言和 draft 过滤，不按自动类别隐藏内容", async () => {
+  for (const [file] of ROUTES) {
+    const source = stripComments(await read(file));
+    assert.match(source, /entry\.data\.lang === (?:LANG|"zh"|"en") && !entry\.data\.draft/, `${file} 必须保留语言与草稿边界`);
+    assert.doesNotMatch(source, /contentKindOfPost|autoKindOfPost|isDailyDigest|isWeeklyPost|isDigestPost|isAutoReport/, `${file} 不应把统一分类误用成统一过滤`);
+  }
+});
+
 test("归档页已从重量基线里移除", async () => {
   const baseline = JSON.parse(await read("scripts/page-weight-baseline.json"));
   for (const path of ["/archive/", "/en/archive/"]) {

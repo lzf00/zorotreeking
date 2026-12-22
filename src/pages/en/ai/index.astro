@@ -6,19 +6,16 @@ import TagChip from "@/components/TagChip.astro";
 import AiLearningPanel from "@/components/AiLearningPanel.astro";
 import { useTranslations, pathWithLang } from "@/i18n/ui";
 import { sectionDescription } from "@/lib/descriptions";
+import { contentKindOfPost, isDigestPost, isWeeklyPost } from "@/lib/auto-content";
 
 const lang = "en" as const;
 const t = useTranslations(lang);
 const all = (await getCollection("ai", p => p.data.lang === lang && !p.data.draft))
   .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 
-const isDigest = (p: { data: { tags?: string[]; translationKey: string } }) =>
-  (p.data.tags ?? []).includes("digest") || p.data.translationKey.startsWith("digest-");
-
-const isWeekly = (p: { data: { translationKey: string } }) => p.data.translationKey.startsWith("weekly-");
-const weeklies = all.filter(isWeekly);
-const posts = all.filter(p => !isDigest(p) && !isWeekly(p));
-const digests = all.filter(isDigest);
+const weeklies = all.filter(p => isWeeklyPost(p.data));
+const posts = all.filter(p => contentKindOfPost(p.data) === null);
+const digests = all.filter(p => isDigestPost(p.data));
 const recentWeeklies = weeklies.slice(0, 3);
 const recentDigests = digests.slice(0, 3);
 ---

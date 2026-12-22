@@ -6,6 +6,7 @@ import SectionCard from "@/components/SectionCard.astro";
 import { getTravelGuides } from "@/data/travel-guides";
 import { useTranslations, pathWithLang, defaultLang } from "@/i18n/ui";
 import { isDailyDigest, pickFeatured, pickRecent } from "@/lib/home-selection";
+import { contentKindOfPost } from "@/lib/auto-content";
 
 const lang = defaultLang;
 const t = useTranslations(lang);
@@ -13,9 +14,6 @@ const t = useTranslations(lang);
 // digest 日报不进首页"最近更新"（它有自己的入口）；每日复盘保留 —— 那是站点每天的真实
 // 产出。挑选规则都在 @/lib/home-selection 里，有单测覆盖：第 101 轮修的是「精选第一张卡
 // 只看长度不看日期」，结果 5 个月前的复盘一直霸占首屏。
-const isDigest = (p: { data: { tags?: string[]; translationKey: string } }) =>
-  (p.data.tags ?? []).includes("digest") || p.data.translationKey.startsWith("digest-");
-
 const [aiPosts, investPosts, photoAlbums, hikes] = await Promise.all([
   getCollection("ai", (p) => p.data.lang === lang && !p.data.draft),
   getCollection("invest", (p) => p.data.lang === lang && !p.data.draft),
@@ -23,8 +21,9 @@ const [aiPosts, investPosts, photoAlbums, hikes] = await Promise.all([
   getCollection("hike", (p) => p.data.lang === lang && !p.data.draft),
 ]);
 
-// 栏目卡片展示的"原创数"也用过滤后的，避免"AI 23 篇"骗访客
-const aiOriginal = aiPosts.filter(p => !isDailyDigest(p));
+// 最近更新保留周报；只有栏目卡的“原创”计数排除全部显式自动类别。
+const aiFeed = aiPosts.filter(p => !isDailyDigest(p));
+const aiOriginalCount = aiPosts.filter(p => contentKindOfPost(p.data) === null).length;
 const investOriginal = investPosts.filter(p => !isDailyDigest(p));
 const travelPosts = getTravelGuides(lang).map((guide) => ({
   id: `travel-${guide.slug}`,
@@ -41,14 +40,14 @@ const travelPosts = getTravelGuides(lang).map((guide) => ({
 }));
 
 // 副标注：自动化产出（digest/market-recap）数量
-const aiDigestCount = aiPosts.filter(p => isDigest(p)).length;
-const investDigestCount = investPosts.filter(p => isDigest(p)).length;
+const aiDigestCount = aiPosts.filter(p => isDailyDigest(p)).length;
+const investDigestCount = investPosts.filter(p => isDailyDigest(p)).length;
 const investRecapCount = investPosts.filter(p =>
   (p.data.tags ?? []).includes("market-recap") || p.data.translationKey.startsWith("market-recap-")
 ).length;
 
 const latest = pickRecent([
-  ...aiOriginal.map(p => ({ post: p, section: "ai" as const })),
+  ...aiFeed.map(p => ({ post: p, section: "ai" as const })),
   ...investOriginal.map(p => ({ post: p, section: "invest" as const })),
   ...photoAlbums.map(p => ({ post: p, section: "photo" as const })),
   ...hikes.map(p => ({ post: p, section: "hike" as const })),
@@ -62,12 +61,12 @@ const latest = pickRecent([
 // 规则都在 @/lib/home-selection，这里只负责把集合喂进去。
 const featured = pickFeatured({
   originals: [
-    ...aiOriginal.map(p => ({ post: p, section: "ai" as const })),
+    ...aiFeed.map(p => ({ post: p, section: "ai" as const })),
     ...investOriginal.map(p => ({ post: p, section: "invest" as const })),
   ],
   digests: [
-    ...aiPosts.filter(isDigest).map(p => ({ post: p, section: "ai" as const })),
-    ...investPosts.filter(isDigest).map(p => ({ post: p, section: "invest" as const })),
+    ...aiPosts.filter(isDailyDigest).map(p => ({ post: p, section: "ai" as const })),
+    ...investPosts.filter(isDailyDigest).map(p => ({ post: p, section: "invest" as const })),
   ],
   visuals: [
     ...photoAlbums.map(p => ({ post: p, section: "photo" as const })),
@@ -225,7 +224,7 @@ const sectionLabel: Record<SectionKey, string> = {
 
   <!-- ── 四个栏目卡（2×2 圆角灰底，Apple 产品宫格风） ── -->
   <section class="max-w-6xl mx-auto px-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-    <SectionCard href={pathWithLang("/ai", lang)}     title={t("section.ai.title")}     desc={t("section.ai.desc")}     accent="ai"     count={aiOriginal.length}     countLabel="原创" countSecondary={`+ ${aiDigestCount} 期日报`} index={0} />
+    <SectionCard href={pathWithLang("/ai", lang)}     title={t("section.ai.title")}     desc={t("section.ai.desc")}     accent="ai"     count={aiOriginalCount}     countLabel="原创" countSecondary={`+ ${aiDigestCount} 期日报`} index={0} />
     <SectionCard href={pathWithLang("/invest", lang)} title={t("section.invest.title")} desc={t("section.invest.desc")} accent="invest" count={investOriginal.length} countLabel="复盘" countSecondary={`+ ${investRecapCount + investDigestCount} 期速览`} index={1} />
     <SectionCard href={pathWithLang("/photo", lang)}  title={t("section.photo.title")}  desc={t("section.photo.desc")}  accent="photo"  count={photoAlbums.length}  countLabel="组" index={2} />
     <SectionCard href={pathWithLang("/hike", lang)}   title={t("section.hike.title")}   desc={t("section.hike.desc")}   accent="hike"   count={hikes.length + travelPosts.length} countLabel="篇" index={3} />
