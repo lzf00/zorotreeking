@@ -1,0 +1,151 @@
+---
+lang: en
+translationKey: digest-2026-12-23
+title: "AI Daily Digest · 2026-12-23"
+description: "14 papers · Multi-source aggregation + AI summaries"
+date: 2026-12-23
+tags: [digest, auto, hf-papers, arxiv, openai, deepmind, qbitai]
+category: paper
+cover: "/photos/uploads/baokemeng/baokemeng-04.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · 30-second daily recap</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">OpenAI launches financial version of ChatGPT powered by GPT-6.3 Astra and updates its security framework, DeepMind launches real-time safety supervision technology for AI agents</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Hugging Face and arXiv add new multi-domain AI research covering diffusion models, audio bias, mathematical representation and other directions</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Multiple AI-related new products released on the industry side, covering robot training environments, dedicated hardware, Indonesian-exclusive AI suites and more</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔥 LLM Updates</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧠 Academic Frontiers</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🤖 Robotics Field</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">📊 Financial AI</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🌍 Multilingual Adaptation</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.32299" target="_blank" rel="noopener noreferrer">Rosace: Serving Many Few-Step Diffusion Models for Image Generation and Editing</a>
+
+*HF ★ 1 · Yipeng Shen, Qianxu Wang, Jianwen Wu… · [HF Mirror](https://huggingface.co/papers/2612.32299)*
+
+To address the issue that existing solutions for few-step image generation diffusion model services cannot balance sudden demand scheduling and sub-second service targets, this paper proposes the Rosace system, which follows the principle of "store once, run anywhere", stores model slices distributed across GPUs, quickly reconstructs them via high-speed interconnection, decouples three-stage execution and implements dynamic scheduling. Tests on 8 H100 GPUs show that its SLO compliance rate is up to 56.2 percentage points higher than the optimal baseline, and under the same compliance rate, the carried load is 5.7 times that of the baseline.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.32299" />
+
+## <a href="https://arxiv.org/abs/2612.35377" target="_blank" rel="noopener noreferrer">The Cost of Sounding Different: Accent Bias in Audio Language Models</a>
+
+*HF ★ 5 · Aruna Srivastava, Orevaoghene Ahia, Li Lucy… · [HF Mirror](https://huggingface.co/papers/2612.35377)*
+
+This study focuses on the accent bias problem of audio language models used in high-stakes scenarios such as recruitment and oral English tests. It tests 6 models' evaluations of 5 types of English accents from the US, UK, China, India and Nigeria, and finds that Chinese and Nigerian accents generally get lower scores regardless of content quality. The scoring implies an American English acoustic standard, which may cause unfairness even if the transcription is accurate. Relevant code and corpus are open-sourced. (Full text 118 words)
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.35377" />
+
+## <a href="https://arxiv.org/abs/2612.34617" target="_blank" rel="noopener noreferrer">Turath-Nusantara: A Clean-Room Unicode 16.0 Benchmark and Neuro-Symbolic Toolkit for Kitab Kuning, Pegon, Jawi, and Pesantren Makna Gandul</a>
+
+*HF ★ 0 · Ridlo Abelian · [HF Mirror](https://huggingface.co/papers/2612.34617)*
+
+To address the shortcomings of existing large models in processing four types of niche Southeast Asian Islamic texts (classical Arabic, Pegon script, Jawi script, interline annotations, etc.), scattered benchmarks, and prone character encoding errors, this paper releases an open-source benchmark compliant with Unicode 16.0 and a neuro-symbolic toolkit. Tests show that the accuracy of pure large models is only 23.75% at most, which can be increased to 82.08% after accessing tool protection, completely avoiding character errors, and the diacritic marking error rate is reduced by up to 32.6%. (Total 119 words)
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.34617" />
+
+## <a href="https://arxiv.org/abs/2612.31735" target="_blank" rel="noopener noreferrer">NusaStack: An Open Zero-PyTorch Sovereign Indonesian AI Suite and NusaBench 1.0 Zero-Leakage Benchmarks</a>
+
+*HF ★ 0 · Ridlo Abelian · [HF Mirror](https://huggingface.co/papers/2612.31735)*
+
+To address the pain points of English-centric AI stacks when deployed in multiple Indonesian industries, such as violating local privacy laws, poor adaptation to dialect and code switching, frequent hallucinations, and unstable edge deployment, this paper launches NusaStack v2.4, a PyTorch-free Indonesian-exclusive open-source AI suite (including 15 models covering multimodality, speech, and various vertical fields) and the zero-leakage benchmark set NusaBench 1.0. Its privacy compliance, edge inference efficiency and task accuracy are significantly ahead of existing solutions, and all resources are fully open-source.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.31735" />
+
+## <a href="https://arxiv.org/abs/2612.31683" target="_blank" rel="noopener noreferrer">What Formal and Natural-Language Representations of Mathematics Share: A Lean-Verified Analysis through the Lens of the Platonic Representation Hypothesis</a>
+
+*HF ★ 1 · Fatih Kutlu · [HF Mirror](https://huggingface.co/papers/2612.31683)*
+
+This study explores the correlation mechanism between the representation similarity of Lean formal mathematical representations and natural language descriptions: based on 8,000 mathlib theorems and 25 groups of encoder pairs, the alignment of the two types of representations is measured using the CKA index, with an average alignment of 0.636 after correction. The results show that alignment is almost entirely driven by mathematical constant naming, and changes in logical structure have negligible impact. The cross-modal alignment of existing encoders does not mean sensitivity to logical structure.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.31683" />
+
+# arXiv cs.LG
+
+## <a href="https://arxiv.org/abs/2612.31380" target="_blank" rel="noopener noreferrer">Is Human Mathematics Learnable Because It Is Compressible?</a>
+
+*Masahito Yamazaki*
+
+This paper explores whether the compressibility of human mathematics (the characteristic of simplifying long derivations through definitions and lemmas) helps neural networks learn mathematics. More than 12,000 models, mainly small Transformers, were trained to carry out synthetic mathematical task experiments, confirming that hierarchical corpora, adding reusable intermediate training results, and learning low-weight coordinates first can significantly reduce loss and reduce sample demand. Only the 25M parameter model has slightly weaker gain stability.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.31380" />
+
+## <a href="https://arxiv.org/abs/2612.31430" target="_blank" rel="noopener noreferrer">UniTra: Learning Unified Transition Representations for Latent World Models</a>
+
+*Chensheng Wang, Yunfan Li, Boyun Li…*
+
+Most existing latent world models only learn based on forward dynamics, and do not mine the shared structure of inverse and backward dynamics corresponding to the same interaction. This paper proposes the UniTra unified transition representation learning framework, which learns unified transition representations adapted to different dynamics through masked transition prediction and cross-representation consistency constraints. This representation can support three types of dynamics inference tasks at the same time. Experiments confirm the existence of shared dynamics structure, and the model performs excellently in latent world modeling and goal-conditioned planning.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.31430" />
+
+## <a href="https://arxiv.org/abs/2612.31462" target="_blank" rel="noopener noreferrer">Optimal Consistency-Robustness Tradeoffs for the Learning-Augmented $k$-Server Problem</a>
+
+*Zhengbin Chen, Yunsen Liang, Xinyu Wang…*
+
+This paper addresses the learning-augmented k-server problem with single-request predicted service indices in arbitrary metric spaces, and explores the optimal tradeoff between consistency and robustness. It is proved that under exact consistency constraints, even the optimal worst-case competitive ratio of random algorithms is 2k-1, and the corresponding lower bound can be proved in linear metric spaces. If the cost under perfect prediction is allowed to be relaxed to 1+ε times the optimal, the optimal worst-case ratios of deterministic and random algorithms can be reduced by Θ(k min\{1,kε\}) and Θ(k min\{1,√(kε)\}) respectively. It also confirms the necessity of prefix excess linear dependence under single prediction error, and the expected cost of the proposed algorithm does not exceed (1+ε)OPT plus a constant multiple of prefix excess.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.31462" />
+
+# OpenAI
+
+## <a href="https://openai.com/index/chatgpt-financial-services-updates" target="_blank" rel="noopener noreferrer">The new ChatGPT for Financial Services gets smarter with GPT-6.3 Astra</a>
+
+*OpenAI*
+
+The newly released ChatGPT dedicated to financial services, powered by the GPT-6.3 Astra large model, has completed four core capability upgrades: significantly enhanced financial scenario inference ability, greatly improved vertical domain search accuracy, added enterprise screening tools, and expanded the exclusive financial database. This version is more suitable for the needs of professional financial scenarios, and can provide more accurate and efficient intelligent assistance for practitioners in investment research, risk control and other fields.
+
+<FeedbackButtons lang="en" slug="item:openai-blog-chatgpt-financial-services-updates" />
+
+## <a href="https://openai.com/index/openai-safety-cases-update" target="_blank" rel="noopener noreferrer">An update on OpenAI’s approach to safety cases</a>
+
+*OpenAI*
+
+This article discloses OpenAI's latest large model training safety management and control scheme: it takes safety case assessment as the core basis for determining whether to start or stop training, requiring the R&D team to carry out assessment from three dimensions: the alignment level of the model with human intentions, the ability to contain risk boundaries, and the effectiveness of full training process monitoring, providing implementable practical references for pre-risk management and control in the training phase of cutting-edge large models.
+
+<FeedbackButtons lang="en" slug="item:openai-blog-openai-safety-cases-update" />
+
+# Google DeepMind
+
+## <a href="https://deepmind.google/blog/bringing-real-time-security-oversight-to-ai-agents/" target="_blank" rel="noopener noreferrer">Bringing real-time security oversight to AI agents</a>
+
+*Google DeepMind*
+
+This article carries out an early evaluation of Google DeepMind's built-in AI agent safety supervision module, aiming to provide real-time operational safety management and control capabilities for autonomous AI agents. This supervision component is embedded in the AI agent execution link, which can identify risk instructions in real time and intercept harmful outputs. Tests show that it barely affects the operating efficiency of AI agents, and can greatly reduce the probability of triggering illegal behaviors, providing a lightweight and feasible solution for the safety compliance of AI agent deployment.
+
+<FeedbackButtons lang="en" slug="item:deepmind-bringing-real-time-security-oversight-to-ai-agents" />
+
+# QbitAI
+
+## <a href="https://www.qbitai.com/2026/12/518871.html" target="_blank" rel="noopener noreferrer">Professor raids PhD student's research project with Astra! Big drama at UC Berkeley Mathematics Department: "Shing-Tung Yau even organized 800 people to do research with AI"</a>
+
+*QbitAI*
+
+Josie, a fourth-year PhD student in the Department of Mathematics at UC Berkeley, spent more than a year completing the core proof of mirror symmetry for acyclic cluster homology. Shende, an associate professor in the same department who was aware of her research progress, took postdocs to refer to her public report, rushed to produce results on the same topic using ChatGPT Astra, and uploaded it to arXiv 19 hours earlier than Josie. During the dispute, he even used the excuse that Shing-Tung Yau's team of 800 people uses AI for scientific research. After the incident was exposed, it triggered heated discussions in academic circles on academic ethics and involution issues in the AI era.
+
+<FeedbackButtons lang="en" slug="item:qbitai-518871" />
+
+## <a href="https://www.qbitai.com/2026/12/518852.html" target="_blank" rel="noopener noreferrer">Liqing Intelligence releases Litchi World, promoting the expansion of robot training environments along with tasks</a>
+
+*QbitAI*
+
+Liqing Intelligence has released Litchi World, a multi-scale physical simulation platform for robot training, which adopts a development model of programming agent to expand the environmental physical mechanism, manually determining the modeling direction + actual measurement calibration + real machine verification, which can reuse common physical rules across tasks to reduce costs. Actual measurements show that the proportion of new physical requirements for tasks has dropped from 68% to 24% batch by batch, and the simulation training strategy was fully successful in the real machine test of lemon rotation.
+
+<FeedbackButtons lang="en" slug="item:qbitai-518852" />
+
+## <a href="https://www.qbitai.com/2026/12/518834.html" target="_blank" rel="noopener noreferrer">The era when models determine hardware has begun: one set of WALL-B, Zibianliang creates three types of robots</a>
+
+*QbitAI*
+
+Zibianliang Robotics has released "Coconut Kid", its first service robot natively equipped with the general embodied model WALL-B. The team broke the industry inertia of stacking complex hardware such as bipedal legs and five-fingered hands, and designed lightweight hardware in reverse with the model's cross-body generalization ability as the core. Equipped with a wheeled chassis and replaceable operating grippers, it can adapt to multi-scenario tasks such as hotels and health care. The model has been verified on home and logistics robots, opening up a new path for embodied robots where models lead hardware development.
+
+<FeedbackButtons lang="en" slug="item:qbitai-518834" />
