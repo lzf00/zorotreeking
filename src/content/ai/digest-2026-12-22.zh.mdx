@@ -1,0 +1,159 @@
+---
+lang: zh
+translationKey: digest-2026-12-22
+title: "AI 每日精选 · 2026-12-22"
+description: "15 篇论文 · 多源聚合 + AI 摘要"
+date: 2026-12-22
+tags: [digest, auto, hf-papers, arxiv, openai, hf-blog, qbitai]
+category: paper
+cover: "/photos/uploads/baokemeng/baokemeng-06.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · 30 秒看完今日</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">OpenAI发布Voyager及GPT-Ada，Claude 5.6编程能力双超GPT-6.3 Astra重夺基模王座</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">紫东太初开源4B具身模型参数减半性能反升，jina发布v5.1多模态嵌入模型效果提升</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">端侧大模型推理最高提速4.5倍，多篇前沿AI论文、企业AI转型方案同步披露</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔥大模型动态</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🤖具身智能</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧠前沿研究</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">💡产业落地</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">⚡性能优化</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.29654" target="_blank" rel="noopener noreferrer">Division-Free Resultants, All-Density Modular Subset-Sum, and Algebraic Syzygies on Elliptic Curves</a>
+
+*HF ★ 1 · T. J. Barton · [HF 镜像](https://huggingface.co/papers/2612.29654)*
+
+本文采用不变门控多模型发现结合Lean 4裸核形式化验证（含2032个机检定理），取得6项跨领域成果：优化无除法结式电路，将椭圆曲线零知识见证表规模压缩3.7倍；提出全密度模子集和新算法，时间复杂度低于2^0.34n；还探明了椭圆曲线求和多项式合冲结构等4项数论、组合领域新结论。
+
+<FeedbackButtons slug="item:arxiv-2612.29654" />
+
+## <a href="https://arxiv.org/abs/2612.29781" target="_blank" rel="noopener noreferrer">Amnesic Orchestration: Multi-Model Agentic Mathematical Discovery on Small Token Budgets</a>
+
+*HF ★ 3 · T. J. Barton, DX Research Group · [HF 镜像](https://huggingface.co/papers/2612.29781)*
+
+针对小token预算下现有自主科研系统单模型长推理低效、多智能体轮次上下文累积引发帧锁卡顿的问题，本文提出「健忘编排」方法，跨多模型协作时丢弃冗余会话文本，配套上下文脱落、多环校验、Lean内核验证等策略，累计证明2032条零导入Lean定理，在椭圆曲线ZK等场景实现3.73倍至318万倍的效率提升。
+
+<FeedbackButtons slug="item:arxiv-2612.29781" />
+
+## <a href="https://arxiv.org/abs/2612.08468" target="_blank" rel="noopener noreferrer">Privacy-Preserving Video Understanding with Small Vision-Language Models</a>
+
+*HF ★ 8 · Carlos Hinojosa, Jhon Lopez, Bernard Ghanem · [HF 镜像](https://huggingface.co/papers/2612.08468)*
+
+针对智能家居视觉语言模型（VLM）协同推理场景中，端侧上传的视频嵌入仍易泄露身份、关联记录的问题，本文提出基于轻量端侧VLM的隐私保护框架，新增可连接性抑制损失训练编码器输出脱敏嵌入，对接云端冻结解码器。实验显示该方案可将视频重识别率从0.84降至0.31，动作精度仅降1.6%，抗攻击及泛化性优异。
+
+<FeedbackButtons slug="item:arxiv-2612.08468" />
+
+## <a href="https://arxiv.org/abs/2612.31221" target="_blank" rel="noopener noreferrer">jina-embeddings-v5.1-omni: Improving Embeddings Across Tasks and Modalities</a>
+
+*HF ★ 1 · Florian Hönicke, Saba Sturua, Quentin Herreros… · [HF 镜像](https://huggingface.co/papers/2612.31221)*
+
+本文推出两款参数为0.95B、1.56B的全模态嵌入模型jina-embeddings-v5.1-omni，支持文本、图像、音视频等多模态嵌入。相比前代，采用分阶段续训、新增模态编码器LoRA适配、文档自蒸馏、优化损失、扩充训练数据的方案，五基准平均得分最高提升5.3分，视频任务涨幅最突出，保留原架构特性，支持截断与低比特量化。
+
+<FeedbackButtons slug="item:arxiv-2612.31221" />
+
+## <a href="https://arxiv.org/abs/2612.22925" target="_blank" rel="noopener noreferrer">GenMap: Scaling Feed-Forward 3D Reconstruction with Video Generative Priors</a>
+
+*HF ★ 1 · Qi Wu, Tarasha Khurana, Deva Ramanan… · [HF 镜像](https://huggingface.co/papers/2612.22925)*
+
+针对现有前馈3D重建多依赖自蒸馏预训练图像编码器的局限，本文提出GenMap模型，结合预训练视频扩散Transformer与几何解码模块，可单前向传播从稀疏无位姿图像同步预测场景几何、相机参数与公制尺度。其14B参数版在基准测试中精度超现有SOTA，相对MapAnything误差降超30%，证明视频生成预训练可有效支撑前馈3D重建的规模化升级。
+
+<FeedbackButtons slug="item:arxiv-2612.22925" />
+
+# arXiv cs.LG
+
+## <a href="https://arxiv.org/abs/2612.29452" target="_blank" rel="noopener noreferrer">Glassbox for a Black Box: Probing Small LLMs' Internal Signals for Better Verification and Reasoning</a>
+
+*Mingyu Jin, Haoming Wang, Jie Cai…*
+
+针对黑盒大模型易出现推理过程可信但最终答案错误、内部状态不可查的问题，该文提出Glassbox验证器：通过线性探针读取开源小模型的内部激活值，即可判断黑盒答案正确性。其检测表现优于提示同规模模型当法官的基线，仅需少量神经元即可跨数据集泛化，还能将推理采样成本降低六成左右。
+
+<FeedbackButtons slug="item:arxiv-2612.29452" />
+
+## <a href="https://arxiv.org/abs/2612.29460" target="_blank" rel="noopener noreferrer">Quantum-Inspired Contrastive Mixture-of-Experts for Continuous Control</a>
+
+*Xinghao Niu*
+
+针对现有混合专家（MoE）门控机制在非平稳环境连续控制任务中易出现专家坍塌、表征冗余的问题，该文受量子力学启发，提出带新型谱路由的对比MoE（CMoE），拆分正负功能专家，搭配三类损失约束训练。嵌入SAC算法在MuJoCo基准测试验证，其可实现稳定参数扩缩，大幅提升非平稳环境下的性能鲁棒性。
+
+<FeedbackButtons slug="item:arxiv-2612.29460" />
+
+## <a href="https://arxiv.org/abs/2612.29461" target="_blank" rel="noopener noreferrer">Reinforcement Learning for Adaptive Dispatch Timing and Order Consolidation in Drone Delivery Fleets</a>
+
+*Ibrahim Althamary, Yunes Alqudsi, Talal Alkharobi…*
+
+针对无人机配送即时派单时效优但拼单空间小的矛盾，本文将派单建模为部分可观测事件驱动半马尔可夫决策过程，提出带安全约束的分层注意力强化学习策略，搭配定制经验回放训练。沙特达曼区域仿真验证，该方法较分批派单、传统规则、OR-Tools调度综合成本更低，中等单量下可显著缩短配送时长，高单量时等待机制作用弱化。
+
+<FeedbackButtons slug="item:arxiv-2612.29461" />
+
+# OpenAI
+
+## <a href="https://openai.com/index/voyager" target="_blank" rel="noopener noreferrer">Introducing OpenAI Voyager</a>
+
+*OpenAI*
+
+OpenAI全新推出Voyager项目，核心是面向企业、科研人员开放其下一代前沿AI能力的准入权限。该项目旨在赋能用户突破现有技术瓶颈，解决各领域长期悬而未决的共性难题，落地此前技术条件下无法实现的创新成果，为产学研对接前沿AI突破提供官方通路。
+
+<FeedbackButtons slug="item:openai-blog-voyager" />
+
+## <a href="https://openai.com/index/gpt-ada-physics" target="_blank" rel="noopener noreferrer">GPT-Ada helps physicists make progress on decades-old problems</a>
+
+*OpenAI*
+
+近期两篇物理预印本披露，科研人员借助大语言模型GPT-Ada，在两个存续数十年的基础物理难题上取得进展：一是完成了加速膨胀宇宙的相关建模工作，二是进一步缩小了实时模拟粒子物理标准模型的技术差距，验证了大模型跨界赋能基础科学研究的应用潜力。
+
+<FeedbackButtons slug="item:openai-blog-gpt-ada-physics" />
+
+# Hugging Face Blog
+
+## <a href="https://huggingface.co/blog/LiquidAI/lfm3-dflash2" target="_blank" rel="noopener noreferrer">Up to 4.5x faster LFM3 on laptops and phones with DFlash2 drafters</a>
+
+*Hugging Face*
+
+本研究针对LFM3模型在端侧运行效率偏低的痛点，提出DFlash2草稿器作为专用优化方案，经实际测试验证：在普通消费级笔记本、手机设备上部署时，LFM3的运行速度最高可提升4.5倍，大幅压缩推理延迟，为大模型在移动端的轻量化落地部署提供了新的高效优化路径。
+
+<FeedbackButtons slug="item:hf-blog-lfm3-dflash2" />
+
+## <a href="https://huggingface.co/blog/nvidia/from-prompt-to-action-agentic-control-of-microduck" target="_blank" rel="noopener noreferrer">From Prompt to Action: Agentic Control of Microduck in Isaac Sim and Jetson Orin Nano</a>
+
+*Hugging Face*
+
+该研究面向Microduck机器人，提出具身智能体“提示到动作”的跨仿真-实机控制方案：先在Isaac Sim仿真环境完成自然语言提示解析、动作决策模型的训练验证，再将轻量化模型部署到Jetson Orin Nano边缘板卡，可直接响应自然语言指令驱动实机执行任务，验证了低算力边缘端落地轻量具身控制的可行性。（全文119字）
+
+<FeedbackButtons slug="item:hf-blog-from-prompt-to-action-agentic-control-of-microduck" />
+
+# 量子位
+
+## <a href="https://www.qbitai.com/2026/12/518477.html" target="_blank" rel="noopener noreferrer">Claude 5.6连发两弹！编程双超GPT-6.3 Astra，重夺基模王座</a>
+
+*量子位*
+
+近期遭行业抵制、股价大跌的Anthropic突推Claude Opus 5.6、Sonnet 5.6两款新模型，维持原价，支持百万Token上下文，知识截止2026年10月。免费版Sonnet编程跑分超GPT-6.3 Astra，Opus综合智能指数登顶、空间理解能力大幅提升，但仍保留争议性科研限制，还为付费用户临时翻倍使用额度。
+
+<FeedbackButtons slug="item:qbitai-518477" />
+
+## <a href="https://www.qbitai.com/2026/12/518444.html" target="_blank" rel="noopener noreferrer">砸钱买算力不如把AI当员工养！中欧国际工商学院方跃破解企业AI转型难题｜MEET2027</a>
+
+*量子位*
+
+中欧国际工商学院方跃教授指出，当前多数企业AI转型仅砸钱采购技术、将AI当外挂工具，始终难见实际效益。根源是AI同时兼具劳动力、技术工具、生产资料属性，冲击原有组织体系，需将AI作为员工培养，推动组织变革，把个人经验沉淀为可进化的组织智慧，才能释放AI生产力。
+
+<FeedbackButtons slug="item:qbitai-518444" />
+
+## <a href="https://www.qbitai.com/2026/12/518393.html" target="_blank" rel="noopener noreferrer">参数砍半能力反升！紫东太初开源4B具身新王，一脑多形真机稳了</a>
+
+*量子位*
+
+紫东太初最新开源多模态具身基座模型ZDTaichu5.1-4B，参数量仅4B，较上一代9B砍半仍性能反升：通用理解能力与上代持平，具身决策执行能力更强。该模型可端侧部署，适配多品牌多形态机器人，在RoboTwin2.0评测中追平GPT-6 Astra，长程规划等核心指标反超，可直接指挥机械臂完成实操任务。
+
+<FeedbackButtons slug="item:qbitai-518393" />
