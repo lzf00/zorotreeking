@@ -8,6 +8,8 @@
 
 **技术栈：** TypeScript、Astro、MDX、Node test runner、既有 AI 评分库。
 
+> **完成状态（2026-12-22 复核）：** 全部步骤完成。功能提交变基后为 `b2420f532546fef4f25ea0633fc49c58257280e9`，最终生产提交为 `4062f7f43b1e33ea323f86d776e2cf0be44473a6`，Action `50821367300` Success。完整门禁 1264/1264；生产首页人写头条、AI 中英 W51/W50/W49 分区、W51 无 JS 键盘操作和英文链接均通过。生产实测与本地重量分开记录，未把不同周或折叠显示写成性能提升。
+
 ---
 
 ## 文件边界
@@ -25,7 +27,7 @@
 
 **文件：** 新建 `tests/weekly-roundup.test.ts`、`tests/weekly-links.test.ts`
 
-- [ ] **步骤 1：写精选契约测试**
+- [x] **步骤 1：写精选契约测试**
 
 ```ts
 import assert from "node:assert/strict";
@@ -60,7 +62,7 @@ test("本期没有必读条目就返回空数组，不降档充数", () => {
 });
 ```
 
-- [ ] **步骤 2：写英文链接测试**
+- [x] **步骤 2：写英文链接测试**
 
 ```ts
 import assert from "node:assert/strict";
@@ -81,7 +83,7 @@ test("自动市场复盘不再标 Original", () => {
 });
 ```
 
-- [ ] **步骤 3：确认失败**
+- [x] **步骤 3：确认失败**
 
 运行：`node --import tsx --test tests/weekly-roundup.test.ts tests/weekly-links.test.ts`
 预期：FAIL，两个导出尚不存在。
@@ -90,7 +92,7 @@ test("自动市场复盘不再标 Original", () => {
 
 **文件：** 修改 `scripts/weekly-roundup.ts`；新建 `scripts/lib/weekly-links.ts`
 
-- [ ] **步骤 1：实现链接纯函数**
+- [x] **步骤 1：实现链接纯函数**
 
 ```ts
 export function localizeWeeklyEnglish(markdown: string): string {
@@ -102,7 +104,7 @@ export function localizeWeeklyEnglish(markdown: string): string {
 }
 ```
 
-- [ ] **步骤 2：在周报入口加入精选类型和纯函数**
+- [x] **步骤 2：在周报入口加入精选类型和纯函数**
 
 ```ts
 import { canonicalUrl } from "./lib/digest-freshness.ts";
@@ -129,7 +131,7 @@ export function selectWeeklyHighlights(
 }
 ```
 
-- [ ] **步骤 3：让收集函数可注入时间**
+- [x] **步骤 3：让收集函数可注入时间**
 
 把签名和 cutoff 改为：
 
@@ -144,7 +146,7 @@ export async function collectRecent(daysBack: number, now = new Date()): Promise
 isRecap: tagsRaw.includes("market-recap") || fm.translationKey.startsWith("market-recap-"),
 ```
 
-- [ ] **步骤 4：确认精选/链接测试通过**
+- [x] **步骤 4：确认精选/链接测试通过**
 
 运行：`node --import tsx --test tests/weekly-roundup.test.ts tests/weekly-links.test.ts`
 预期：全部通过。
@@ -153,7 +155,7 @@ isRecap: tagsRaw.includes("market-recap") || fm.translationKey.startsWith("marke
 
 **文件：** 修改 `scripts/weekly-roundup.ts`；扩充 `tests/weekly-roundup.test.ts`
 
-- [ ] **步骤 1：增加渲染契约测试**
+- [x] **步骤 1：增加渲染契约测试**
 
 ```ts
 test("渲染只有可复算导览、精选和 details；自动复盘不叫原创", async () => {
@@ -170,7 +172,7 @@ test("渲染只有可复算导览、精选和 details；自动复盘不叫原创
 });
 ```
 
-- [ ] **步骤 2：删除 LLM 观察生成，新增固定结构渲染**
+- [x] **步骤 2：删除 LLM 观察生成，新增固定结构渲染**
 
 删除 `chat` 导入与 `generateObservation`。新增导出函数，完整输出以下结构（frontmatter 保留既有字段，description 改为实际期数，不再写“站长本周观察”）：
 
@@ -201,7 +203,7 @@ export function renderWeekly(input: {
 }
 ```
 
-- [ ] **步骤 3：main 支持指定日期和强制重建**
+- [x] **步骤 3：main 支持指定日期和强制重建**
 
 ```ts
 const dateArg = process.argv.find((arg) => arg.startsWith("--date="))?.slice(7);
@@ -222,7 +224,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
 }
 ```
 
-- [ ] **步骤 4：weekly workflow 在生成前重建索引**
+- [x] **步骤 4：weekly workflow 在生成前重建索引**
 
 在 `Run weekly roundup` 前加入：
 
@@ -233,7 +235,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
 
 删除该步骤不再需要的 LLM 环境变量；提交时同时暂存 `src/data/ai-index.json src/data/ai-archive.json`，若只有索引时间无关变化则按现有 diff 规则处理。
 
-- [ ] **步骤 5：跑测试**
+- [x] **步骤 5：跑测试**
 
 运行：`node --import tsx --test tests/weekly-roundup.test.ts tests/weekly-links.test.ts tests/ai-index.test.ts`
 预期：全部通过。
@@ -242,7 +244,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
 
 **文件：** 修改 `src/lib/home-selection.ts`、`scripts/check-home-featured.mjs`、两份对应测试
 
-- [ ] **步骤 1：先把错误预期改成失败测试**
+- [x] **步骤 1：先把错误预期改成失败测试**
 
 `tests/home-featured.test.ts` 的合法头条改为 `/note/`，并新增：
 
@@ -260,7 +262,7 @@ test("weekly 不参与人写头条竞争", () => {
 });
 ```
 
-- [ ] **步骤 2：实现最小修复**
+- [x] **步骤 2：实现最小修复**
 
 `isAutoReport` 返回值加入：
 
@@ -274,7 +276,7 @@ post.data.translationKey.startsWith("weekly-") || tags.includes("weekly")
 "/ai/weekly-",
 ```
 
-- [ ] **步骤 3：跑测试**
+- [x] **步骤 3：跑测试**
 
 运行：`node --import tsx --test tests/home-selection.test.ts tests/home-featured.test.ts tests/auto-disclosure.test.ts`
 预期：全部通过，三张精选卡规则不变。
@@ -283,7 +285,7 @@ post.data.translationKey.startsWith("weekly-") || tags.includes("weekly")
 
 **文件：** 修改 `src/pages/ai/index.astro`、`src/pages/en/ai/index.astro`
 
-- [ ] **步骤 1：拆分数据**
+- [x] **步骤 1：拆分数据**
 
 两种语言都使用：
 
@@ -294,11 +296,11 @@ const posts = all.filter(p => !isDigest(p) && !isWeekly(p));
 const digests = all.filter(isDigest);
 ```
 
-- [ ] **步骤 2：在原创笔记前插入周报区**
+- [x] **步骤 2：在原创笔记前插入周报区**
 
 中文标题为 `本周看点`，右侧写 `自动汇总 · {weeklies.length} 期`；英文为 `Weekly highlights` / `Auto-summarised · {weeklies.length} issues`。复用当前 `PostCard`（中文）和现有英文列表样式，链接继续走 `pathWithLang`，不新增字体或客户端脚本。
 
-- [ ] **步骤 3：构建检查**
+- [x] **步骤 3：构建检查**
 
 运行：`npm run build`
 预期：`/ai/` 与 `/en/ai/` 都出现独立周报区，原创笔记数量为 0 或真实人写数量，不含 weekly。
@@ -307,7 +309,7 @@ const digests = all.filter(isDigest);
 
 **文件：** 修改 `scripts/translate-digest.ts`、全部 `src/content/ai/weekly-*.en.mdx`、W51 中英文
 
-- [ ] **步骤 1：翻译写盘前统一修正**
+- [x] **步骤 1：翻译写盘前统一修正**
 
 导入 `localizeWeeklyEnglish`，把最终写盘内容改为：
 
@@ -318,20 +320,20 @@ await fs.writeFile(dstPath, localized + (localized.endsWith("\n") ? "" : "\n"), 
 
 翻译系统提示的保留标签列表加入 `<details> / <summary>`。
 
-- [ ] **步骤 2：重建 W51 中文**
+- [x] **步骤 2：重建 W51 中文**
 
 运行：`npx tsx scripts/weekly-roundup.ts --date=2026-12-20 --force`
 预期：W51 出现导览、至多 6 条本期精选和 details；没有旧观察文及自动复盘“原创”。
 
-- [ ] **步骤 3：同步重建 W51 英文**
+- [x] **步骤 3：同步重建 W51 英文**
 
 优先运行 `npx tsx scripts/translate-digest.ts --all --limit=1 --expect=weekly-2026-W51`，使用本地已有密钥且不得打印密钥。若环境没有密钥，不得留下中英结构不一致：根据同一份 W51 中文和 archive 的 `tEn` 写完英文镜像后再继续。
 
-- [ ] **步骤 4：机械迁移历史英文周报**
+- [x] **步骤 4：机械迁移历史英文周报**
 
 对每个 `src/content/ai/weekly-*.en.mdx` 调用 `localizeWeeklyEnglish`，不改其他文字。新增内容测试：所有英文 weekly 中 `](/ai/`、`](/invest/` 均为 0，市场复盘行不含 Original。
 
-- [ ] **步骤 5：回归并提交**
+- [x] **步骤 5：回归并提交**
 
 运行：`npm test && npm run build && node scripts/check-home-featured.mjs`
 预期：0 fail；W51 中/英均生成；首页第一卡不是 weekly。
@@ -346,14 +348,14 @@ git commit -m "feat(weekly): 用可核验精选替代无依据观察文"
 
 ### 任务 7：发布并核对真实页面
 
-- [ ] **步骤 1：同步、完整门禁、推送**
+- [x] **步骤 1：同步、完整门禁、推送**
 
 运行：`git pull --rebase origin main && npm run gate && git push origin HEAD:main`。rebase 若带入新日报，先重建索引，避免再次触发同一个新鲜度失败。
 
-- [ ] **步骤 2：核对线上内容**
+- [x] **步骤 2：核对线上内容**
 
 等 `/deploy-meta.json` 到目标提交后，请求 W51 中/英、`/ai/`、`/en/ai/` 和首页：全部 200；首页没有 weekly 人写头条；英文 W51 正文没有中文内容链接；精选原文和所属日报链接均有效。
 
-- [ ] **步骤 3：保存前后重量证据**
+- [x] **步骤 3：保存前后重量证据**
 
 对 W51 记录 raw、gzip、开始标签数，与本轮优化前线上 W50 的 157967 B、约 33.9 KB gzip、385 个开始标签分开标注“不同周，仅作预算参照”，不冒充同页性能提升。

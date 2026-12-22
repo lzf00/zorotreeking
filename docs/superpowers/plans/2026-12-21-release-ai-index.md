@@ -8,6 +8,8 @@
 
 **技术栈：** TypeScript、Node test runner、GitHub Actions YAML、既有 `build-ai-index.ts`。
 
+> **完成状态（2026-12-22 复核）：** 全部步骤完成。恢复提交 `a815dbc9a42b060b7751b1694678b8dcf763e024` 已由 Action `50811731593` 成功激活；217 期 AI 日报、3650 条索引通过新鲜度检查。周巡检提交 `7507634f293279e6fa3caa2a0a7dcc2d1778982b` 证明 900 条缓存游标前进，0 新增、0 删除，最大 `at=2026-12-21T13:48:16.005Z`。后续六项功能与修复经变基后由 `4062f7f4…` 发布。
+
 ---
 
 ## 文件边界
@@ -20,7 +22,7 @@
 
 **文件：** 新建 `tests/daily-digest-workflow.test.ts`
 
-- [ ] **步骤 1：写失败测试**
+- [x] **步骤 1：写失败测试**
 
 ```ts
 import assert from "node:assert/strict";
@@ -48,7 +50,7 @@ test("翻译后再次重建索引，后续提交也保存索引", () => {
 });
 ```
 
-- [ ] **步骤 2：确认测试按预期失败**
+- [x] **步骤 2：确认测试按预期失败**
 
 运行：`node --import tsx --test tests/daily-digest-workflow.test.ts`
 预期：FAIL，首次提交前没有 `npm run build:ai-index`。
@@ -57,7 +59,7 @@ test("翻译后再次重建索引，后续提交也保存索引", () => {
 
 **文件：** 修改 `.github/workflows/daily-digest.yml`
 
-- [ ] **步骤 1：首次提交前增加生成步骤**
+- [x] **步骤 1：首次提交前增加生成步骤**
 
 在 `Commit digest mdx first` 前加入：
 
@@ -73,7 +75,7 @@ test("翻译后再次重建索引，后续提交也保存索引", () => {
                   src/data/ai-index.json src/data/ai-archive.json
 ```
 
-- [ ] **步骤 2：翻译后的后续提交先重建，再暂存**
+- [x] **步骤 2：翻译后的后续提交先重建，再暂存**
 
 在 `Commit embeddings.json + en translations if changed` 的 `run` 块开头、`git add` 前加入：
 
@@ -87,7 +89,7 @@ test("翻译后再次重建索引，后续提交也保存索引", () => {
                   src/data/ai-index.json src/data/ai-archive.json \
 ```
 
-- [ ] **步骤 3：确认契约测试转绿**
+- [x] **步骤 3：确认契约测试转绿**
 
 运行：`node --import tsx --test tests/daily-digest-workflow.test.ts`
 预期：2 pass / 0 fail。
@@ -96,22 +98,22 @@ test("翻译后再次重建索引，后续提交也保存索引", () => {
 
 **文件：** 生成 `src/data/ai-index.json`、`src/data/ai-archive.json`
 
-- [ ] **步骤 1：运行既有生成器**
+- [x] **步骤 1：运行既有生成器**
 
 运行：`npm run build:ai-index`
 预期：退出码 0；`ai-index.json` 的 `meta.digests` 等于磁盘 `digest-*.zh.mdx` 数量，当前为 217。
 
-- [ ] **步骤 2：跑相关测试**
+- [x] **步骤 2：跑相关测试**
 
 运行：`node --import tsx --test tests/daily-digest-workflow.test.ts tests/ai-index.test.ts`
 预期：全部通过，不再出现 `214 !== 217`。
 
-- [ ] **步骤 3：跑完整单测**
+- [x] **步骤 3：跑完整单测**
 
 运行：`npm test`
 预期：0 fail。若新内容造成独立失败，先记录并单独判断，不能删掉新鲜度测试。
 
-- [ ] **步骤 4：提交**
+- [x] **步骤 4：提交**
 
 ```bash
 git add .github/workflows/daily-digest.yml tests/daily-digest-workflow.test.ts src/data/ai-index.json src/data/ai-archive.json
@@ -120,15 +122,15 @@ git commit -m "fix(ci): 日报提交时同步更新 AI 索引"
 
 ### 任务 4：发布并验证缓存真的解冻
 
-- [ ] **步骤 1：推送前同步自动提交并跑完整门禁**
+- [x] **步骤 1：推送前同步自动提交并跑完整门禁**
 
 运行：`git pull --rebase origin main && npm run gate && git push origin HEAD:main`
 预期：门禁 0 fail；若 rebase 引入新日报，重新运行 `npm run build:ai-index` 和相关测试后再推。
 
-- [ ] **步骤 2：以线上版本为准验收**
+- [x] **步骤 2：以线上版本为准验收**
 
 轮询 `https://www.zorotreeking.online/deploy-meta.json`，直到 `sha` 是目标提交；随后检查首页和最新日报为 200。GitHub Actions 绿色但 meta 未更新时，不能宣布发布完成。
 
-- [ ] **步骤 3：观察周巡检提交**
+- [x] **步骤 3：观察周巡检提交**
 
 部署成功后读取 `src/data/weekly-audit.json` 与外链缓存的最新提交；只有缓存文件出现新提交、且至少一条 `at` 晚于 2026-11-25，才能标记“缓存已解冻”。若部署成功但巡检未运行，记录原因并保持事项打开，不手工伪造缓存时间。

@@ -8,6 +8,8 @@
 
 **技术栈：** Node.js、Astro、TypeScript、现有美股判读纯函数、Playwright。
 
+> **完成状态（2026-12-22 复核）：** 全部步骤完成。功能提交变基后为 `5a0770653190be131bfa53bc44bff15fe4485a8c`；共享记录读取层与 sitemap 修复为 `4062f7f43b1e33ea323f86d776e2cf0be44473a6`，Action `50821367300` Success。线上归档索引、2026-12-18 单日页及两条 sitemap URL 均通过；生产 Chromium 61 秒后第二次请求并同步更新数字和结论。#22 已关闭。实现比原计划进一步共用 `loadUsMarketWatchRecords()`，避免路由与 sitemap 各自维护日期列表。
+
 ---
 
 ## 文件边界
@@ -26,7 +28,7 @@
 
 **文件：** 新建 `tests/us-market-watch.test.ts`
 
-- [ ] **步骤 1：写失败测试**
+- [x] **步骤 1：写失败测试**
 
 ```ts
 import assert from "node:assert/strict";
@@ -72,7 +74,7 @@ test("归档记录可以重建同一判读输入，不带客户端状态", () =>
 });
 ```
 
-- [ ] **步骤 2：确认失败**
+- [x] **步骤 2：确认失败**
 
 运行：`node --import tsx --test tests/us-market-watch.test.ts`
 预期：FAIL，两个模块尚不存在。
@@ -81,7 +83,7 @@ test("归档记录可以重建同一判读输入，不带客户端状态", () =>
 
 **文件：** 新建 `scripts/lib/us-market-watch.mjs`、`src/lib/us-market-watch.ts`
 
-- [ ] **步骤 1：实现 Node 写入侧**
+- [x] **步骤 1：实现 Node 写入侧**
 
 ```js
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -128,7 +130,7 @@ export function writeUsMarketWatch(root, snapshot, { dryRun = false } = {}) {
 }
 ```
 
-- [ ] **步骤 2：实现 Astro 读取侧**
+- [x] **步骤 2：实现 Astro 读取侧**
 
 ```ts
 import type { UsMacroData, UsMarketDashboardData, UsQuote } from "./us-market";
@@ -154,7 +156,7 @@ export function dashboardFromWatch(record: UsMarketWatchRecord): UsMarketDashboa
 }
 ```
 
-- [ ] **步骤 3：确认测试通过**
+- [x] **步骤 3：确认测试通过**
 
 运行：`node --import tsx --test tests/us-market-watch.test.ts`
 预期：全部通过。
@@ -163,7 +165,7 @@ export function dashboardFromWatch(record: UsMarketWatchRecord): UsMarketDashboa
 
 **文件：** 修改两个 fetch 脚本、两个 workflow；新建 `tests/us-market-watch-workflow.test.ts`
 
-- [ ] **步骤 1：写工作流失败测试**
+- [x] **步骤 1：写工作流失败测试**
 
 ```ts
 import assert from "node:assert/strict";
@@ -179,7 +181,7 @@ for (const name of ["refresh-us-macro.yml", "deploy.yml"]) {
 }
 ```
 
-- [ ] **步骤 2：两个 fetch 脚本接入同一写入函数**
+- [x] **步骤 2：两个 fetch 脚本接入同一写入函数**
 
 在 quotes 的 latest 写盘后、macro 的 latest 写盘后分别加入（macro 后写能覆盖同日旧宏观记录）：
 
@@ -191,7 +193,7 @@ writeUsMarketWatch(ROOT, next);
 
 两个 `--dry-run` 分支都只能调用 `writeUsMarketWatch(ROOT, next, { dryRun: true })`，不得生成文件。
 
-- [ ] **步骤 3：工作流改用 porcelain 检查并暂存目录**
+- [x] **步骤 3：工作流改用 porcelain 检查并暂存目录**
 
 把“没有变化”的判断改为：
 
@@ -211,7 +213,7 @@ git add src/data/us-market-latest.json src/data/us-market-watch/
 git clean -f -- src/data/us-market-watch/
 ```
 
-- [ ] **步骤 4：跑契约与既有快照测试**
+- [x] **步骤 4：跑契约与既有快照测试**
 
 运行：`node --import tsx --test tests/us-market-watch.test.ts tests/us-market-watch-workflow.test.ts tests/market-snapshot-verify.test.ts`
 预期：全部通过；最新快照的现有完整性门槛不变。
@@ -220,7 +222,7 @@ git clean -f -- src/data/us-market-watch/
 
 **文件：** 新建两个 Astro 页面；修改 `src/pages/invest/us-market.astro`
 
-- [ ] **步骤 1：日期页从真实记录生成静态路径**
+- [x] **步骤 1：日期页从真实记录生成静态路径**
 
 `[date].astro` 使用：
 
@@ -259,7 +261,7 @@ const watch = deriveMarketWatch({ indices: dashboard.market?.indices ?? [], sect
 </BaseLayout>
 ```
 
-- [ ] **步骤 2：索引页复用同一 glob 和判读**
+- [x] **步骤 2：索引页复用同一 glob 和判读**
 
 ```astro
 ---
@@ -295,18 +297,18 @@ const rows = records.map((record) => {
 <a href="/invest/us-market/watch/" class="text-sm text-section-invest hover:underline">每日判读归档</a>
 ```
 
-- [ ] **步骤 3：从当前有效快照生成种子**
+- [x] **步骤 3：从当前有效快照生成种子**
 
 先运行 `node scripts/verify-us-market-snapshot.mjs`；通过后用 `writeUsMarketWatch(ROOT, snapshot)` 写一份。若当前快照不完整，先刷新，不得手工编日期或数值。
 
-- [ ] **步骤 4：构建验证**
+- [x] **步骤 4：构建验证**
 
 运行：`npm run build`
 预期：生成 `/invest/us-market/watch/index.html` 和种子日期页面；无主面板额外客户端包；日期页前后导航不指向不存在记录。
 
 ### 任务 5：真实浏览器验收并提交
 
-- [ ] **步骤 1：新建真实浏览器冒烟脚本**
+- [x] **步骤 1：新建真实浏览器冒烟脚本**
 
 ```js
 #!/usr/bin/env node
@@ -382,24 +384,24 @@ try {
 
 运行：`node scripts/smoke-weekly-watch.mjs --base=http://127.0.0.1:4321 --refresh`（本地预览）；线上验收时把 base 换成正式域名，weekly 换成实际最新周报路径。线上只能读取页面，拦截仅作用于测试浏览器。
 
-- [ ] **步骤 2：验证 60 秒刷新同时更新数字和结论**
+- [x] **步骤 2：验证 60 秒刷新同时更新数字和结论**
 
 确认脚本第一次断言同时看到 `-2.00%` 与“偏恐慌”，第二次同时看到 `+2.00%` 与“偏贪婪”；不能只打印接口 JSON 就算通过。
 
-- [ ] **步骤 3：完整回归**
+- [x] **步骤 3：完整回归**
 
 运行：`npm test && npm run gate`
 预期：0 fail；记录任何独立环境故障，不能用跳过测试代替结论。
 
-- [ ] **步骤 4：记录页面重量和线上版本**
+- [x] **步骤 4：记录页面重量和线上版本**
 
 部署后以 `/deploy-meta.json` 确认目标提交已上线，再对最新周报中/英、归档索引、单日页分别记录 raw、gzip 和开始标签数；沿用现有 220 KB HTML、120 KB 内联 CSS、60 KB gzip、3000 标签预算。`details` 的视觉收折不得被写成字节下降。
 
-- [ ] **步骤 5：更新运维、架构与债条**
+- [x] **步骤 5：更新运维、架构与债条**
 
 `docs/operations.md` 记录本轮部署停摆、根因、恢复提交、浏览器与缓存实测；`docs/architecture.md` 增加“每日快照 → 每日记录 → 静态判读页”的数据流；`docs/known-debt.md` 只在路由和线上验证都通过后关闭每日判读债条。没有验证的项目保留打开状态。
 
-- [ ] **步骤 6：提交**
+- [x] **步骤 6：提交**
 
 ```bash
 git add scripts/lib/us-market-watch.mjs scripts/fetch-us-quotes.mjs scripts/fetch-us-macro.mjs \
