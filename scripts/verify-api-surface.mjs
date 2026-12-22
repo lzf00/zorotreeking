@@ -191,6 +191,37 @@ async function hit(base, endpoint) {
   return { url, status: response.status, payload, problems: hard, degraded: soft };
 }
 
+/**
+ * 普通接口和鉴权守卫共用同一条有界重试路径。
+ * 网络异常与 HTTP/契约硬失败最多请求三次；软降级不重试，最终硬失败仍由 summarizeProbe 顶红。
+ */
+export async function probeWithRetry(endpoint, hitOnce, options = {}) {
+  const pause = options.pause ?? (() => new Promise((resolve) => setTimeout(resolve, 2_000)));
+  const shouldRetry = options.shouldRetry ?? (() => true);
+  let retried = false;
+
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    let result;
+    try {
+      result = await hitOnce();
+    } catch (error) {
+      result = {
+        url: endpoint.path,
+        status: 0,
+        payload: null,
+        problems: [`请求失败：${error?.message ?? error}`],
+        degraded: [],
+      };
+    }
+    if (result.problems.length === 0 || attempt === 3 || !shouldRetry(result)) {
+      return { ...result, retried, attempts: attempt };
+    }
+    retried = true;
+    await pause(attempt);
+  }
+  throw new Error("unreachable");
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const valueOf = (name) => args.find((a) => a.startsWith(`--${name}=`))?.split("=").slice(1).join("=");
@@ -206,52 +237,31 @@ async function main() {
 
   const results = [];
   for (const endpoint of targets) {
-    try {
-      let result = await hit(base, endpoint);
-      // 第 150 轮：上游数据源偶尔抽一下（东方财富/公告接口），一次失败就把整条部署顶红。
-      // 重试一次再判死刑 —— 真挂了重试也过不去，抖一下就能过。
-      // 第 1207 轮起 problems 只剩硬失败（非 200 / 非 JSON / 缺字段），ok:false 走 degraded 不重试，
-      // 免得为了一个被上游封掉的数据源反复打同一个 IP。
-      let retried = false;
-      if (result.problems.length > 0) {
-        retried = true;
-        await new Promise((resolve) => setTimeout(resolve, 2_000));
-        result = await hit(base, endpoint);
-      }
-      results.push({ name: endpoint.name, ...result, powers: endpoint.powers, retried });
-    } catch (error) {
-      results.push({
-        name: endpoint.name,
-        url: base + endpoint.path,
-        status: 0,
-        payload: null,
-        problems: [`请求失败：${error?.message ?? error}`],
-        degraded: [],
-        powers: endpoint.powers,
-      });
-    }
+    // problems 只含硬失败；ok:false 仍走 degraded，不因上游封禁反复打同一个 IP。
+    const result = await probeWithRetry(endpoint, () => hit(base, endpoint));
+    results.push({ name: endpoint.name, ...result, powers: endpoint.powers });
   }
 
   for (const guard of AUTH_GUARDS) {
     const url = `${base.replace(/\/$/, "")}${guard.path}`;
-    try {
+    const result = await probeWithRetry(guard, async () => {
       const response = await fetch(url, {
         headers: { "Cache-Control": "no-cache", "User-Agent": "zorotreeking-api-probe/1.0" },
         signal: AbortSignal.timeout(20_000),
       });
       const payload = await response.json().catch(() => null);
-      results.push({
-        name: guard.name,
+      return {
         url,
         status: response.status,
         payload,
         problems: validateAuthGuard(guard, response.status, payload),
         degraded: [],
-        powers: `${guard.powers}（鉴权守卫）`,
-      });
-    } catch (error) {
-      results.push({ name: guard.name, url, status: 0, payload: null, problems: [`请求失败：${error?.message ?? error}`], degraded: [], powers: guard.powers });
-    }
+      };
+    }, {
+      // 鉴权暴露/契约错误必须保留第一次证据；只有断连和 5xx 才可能是部署窗口抖动。
+      shouldRetry: (result) => result.status === 0 || result.status >= 500,
+    });
+    results.push({ name: guard.name, ...result, powers: `${guard.powers}（鉴权守卫）` });
   }
 
   const verdict = summarizeProbe(results);
@@ -261,18 +271,20 @@ async function main() {
     for (const r of results) {
       if (r.problems.length > 0) {
         console.error(`✗ ${r.name.padEnd(17)} ${r.problems.join("；")}  ← ${r.powers}`);
+        const detail = r.problems.join("；").replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+        console.log(`::error title=接口契约失败::${r.name} ${detail}（已请求 ${r.attempts ?? 1} 次）`);
       } else if ((r.degraded ?? []).length > 0) {
         // 接口活着、只是数据源这会儿没数：写成警告，别让它顶红发布
         console.warn(`⚠ ${r.name.padEnd(17)} ${r.status}  ${r.powers}  ← 上游数据源降级：${r.degraded.join("；")}（页面走静态快照兜底）`);
         console.log(`::warning title=接口数据源降级::${r.name} ${r.degraded.join("；")}（接口契约正常，页面有静态快照兜底，不阻塞发布）`);
       } else {
         // 重试才通过的接口要标出来：那是上游在抖，不是我们的胜利
-        const note = r.retried ? "  （第一次失败，重试通过 —— 上游抖动）" : "";
+        const note = r.retried ? `  （重试通过 —— 上游抖动；共 ${r.attempts ?? 1} 次请求）` : "";
         console.log(`✓ ${r.name.padEnd(17)} ${r.status}  ${r.powers}${note}`);
       }
     }
-    const retriedCount = results.filter((r) => r.retried).length;
-    const retryNote = retriedCount > 0 ? `（其中 ${retriedCount} 个是重试后通过）` : "";
+    const recoveredCount = results.filter((r) => r.retried && r.problems.length === 0).length;
+    const retryNote = recoveredCount > 0 ? `（其中 ${recoveredCount} 个是重试后通过）` : "";
     const softNote = verdict.soft > 0 ? `；${verdict.soft} 个上游数据源降级（不阻塞发布）` : "";
     console.log(`\n${verdict.healthy + verdict.soft}/${verdict.total} 个接口应声正常${retryNote}${softNote}（base=${base}）`);
   }

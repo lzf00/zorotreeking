@@ -1072,11 +1072,17 @@ node scripts/smoke-weekly-watch.mjs --base=http://127.0.0.1:4321 --refresh
 - 最新 rebase 主干完整单元测试 **1275/1275**，聚焦契约 **44/44**，pre-push 判定 full 并通过。
   同内容 dist 对比证明首页唯一 HTML 变化是计数，两个 AI 列表页和 sitemap 逐字节不变；真实
   Chrome 的桌面、390px 手机、键盘 Enter、W51/W50/W49 中英分区、横向溢出和控制台检查通过。
-- 首次部署提交为 `216c2c444993a3e1c3eb2b7dd4d29b8ce07b62b8`，Action `50988813365`
-  在 **API surface probe** 失败；rsync 和原子切换虽已完成，但 **Roll back failed release 成功**，
-  生产保持 `9258b0645af34ec9e85f9d36cf8c1aca4d6770e0`，没有留下半发布版本。
+- 两次部署提交 `216c2c444993a3e1c3eb2b7dd4d29b8ce07b62b8`（Action `50988813365`）和
+  `ce309451ab3dabbdb8d5d7b83fc48edc3c988319`（Action `50992862176`）都在同一步
+  **API surface probe** 失败；两次 **Roll back failed release 均成功**，生产保持
+  `9258b0645af34ec9e85f9d36cf8c1aca4d6770e0`，没有留下半发布版本。第二次失败后不再盲目重试。
 - 失败后的完整线上复测为 **12/12 接口正常**，其中 `market/sentiment` 第一次失败、既有重试后通过，
   证明当时存在上游抖动；历史失败步骤的详细 `✗` 行因 GitHub 日志 403/404 不可读，不能据此断言
-  首次失败一定也是 sentiment。`gh run watch/rerun` 又遇共享出口 API rate limit，浏览器无 GitHub
-  登录态，因此不伪造重跑成功。本提交只补充运维事实并触发一次全新部署；最终结果仍以新 Action、
-  生产 `/deploy-meta.json` 和真实浏览器为准。
+  两次失败一定也是 sentiment。`gh run watch/rerun` 还遇共享出口 API rate limit，浏览器无 GitHub
+  登录态；改用公开 Actions HTML 与认证 `gh api` 交叉核验，不把监控工具失败当成 Action 失败。
+- 探针窄修由 `probeWithRetry()` 统一重试入口：网络异常与硬失败最多三次、软降级不重试、最终硬失败
+  仍退出 1；守卫仅对断连/5xx 重试，明确鉴权异常立即失败，避免“先暴露、后 401”被重试洗绿。公开
+  annotation 增加具体端点、原因和请求次数，事故汇总只统计真正恢复的接口。首轮 RED 为 10 过 4 失败、
+  GREEN **14/14**；独立复核后补真实 main 本地桩，覆盖普通断连、守卫 503、持续失败退出码/完整
+  annotation、软降级单次请求及间歇性鉴权暴露，最终聚焦 **20/20**，真实线上主流程 **12/12**。
+  最终发布结果仍以新 Action、生产 `/deploy-meta.json` 和真实浏览器为准，不用本地通过或重试机制代替验收。

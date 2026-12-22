@@ -26,12 +26,29 @@ const GOOD: Record<string, unknown> = {
   "/api/admin/etf-ops": { error: "invalid admin token" },
 };
 
+type Behavior = (path: string, attempt: number) =>
+  | { status?: number; body?: unknown; destroy?: boolean }
+  | undefined;
+
 async function withServer(
   routes: Record<string, unknown>,
-  fn: (base: string) => Promise<void>,
+  fn: (base: string, counts: Map<string, number>) => Promise<void>,
+  behavior?: Behavior,
 ): Promise<void> {
+  const counts = new Map<string, number>();
   const server: Server = createServer((req, res) => {
     const path = (req.url ?? "/").split("?")[0];
+    const attempt = (counts.get(path) ?? 0) + 1;
+    counts.set(path, attempt);
+    const override = behavior?.(path, attempt);
+    if (override?.destroy) {
+      req.socket.destroy();
+      return;
+    }
+    if (override) {
+      res.writeHead(override.status ?? 200, { "Content-Type": "application/json" }).end(JSON.stringify(override.body ?? null));
+      return;
+    }
     const body = routes[path];
     if (body === undefined) {
       res.writeHead(404, { "Content-Type": "application/json" }).end('{"error":"not found"}');
@@ -42,7 +59,7 @@ async function withServer(
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const port = (server.address() as { port: number }).port;
   try {
-    await fn(`http://127.0.0.1:${port}`);
+    await fn(`http://127.0.0.1:${port}`, counts);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
@@ -69,11 +86,26 @@ test("桩服务正常时脚本全绿", async () => {
   });
 });
 
+test("main 接线：普通接口断连与守卫 503 都会重试，恢复后只汇总真实恢复数", async () => {
+  await withServer(GOOD, async (base, counts) => {
+    const { code, stdout, stderr } = await run(base);
+    assert.equal(code, 0, `瞬断恢复后不该顶红发布：\n${stdout}\n${stderr}`);
+    assert.equal(counts.get("/api/market/sentiment"), 2, "普通接口的网络异常没有进入 main 重试");
+    assert.equal(counts.get("/api/admin/stats"), 2, "鉴权守卫的 HTTP 硬失败没有进入 main 重试");
+    assert.match(stdout, /其中 2 个是重试后通过/);
+  }, (path, attempt) => {
+    if (path === "/api/market/sentiment" && attempt === 1) return { destroy: true };
+    if (path === "/api/admin/stats" && attempt === 1) return { status: 503, body: { error: "unavailable" } };
+    return undefined;
+  });
+});
+
 test("上游数据源 ok:false：只降级告警，不阻塞发布", async () => {
   // 字段齐、契约好，只是这一路取不到数 —— 不能因此回滚整站发布（12-07 的事故）
-  await withServer({ ...GOOD, "/api/market/sentiment": { ok: false, error: "upstream boom", breadth: {} } }, async (base) => {
+  await withServer({ ...GOOD, "/api/market/sentiment": { ok: false, error: "upstream boom", breadth: {} } }, async (base, counts) => {
     const { code, stdout, stderr } = await run(base);
     assert.equal(code, 0, `上游降级不该顶红发布：\n${stdout}\n${stderr}`);
+    assert.equal(counts.get("/api/market/sentiment"), 1, "软降级不能重复打同一个上游");
     assert.match(stderr, /market\/sentiment/);
     assert.match(stderr, /上游数据源降级/);
     assert.match(stderr, /upstream boom/);
@@ -81,18 +113,38 @@ test("上游数据源 ok:false：只降级告警，不阻塞发布", async () =>
   });
 });
 
-test("契约坏了（缺字段）仍然必须红", async () => {
-  await withServer({ ...GOOD, "/api/market/sentiment": { ok: true } }, async (base) => {
-    const { code, stderr } = await run(base);
+test("契约坏了（缺字段）：三次后仍红，公开完整原因且不得汇总为恢复", async () => {
+  await withServer({ ...GOOD, "/api/market/sentiment": { ok: true } }, async (base, counts) => {
+    const { code, stdout, stderr } = await run(base);
     assert.equal(code, 1);
+    assert.equal(counts.get("/api/market/sentiment"), 3, "持续硬失败必须在第三次停止");
     assert.match(stderr, /缺字段 breadth/);
+    assert.match(stdout, /::error title=接口契约失败::market\/sentiment 缺字段 breadth（已请求 3 次）/);
+    assert.doesNotMatch(stdout, /重试后通过/, "持续失败不能被汇总成重试恢复");
   });
 });
 
-test("后台接口返回数据（鉴权被删）时脚本必须红", async () => {
-  await withServer({ ...GOOD, "/api/admin/stats": { users: 42 } }, async (base) => {
-    const { code, stderr } = await run(base);
+test("后台接口持续暴露数据：明确鉴权异常立即失败且公开原因", async () => {
+  await withServer({ ...GOOD, "/api/admin/stats": { users: 42 } }, async (base, counts) => {
+    const { code, stdout, stderr } = await run(base);
     assert.equal(code, 1);
+    assert.equal(counts.get("/api/admin/stats"), 1, "明确鉴权暴露不能靠后续重试洗绿");
     assert.match(stderr, /没有被拒绝/);
+    assert.match(stdout, /::error title=接口契约失败::admin\/stats \/api\/admin\/stats · 没有被拒绝/);
+    assert.match(stdout, /后台数据可能在裸奔（已请求 1 次）/);
+    assert.doesNotMatch(stdout, /重试后通过/);
+  });
+});
+
+test("后台接口先暴露、后恢复鉴权：第一次证据必须保留并立即顶红", async () => {
+  await withServer(GOOD, async (base, counts) => {
+    const { code, stdout, stderr } = await run(base);
+    assert.equal(code, 1, `间歇性鉴权暴露不能被重试洗绿：\n${stdout}\n${stderr}`);
+    assert.equal(counts.get("/api/admin/stats"), 1);
+    assert.match(stdout, /::error title=接口契约失败::admin\/stats/);
+    assert.match(stdout, /已请求 1 次/);
+  }, (path, attempt) => {
+    if (path === "/api/admin/stats" && attempt === 1) return { body: { users: 42 } };
+    return undefined;
   });
 });

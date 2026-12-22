@@ -12,6 +12,7 @@ import { test } from "node:test";
 import { AUTH_GUARDS, ENDPOINTS, UNPROBED, classifyPayload, summarizeProbe, validateAuthGuard, validatePayload } from "../scripts/verify-api-surface.mjs";
 
 const root = new URL("../", import.meta.url);
+const { probeWithRetry } = await import("../scripts/verify-api-surface.mjs");
 
 async function walk(dir: string, out: string[] = []): Promise<string[]> {
   for (const entry of await readdir(new URL(dir, root), { withFileTypes: true })) {
@@ -76,12 +77,69 @@ test("后台接口必须被鉴权拦下（谁手滑删了鉴权，探针立刻�
   assert.ok(AUTH_GUARDS.length >= 3, "守卫探针太少：至少要有统计/留言板/ETF 运维三条");
 });
 
-test("上游抖动不该顶红整条部署：失败接口重试一次（第 150 轮）", async () => {
+test("上游抖动不该顶红整条部署：有界重试且保留可见标记", async () => {
   const source = await readFile(new URL("../scripts/verify-api-surface.mjs", import.meta.url), "utf8");
-  // 第 150 轮真实事故：API 探针一次 502 就把部署顶红，prod 停在上一个版本
+  // 一次 502 曾把部署顶红；重试必须有上限，不能把持续故障藏成永久等待。
   assert.match(source, /retried = true/, "没有重试标记");
   assert.match(source, /setTimeout\(resolve, 2_000\)/, "重试前要等一拍，别立刻打同一个上游");
   assert.match(source, /重试通过 —— 上游抖动/, "重试通过必须写在输出里，否则等于悄悄吞掉异常");
+});
+
+test("网络异常和 HTTP 硬失败都进入同一有界重试，第三次恢复则通过", async () => {
+  assert.equal(typeof probeWithRetry, "function", "缺少可测试的统一重试入口");
+  const endpoint = { name: "market/test", path: "/api/test", powers: "测试接口" };
+  const ok = { url: endpoint.path, status: 200, payload: { ok: true }, problems: [], degraded: [] };
+  let calls = 0;
+  const pauses: number[] = [];
+  const result = await probeWithRetry(endpoint, async () => {
+    calls += 1;
+    if (calls === 1) throw new Error("socket reset");
+    if (calls === 2) return { ...ok, status: 502, payload: null, problems: ["HTTP 502"] };
+    return ok;
+  }, { pause: async () => { pauses.push(calls); } });
+
+  assert.equal(calls, 3, "网络异常不能被 catch 后直接判死");
+  assert.equal(pauses.length, 2, "第三次成功前应等待两次");
+  assert.equal(result.attempts, 3);
+  assert.equal(result.retried, true);
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.problems, []);
+});
+
+test("连续硬失败最多请求三次，耗尽后仍返回失败而不是放宽门禁", async () => {
+  assert.equal(typeof probeWithRetry, "function");
+  let calls = 0;
+  let pauses = 0;
+  const result = await probeWithRetry(
+    { name: "market/test", path: "/api/test" },
+    async () => {
+      calls += 1;
+      return { url: "/api/test", status: 503, payload: null, problems: [`HTTP ${503}`], degraded: [] };
+    },
+    { pause: async () => { pauses += 1; } },
+  );
+  assert.equal(calls, 3);
+  assert.equal(pauses, 2);
+  assert.equal(result.attempts, 3);
+  assert.deepEqual(result.problems, ["HTTP 503"]);
+});
+
+test("第一次成功就不额外请求或等待", async () => {
+  assert.equal(typeof probeWithRetry, "function");
+  let calls = 0;
+  let pauses = 0;
+  const result = await probeWithRetry(
+    { name: "market/test", path: "/api/test" },
+    async () => {
+      calls += 1;
+      return { url: "/api/test", status: 200, payload: { ok: true }, problems: [], degraded: [] };
+    },
+    { pause: async () => { pauses += 1; } },
+  );
+  assert.equal(calls, 1);
+  assert.equal(pauses, 0);
+  assert.equal(result.attempts, 1);
+  assert.equal(result.retried, false);
 });
 
 /**
@@ -124,4 +182,13 @@ test("降级要写进 CI 注解，不能被悄悄吞掉", async () => {
   const source = await readFile(new URL("../scripts/verify-api-surface.mjs", import.meta.url), "utf8");
   assert.match(source, /::warning title=接口数据源降级::/, "降级必须出现在 GitHub 注解里");
   assert.match(source, /页面走静态快照兜底/, "输出里要说明为什么降级不影响用户");
+});
+
+test("最终硬失败要把具体端点和原因写进公开 CI 注解", async () => {
+  const source = await readFile(new URL("../scripts/verify-api-surface.mjs", import.meta.url), "utf8");
+  assert.match(
+    source,
+    /::error title=接口契约失败::\$\{r\.name\}/,
+    "只有泛化的“接口面失败”注解，会在无日志权限时丢失真正端点",
+  );
 });
