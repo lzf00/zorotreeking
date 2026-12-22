@@ -1060,3 +1060,23 @@ node scripts/smoke-weekly-watch.mjs --base=http://127.0.0.1:4321 --refresh
 
 `--refresh` 只拦截测试浏览器里的 `/api/market/us`，同时断言 `-2.00% + 偏恐慌` 和 60 秒后的
 `+2.00% + 偏贪婪`；不会修改服务器或生产数据。
+
+## 2026-12-22：自动内容分类与真实原创计数
+
+- 中文 AI 共 246 条：218 条日报、27 条周报、1 条人写笔记。首页 AI 卡现在只给最后一类计数，
+  从错误的「28 原创」改为「1 原创」；最近更新仍保留周报和行情复盘，不用收紧信息流来凑数字。
+- `contentKindOfPost()` 是中英 AI 页和首页共享的显式分类；`autoKindOfPost()` 仍保留宽泛 `auto`
+  的历史披露兜底。公开边界测试同时扫描 Astro frontmatter 和可执行客户端 script，阻止
+  `src → scripts` 构建期反向依赖与局部依赖环；全内联类型导入按 `verbatimModuleSyntax`
+  的真实转译语义保留运行时边，只有声明级 `import/export type` 跳过。
+- 最新 rebase 主干完整单元测试 **1275/1275**，聚焦契约 **44/44**，pre-push 判定 full 并通过。
+  同内容 dist 对比证明首页唯一 HTML 变化是计数，两个 AI 列表页和 sitemap 逐字节不变；真实
+  Chrome 的桌面、390px 手机、键盘 Enter、W51/W50/W49 中英分区、横向溢出和控制台检查通过。
+- 首次部署提交为 `216c2c444993a3e1c3eb2b7dd4d29b8ce07b62b8`，Action `50988813365`
+  在 **API surface probe** 失败；rsync 和原子切换虽已完成，但 **Roll back failed release 成功**，
+  生产保持 `9258b0645af34ec9e85f9d36cf8c1aca4d6770e0`，没有留下半发布版本。
+- 失败后的完整线上复测为 **12/12 接口正常**，其中 `market/sentiment` 第一次失败、既有重试后通过，
+  证明当时存在上游抖动；历史失败步骤的详细 `✗` 行因 GitHub 日志 403/404 不可读，不能据此断言
+  首次失败一定也是 sentiment。`gh run watch/rerun` 又遇共享出口 API rate limit，浏览器无 GitHub
+  登录态，因此不伪造重跑成功。本提交只补充运维事实并触发一次全新部署；最终结果仍以新 Action、
+  生产 `/deploy-meta.json` 和真实浏览器为准。
