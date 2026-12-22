@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { writeUsMarketWatch } from "../scripts/lib/us-market-watch.mjs";
+import { newYorkDate, writeUsMarketWatch } from "../scripts/lib/us-market-watch.mjs";
 import { stripComments } from "./lib/source-text";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -17,20 +17,29 @@ const readPage = (path: string) => {
   }
 };
 
-test("唯一种子必须由当前真实 latest 经 writeUsMarketWatch 生成", () => {
+test("归档只保留真实纽约报价日期，当前 latest 必须可复算", () => {
   const latest = JSON.parse(read("src/data/us-market-latest.json"));
   const expected = writeUsMarketWatch(root, latest, { dryRun: true });
   assert.ok(expected, "当前 latest 必须通过完整性闸门并能生成记录");
 
   const directory = new URL("../src/data/us-market-watch/", import.meta.url);
-  assert.equal(existsSync(directory), true, "尚没有真实快照生成的归档种子目录");
-  assert.deepEqual(
-    readdirSync(directory).filter((name) => name.endsWith(".json")).sort(),
-    [`${expected.record.date}.json`],
-    "只能有当前报价日期这一份种子，不能回填历史",
-  );
-  const saved = JSON.parse(readFileSync(new URL(`${expected.record.date}.json`, directory), "utf8"));
-  assert.deepEqual(saved, expected.record, "种子字段和数值必须逐字来自 writeUsMarketWatch");
+  assert.equal(existsSync(directory), true, "尚没有真实快照生成的归档目录");
+  const names = readdirSync(directory).filter((name) => name.endsWith(".json")).sort();
+  assert.ok(names.length >= 1, "至少保留一份真实记录");
+  assert.equal(new Set(names).size, names.length, "同一报价日期不能重复归档");
+  assert.ok(names.includes(`${expected.record.date}.json`), "当前真实报价日期必须已归档");
+
+  for (const name of names) {
+    assert.match(name, /^\d{4}-\d{2}-\d{2}\.json$/, "不接受含糊或虚构的历史文件名");
+    const saved = JSON.parse(readFileSync(new URL(name, directory), "utf8"));
+    assert.equal(saved.date, name.slice(0, -5), "记录日期必须和文件名一致");
+    assert.equal(newYorkDate(saved.quoteTs), saved.date, "文件名必须来自真实纽约报价时间");
+    assert.ok(saved.date <= expected.record.date, "不能出现晚于当前真实报价的未来记录");
+    assert.ok(Array.isArray(saved.sectors) && saved.sectors.length > 0, "真实记录必须保留判读所需板块报价");
+  }
+
+  const savedLatest = JSON.parse(readFileSync(new URL(`${expected.record.date}.json`, directory), "utf8"));
+  assert.deepEqual(savedLatest, expected.record, "当前记录字段和数值必须逐字来自 writeUsMarketWatch");
 });
 
 test("归档索引从真实记录构建，按日期倒序并保留诚实空状态", () => {
