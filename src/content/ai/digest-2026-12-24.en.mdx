@@ -1,0 +1,107 @@
+---
+lang: en
+translationKey: digest-2026-12-24
+title: "AI Daily Highlights · 2026-12-24"
+description: "9 papers · multi-source aggregation + AI summary"
+date: 2026-12-24
+tags: [digest, auto, hf-papers, openai, qbitai]
+category: paper
+cover: "/photos/uploads/baokemeng/baokemeng-03.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · Catch up on today's highlights in 30 seconds</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Hugging Face released 6 cutting-edge technical papers today, covering core fields including world models, optimizers, MLP architectures and more</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">OpenAI released technical progress related to world animation; Baidu and Wuyuan Technology launched embodied computing infrastructure and general physics foundation models respectively</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">The WAIC Hong Kong Conference was held focusing on the next stage of AI development, with scientific research, computing power and industrial deployment as the core discussion focuses of this session</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧠 Cutting-edge Research</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🌍 World Model</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">⚡ Computing Infrastructure</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🏭 Industrial Deployment</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">📢 Industry Conference</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.35528" target="_blank" rel="noopener noreferrer">Atlas: Persistent Spatial Memory for Map-Grounded World Generation</a>
+
+*HF ★ 2 · Alexander Pondaven, Jenny Seidenschwarz, Sirish Srinivasan… · [HF Mirror](https://huggingface.co/papers/2612.35528)*
+
+To address the issues of inconsistent content when existing world models for interactive generation environments revisit old areas, as well as high cost and easy obsolescence of past frame retrieval, this paper proposes the Atlas framework: it jointly generates first-person perspective and abstract top-down maps, binds memory to map locations, and performs read, write and update operations by location rather than time. In Minecraft village scenarios, its accuracy of reproducing previously seen creatures when revisiting reaches 77%, far higher than the maximum baseline level of 21%. It also supports dynamic scene updates and multi-role shared memory.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.35528" />
+
+## <a href="https://arxiv.org/abs/2612.23584" target="_blank" rel="noopener noreferrer">A Gated MLP Is a Mixture of Rank-1 Experts</a>
+
+*HF ★ 4 · Brandon Hsu · [HF Mirror](https://huggingface.co/papers/2612.23584)*
+
+This study confirms the equivalent relationship between gated MLP and commonly used Mixture of Experts (MoE) layers: a gated MLP with a hidden width of m is equivalent to an MoE with m rank-1 experts and a routing function consistent with the gating of the gated MLP, which is compatible with any activation function and top-k routing. The reverse is also true: an MoE with gated MLP experts can be implemented via a single-width gated MLP plus routing, and the only difference between the two lies in design choices for expert expressiveness and gating sparsity.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.23584" />
+
+## <a href="https://arxiv.org/abs/2612.32866" target="_blank" rel="noopener noreferrer">ZipSRAdamW: Masterless 4-Bit AdamW via Emb32/LN32 Protection, Zero-Division Preconditioner-Space Stochastic Rounding, and Single-Pass Fused Triton Kernels</a>
+
+*HF ★ 0 · Lngel Kyo · [HF Mirror](https://huggingface.co/papers/2612.32866)*
+
+To address the pain point that existing 4-bit AdamW still requires retaining FP32 master copies, leading to high memory usage, this paper proposes ZipSRAdamW, a masterless 4-bit optimizer: it is implemented with Emb32/LN32 protection, zero-division prevention stochastic rounding in preconditioner space, and single-pass fused Triton kernels, reducing memory usage to 3.1~3.7 bytes per parameter. Its speed is up to 2.68 times higher than FP32 AdamW, and up to 14.3 times higher than the torchao 4-bit solution. Only 24G of video memory is needed to run training for 6.7 billion parameters, with negligible accuracy loss.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.32866" />
+
+## <a href="https://arxiv.org/abs/2612.37697" target="_blank" rel="noopener noreferrer">VoxWM: A Self-Evolving Voxel World Model</a>
+
+*HF ★ 4 · Xingjian Tian, Zhehan Tan, Hongyi Chen… · [HF Mirror](https://huggingface.co/papers/2612.37697)*
+
+To address the pain point that existing interactive world models struggle to balance unbounded spatial persistence, editing fidelity, autonomous evolution and drift-free observation, this study proposes VoxWM, a self-evolving voxel world model. It adopts a decoupled paradigm, uses an unbounded explicit global voxel map as the only cross-module interface, and is paired with three types of neural operators to realize spatial expansion, physical evolution and single-frame rendering. Experiments show that its long-term revisit error is reduced by 76%~81%, editing retention rate reaches 100%, off-screen evolution accuracy is improved by 3.4~4.4 times, verifying the effectiveness of the architecture.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.37697" />
+
+## <a href="https://arxiv.org/abs/2612.29375" target="_blank" rel="noopener noreferrer">WAMology: What Matters in World Action Modeling</a>
+
+*HF ★ 2 · Elie Aljalbout, Moritz Reuss, Alperen Degirmenci… · [HF Mirror](https://huggingface.co/papers/2612.29375)*
+
+This study addresses the lack of systematic verification for World Action Model (WAM) design: more than 200 sets of policies were trained, over 3 million closed-loop tests were completed, the role of core components was dissected, and optimization directions for loss design, video pretraining adaptation scenarios, future observation correlation, and visual representation were clarified. The 1.3B parameter WAM developed based on the conclusions won first place in 3 robot benchmarks, with training computing power only 1/15 of that of the second-best model, providing an efficient WAM construction solution for the industry.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.29375" />
+
+# OpenAI
+
+## <a href="https://openai.com/index/animating-worlds" target="_blank" rel="noopener noreferrer">Animating worlds</a>
+
+*OpenAI*
+
+This research titled *Animating Worlds* focuses on the application of AI technology in the animation creation field. It deeply breaks down the path for artists to use AI tools to complete fully editable animation creation and refined polishing, providing feasible technical application ideas for creators to balance production efficiency, retain creative freedom and lower production thresholds, with both practical guidance and industrial reference value.
+
+<FeedbackButtons lang="en" slug="item:openai-blog-animating-worlds" />
+
+# QbitAI
+
+## <a href="https://www.qbitai.com/2026/12/519073.html" target="_blank" rel="noopener noreferrer">Building infrastructure for large-scale deployment of physics AI: Baidu Baige accelerates embodied model operation</a>
+
+*QbitAI*
+
+In December, Baidu Intelligent Cloud held an embodied intelligence industry exchange meeting, focusing on the infrastructure pain points of large-scale deployment of physics AI. Baidu Baige has made targeted optimizations: at the data layer, the processing pipeline is reconstructed to improve computing power utilization, which has supported customers to process more than one million video clips per day; at the training layer, the LoongForge framework adapted to heterogeneous computing power is open-sourced, and the end-to-end training speed of mainstream embodied models is up to 4.38 times faster, greatly reducing costs and accelerating model iteration.
+
+<FeedbackButtons lang="en" slug="item:qbitai-519073" />
+
+## <a href="https://www.qbitai.com/2026/12/519067.html" target="_blank" rel="noopener noreferrer">Wuyuan Technology releases TensorAxiom, pushing industrial simulation into the era of general physics foundation models</a>
+
+*QbitAI*
+
+Wuyuan Technology recently released TensorAxiom, a general physics foundation model. This product explores a new scaling technology route in the physics AI field, breaking through the limitations of traditional simulation that relies on customized models and has high deployment costs. Currently, it has reached industrial-grade application accuracy in all 30 different simulation tasks across 12 industry sectors, marking that the industrial simulation field has officially entered a new development stage of general physics foundation models.
+
+<FeedbackButtons lang="en" slug="item:qbitai-519067" />
+
+## <a href="https://www.qbitai.com/2026/12/519046.html" target="_blank" rel="noopener noreferrer">WAIC Hong Kong Conference focuses on the next stage of AI, with scientific research, computing power and industrial deployment as core focuses</a>
+
+*QbitAI*
+
+The 2027 World Artificial Intelligence Conference Hong Kong Station recently concluded. Government, industry, academic and research sectors judged that AI industry competition has moved away from competition around single model generation capabilities to competition of comprehensive capabilities such as problem discovery, computing power efficiency, scenario deployment, and compliance governance. Currently, AI scientific research has entered an era of abundance, with the core bottleneck shifting from generation supply to high-quality problem screening. The three "more" proposals put forward by John Lee Ka-chiu provide a consensus framework for the next stage of industrial development.
+
+<FeedbackButtons lang="en" slug="item:qbitai-519046" />
