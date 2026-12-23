@@ -17,11 +17,19 @@ export type TravelGuide = {
   scope: "complete" | "segment";
   scopeLabel: "完整行程" | "返程接驳段";
   status: "planning";
+  relatedTo?: string;
+  relatedLabel?: string;
+  catalogLabel?: string;
 };
 
 export type TravelGuideFilters = {
   destination?: TravelGuide["destination"];
   scope?: TravelGuide["scope"];
+};
+
+export type TravelCatalogItem = {
+  guide: TravelGuide;
+  related: TravelGuide[];
 };
 
 /**
@@ -70,6 +78,7 @@ export const travelGuides: TravelGuide[] = [
     scope: "complete",
     scopeLabel: "完整行程",
     status: "planning",
+    catalogLabel: "当前执行",
   },
   {
     lang: "zh",
@@ -90,6 +99,8 @@ export const travelGuides: TravelGuide[] = [
     scope: "complete",
     scopeLabel: "完整行程",
     status: "planning",
+    relatedTo: "ali-grand-loop-lhasa-return-2026",
+    relatedLabel: "定日不放行时的绕证备用",
   },
   {
     lang: "zh",
@@ -190,6 +201,8 @@ export const travelGuides: TravelGuide[] = [
     scope: "complete",
     scopeLabel: "完整行程",
     status: "planning",
+    relatedTo: "ali-grand-loop-lhasa-return-2026",
+    relatedLabel: "13 天原始版",
   },
 ];
 
@@ -199,4 +212,42 @@ export function getTravelGuides(lang: "zh" | "en", filters: TravelGuideFilters =
     .filter((guide) => !filters.destination || guide.destination === filters.destination)
     .filter((guide) => !filters.scope || guide.scope === filters.scope)
     .sort((a, b) => b.date.localeCompare(a.date));
+}
+
+export function buildTravelGuideCatalog(
+  guides: TravelGuide[],
+  filters: TravelGuideFilters = {},
+): TravelCatalogItem[] {
+  const bySlug = new Map(guides.map((guide) => [guide.slug, guide]));
+
+  for (const guide of guides) {
+    if (!guide.relatedTo) {
+      if (guide.relatedLabel) throw new Error(`${guide.slug} 主路书不能单独填写 relatedLabel`);
+      continue;
+    }
+    if (guide.relatedTo === guide.slug) throw new Error(`${guide.slug} 不能关联自身`);
+    if (!guide.relatedLabel) throw new Error(`${guide.slug} 缺少 relatedLabel`);
+    const primary = bySlug.get(guide.relatedTo);
+    if (!primary) throw new Error(`${guide.slug} 找不到主路书 ${guide.relatedTo}`);
+    if (primary.relatedTo) throw new Error(`${guide.slug} 不支持多级关联`);
+    if (primary.lang !== guide.lang) throw new Error(`${guide.slug} 与主路书语言不一致`);
+    if (primary.destination !== guide.destination) throw new Error(`${guide.slug} 与主路书终点不一致`);
+    if (primary.scope !== guide.scope) throw new Error(`${guide.slug} 与主路书行程范围不一致`);
+  }
+
+  return guides
+    .filter((guide) => !guide.relatedTo)
+    .filter((guide) => !filters.destination || guide.destination === filters.destination)
+    .filter((guide) => !filters.scope || guide.scope === filters.scope)
+    .map((guide) => ({
+      guide,
+      related: guides.filter((candidate) => candidate.relatedTo === guide.slug),
+    }));
+}
+
+export function getTravelGuideCatalog(
+  lang: "zh" | "en",
+  filters: TravelGuideFilters = {},
+): TravelCatalogItem[] {
+  return buildTravelGuideCatalog(getTravelGuides(lang), filters);
 }
