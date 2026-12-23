@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 import {
@@ -91,4 +92,15 @@ test("catalog rejects incomplete or inconsistent relations", () => {
     () => buildTravelGuideCatalog([primary, { ...permit, scope: "segment", scopeLabel: "返程接驳段" }]),
     /行程范围/,
   );
+});
+
+test("hike template renders catalog articles with separate primary and related links", async () => {
+  const section = await readFile(new URL("../src/pages/hike/index.astro", import.meta.url), "utf8");
+  assert.match(section, /getTravelGuideCatalog/);
+  assert.match(section, /\{catalogItems\.map\(\(\{ guide, related \}, index\) =>/);
+  assert.match(section, /<article[\s\S]*?data-route-card=\{guide\.slug\}/);
+  assert.match(section, /class="route-card__main"/);
+  assert.match(section, /data-related-count=\{related\.length\}/);
+  assert.match(section, /class="route-card__related"/);
+  assert.match(section, /href=\{item\.href\}/);
 });

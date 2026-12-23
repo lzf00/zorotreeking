@@ -2,17 +2,18 @@
 import { siteDateString } from "@/lib/site-date";
 import { getCollection } from "astro:content";
 import BaseLayout from "@/layouts/BaseLayout.astro";
-import { getTravelGuides } from "@/data/travel-guides";
+import { getTravelGuideCatalog } from "@/data/travel-guides";
 import { useTranslations, pathWithLang } from "@/i18n/ui";
 
 const lang = "zh" as const;
 const t = useTranslations(lang);
-const guides = getTravelGuides(lang);
+const catalogItems = getTravelGuideCatalog(lang);
+const relatedCount = catalogItems.reduce((sum, item) => sum + item.related.length, 0);
 const destinationFilters = [
-  { key: "all", label: "全部路线", count: guides.length },
-  { key: "lhasa", label: "拉萨闭环", count: guides.filter((guide) => guide.destination === "lhasa").length },
-  { key: "lanzhou", label: "兰州还车", count: guides.filter((guide) => guide.destination === "lanzhou").length },
-  { key: "chengdu", label: "成都方向", count: guides.filter((guide) => guide.destination === "chengdu").length },
+  { key: "all", label: "全部路线", count: catalogItems.length },
+  { key: "lhasa", label: "拉萨闭环", count: catalogItems.filter(({ guide }) => guide.destination === "lhasa").length },
+  { key: "lanzhou", label: "兰州还车", count: catalogItems.filter(({ guide }) => guide.destination === "lanzhou").length },
+  { key: "chengdu", label: "成都方向", count: catalogItems.filter(({ guide }) => guide.destination === "chengdu").length },
 ] as const;
 const routeAccents = ["#176d73", "#a94430", "#b57d19", "#315f45", "#76502d", "#425b82"];
 const travelStatusLabel = { planning: "规划中" } as const;
@@ -52,7 +53,7 @@ const diffColor = {
         </div>
       </div>
       <div class="hidden lg:block border-l border-[var(--border)] pl-7 pb-2">
-        <div class="text-4xl font-serif text-section-hike">{guides.length + hikes.length}</div>
+        <div class="text-4xl font-serif text-section-hike">{catalogItems.reduce((sum, item) => sum + 1 + item.related.length, hikes.length)}</div>
         <div class="mt-1 text-xs font-mono uppercase tracking-[0.16em] text-[var(--text-tertiary)]">Journeys archived</div>
         <p class="mt-5 text-sm leading-relaxed text-[var(--text-secondary)]">攻略会随路况、季节和实际经验继续修订。</p>
       </div>
@@ -65,7 +66,9 @@ const diffColor = {
         <div class="text-[10px] font-mono uppercase tracking-[0.18em] text-[var(--text-tertiary)]">Self-drive roadbooks</div>
         <h2 class="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight">自驾路线</h2>
       </div>
-      <span class="text-sm text-[var(--text-tertiary)]" data-route-result-count aria-live="polite">{guides.length} 条独立路线</span>
+      <span class="text-sm text-[var(--text-tertiary)]" data-route-result-count aria-live="polite">
+        {catalogItems.length} 条主路线 · {relatedCount} 份关联路书
+      </span>
     </div>
 
     <div class="route-catalog" data-route-catalog>
@@ -88,35 +91,47 @@ const diffColor = {
       </div>
 
       <div class="route-card-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {guides.map((guide, index) => (
-        <a
-          href={guide.href}
+      {catalogItems.map(({ guide, related }, index) => (
+        <article
           class="route-card group"
           style={`--route-accent:${routeAccents[index % routeAccents.length]}`}
           data-route-card={guide.slug}
           data-route-destination={guide.destination}
           data-route-scope={guide.scope}
+          data-related-count={related.length}
         >
-          <div class="route-card__top">
-            <span>ROUTE {String(index + 1).padStart(2, "0")}</span>
-            <span>{guide.scopeLabel}</span>
-          </div>
-          <h3>{guide.title}</h3>
-          <p>{guide.description}</p>
-          <div class="route-card__path" title={guide.route.join(" → ")}>{guide.route.join(" → ")}</div>
-          <div class="route-card__meta">
-            <span class="route-card__destination">终点 {guide.destinationLabel}</span>
-            <span>{guide.season}</span>
-            <span>{guide.days} 天</span>
-            <span>约 {guide.distanceKm.toLocaleString()} km</span>
-            <span>{guide.travelMode}</span>
-          </div>
-          <div class="route-card__action">
-            <span>打开独立路书</span>
-            <small>{travelStatusLabel[guide.status]} · 更新 {guide.updated.slice(5).replace("-", ".")}</small>
-            <b aria-hidden="true">↗</b>
-          </div>
-        </a>
+          <a href={guide.href} class="route-card__main">
+            <div class="route-card__top">
+              <span>ROUTE {String(index + 1).padStart(2, "0")}</span>
+              <span>{guide.catalogLabel ?? guide.scopeLabel}</span>
+            </div>
+            <h3>{guide.title}</h3>
+            <p>{guide.description}</p>
+            <div class="route-card__path" title={guide.route.join(" → ")}>{guide.route.join(" → ")}</div>
+            <div class="route-card__meta">
+              <span class="route-card__destination">终点 {guide.destinationLabel}</span>
+              <span>{guide.season}</span>
+              <span>{guide.days} 天</span>
+              <span>约 {guide.distanceKm.toLocaleString()} km</span>
+              <span>{guide.travelMode}</span>
+            </div>
+            <div class="route-card__action">
+              <span>打开独立路书</span>
+              <small>{travelStatusLabel[guide.status]} · 更新 {guide.updated.slice(5).replace("-", ".")}</small>
+              <b aria-hidden="true">↗</b>
+            </div>
+          </a>
+          {related.length > 0 && (
+            <nav class="route-card__related" aria-label={`${guide.title}的关联路书`}>
+              <span>关联路书</span>
+              <ul>
+                {related.map((item) => (
+                  <li><a href={item.href}>{item.relatedLabel} ↗</a></li>
+                ))}
+              </ul>
+            </nav>
+          )}
+        </article>
       ))}
       </div>
     </div>
@@ -165,15 +180,19 @@ const diffColor = {
 
     const applyFilter = (destination: string) => {
       let visibleCount = 0;
+      let visibleRelated = 0;
       for (const card of cards) {
         const visible = destination === "all" || card.dataset.routeDestination === destination;
         card.hidden = !visible;
-        if (visible) visibleCount += 1;
+        if (visible) {
+          visibleCount += 1;
+          visibleRelated += Number(card.dataset.relatedCount ?? 0);
+        }
       }
       for (const button of buttons) {
         button.setAttribute("aria-pressed", String(button.dataset.routeFilter === destination));
       }
-      resultCount.textContent = `${visibleCount} 条路线`;
+      resultCount.textContent = `${visibleCount} 条主路线 · ${visibleRelated} 份关联路书`;
     };
 
     for (const button of buttons) {
@@ -257,7 +276,45 @@ const diffColor = {
     border-color: color-mix(in srgb, var(--route-accent) 45%, #d2c8b4);
     box-shadow: 0 22px 48px rgba(23, 32, 29, .12);
   }
-  .route-card:focus-visible { outline: 3px solid var(--route-accent); outline-offset: 4px; }
+  .route-card__main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    color: inherit;
+  }
+  .route-card__main:focus-visible { outline: 3px solid var(--route-accent); outline-offset: 4px; }
+  .route-card__related {
+    margin-top: 1rem;
+    border-top: 1px solid rgba(23, 32, 29, .14);
+    padding-top: .85rem;
+  }
+  .route-card__related > span {
+    color: #62685f;
+    font: 600 .65rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .route-card__related ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem .9rem;
+    margin: .35rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .route-card__related a {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    color: #315f45;
+    font-size: .75rem;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: .2em;
+  }
+  .route-card__related a:focus-visible { outline: 3px solid var(--route-accent); outline-offset: 3px; }
+  @media (max-width: 640px) {
+    .route-card__related > span,
+    .route-card__related a { font-size: 12px; line-height: 1.55; }
+  }
   .route-card__top {
     display: flex;
     justify-content: space-between;
@@ -274,7 +331,7 @@ const diffColor = {
     line-height: 1.08;
     letter-spacing: -.035em;
   }
-  .route-card > p { margin: 1rem 0 0; color: #61665f; font-size: .875rem; line-height: 1.75; }
+  .route-card__main > p { margin: 1rem 0 0; color: #61665f; font-size: .875rem; line-height: 1.75; }
   .route-card__path {
     margin-top: 1.25rem;
     overflow: hidden;

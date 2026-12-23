@@ -102,7 +102,7 @@ test("Ali travel guide is indexed and keeps its complete standalone roadbook", a
   assert.equal(new Set(guides.map((guide) => guide.href)).size, guides.length);
 
   const section = await readFile(new URL("../src/pages/hike/index.astro", import.meta.url), "utf8");
-  assert.match(section, /\{guides\.map\(\(guide, index\) =>/);
+  assert.match(section, /\{catalogItems\.map\(\(\{ guide, related \}, index\) =>/);
   assert.match(section, /href=\{guide\.href\}/);
   assert.match(section, /data-route-card=\{guide\.slug\}/);
   assert.doesNotMatch(stripComments(section), /decisionGuides|featuredGuide|<AliGrandLoopGuide/);
