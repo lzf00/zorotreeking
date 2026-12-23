@@ -206,7 +206,9 @@ Windows 打开 PowerShell；macOS/Linux 打开“终端”。输入：
 ssh-keygen -t ed25519 -C "chou"
 ```
 
-询问保存位置时直接回车使用默认值。已有同名密钥时不要覆盖，先把原文件备份或换一个文件名。密码短语可以自行设置并妥善保存。
+询问保存位置时直接回车使用默认值。密码短语可以自行设置并妥善保存。
+
+如果提示 `id_ed25519` 已存在，**不要覆盖，也不要换一把钥匙后继续照抄本说明**。你可以直接把已有的 `id_ed25519.pub` 公钥发给管理员；如果不想共用这把已有密钥，先联系管理员，再由管理员给你匹配自定义密钥路径的命令。
 
 Windows 查看公钥：
 
@@ -267,8 +269,13 @@ cd /root/chou
 mkdir my-first-project
 cd my-first-project
 git init
+printf '# 我的第一个项目\n' > README.md
+git config user.name "这里换成你的名字"
+git config user.email "这里换成你的邮箱"
 git status
 ```
+
+`README.md` 是第一个可提交文件。两条 `git config` 只修改当前项目，不影响服务器上的其他项目；请把中文占位文字换成自己的信息。
 
 如果是已有 Python 项目，在项目目录创建独立虚拟环境：
 
@@ -312,12 +319,16 @@ chmod 600 .env
 
 服务必须绑定 `127.0.0.1`，端口使用 `43000`。不要绑定 `0.0.0.0`，不要使用 80/443/8800 等现有端口。
 
-一个用于熟悉流程的 Python 静态服务示例：
+一个用于熟悉流程的 Python 静态服务示例。**只允许发布专用 `public/` 子目录**：
 
 ```bash
 cd /root/chou/my-first-project
-python3 -m http.server 43000 --bind 127.0.0.1
+mkdir -p public
+printf '<h1>我的第一个页面</h1>\n' > public/index.html
+python3 -m http.server 43000 --bind 127.0.0.1 --directory public
 ```
+
+不要从包含 `.env`、私钥、`.git` 或其他项目文件的目录直接启动 `http.server`，否则这些文件可能被访问。即使绑定 `127.0.0.1`，服务器本机的其他用户也可能访问该端口，所以 `public/` 里只能放可以公开的静态文件。
 
 看到服务启动后，保持这个终端运行。它只在服务器本机可访问，不会直接暴露公网。
 
