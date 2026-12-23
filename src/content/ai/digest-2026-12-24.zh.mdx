@@ -1,0 +1,107 @@
+---
+lang: zh
+translationKey: digest-2026-12-24
+title: "AI 每日精选 · 2026-12-24"
+description: "9 篇论文 · 多源聚合 + AI 摘要"
+date: 2026-12-24
+tags: [digest, auto, hf-papers, openai, qbitai]
+category: paper
+cover: "/photos/uploads/baokemeng/baokemeng-03.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · 30 秒看完今日</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Hugging Face当日公布6篇前沿技术论文，覆盖世界模型、优化器、MLP架构等核心领域</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">OpenAI发布世界动画相关技术进展，百度、物原科技分别推出具身算力基建与通用物理基础模型</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">WAIC香港大会召开聚焦AI下一程，科研、算力与产业落地成为本次会议核心讨论焦点</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧠 前沿研究</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🌍 世界模型</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">⚡ 算力基建</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🏭 产业落地</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">📢 行业会议</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.35528" target="_blank" rel="noopener noreferrer">Atlas: Persistent Spatial Memory for Map-Grounded World Generation</a>
+
+*HF ★ 2 · Alexander Pondaven, Jenny Seidenschwarz, Sirish Srinivasan… · [HF 镜像](https://huggingface.co/papers/2612.35528)*
+
+针对现有交互式生成环境的世界模型重访旧区域时内容不一致、过往帧检索成本高且易过时的问题，本文提出Atlas框架：联合生成第一人称视角与抽象俯视地图，将内存与地图位置绑定，按位置而非时间读写更新。在Minecraft村庄场景中，其重访复现过往生物的准确率达77%，远高于基线最高21%的水平，还支持动态场景更新、多角色共享内存。
+
+<FeedbackButtons slug="item:arxiv-2612.35528" />
+
+## <a href="https://arxiv.org/abs/2612.23584" target="_blank" rel="noopener noreferrer">A Gated MLP Is a Mixture of Rank-1 Experts</a>
+
+*HF ★ 4 · Brandon Hsu · [HF 镜像](https://huggingface.co/papers/2612.23584)*
+
+本研究探明门控MLP与常用的专家混合（MoE）层存在等价关联：隐藏宽度为m的门控MLP，等价于含m个秩1专家、路由函数与门控MLP门控一致的MoE，适配任意激活函数与top-k路由。反向也成立，专家为门控MLP的MoE可通过单宽门控MLP加路由实现，二者差异仅在专家表达力、门控稀疏度的设计选择。
+
+<FeedbackButtons slug="item:arxiv-2612.23584" />
+
+## <a href="https://arxiv.org/abs/2612.32866" target="_blank" rel="noopener noreferrer">ZipSRAdamW: Masterless 4-Bit AdamW via Emb32/LN32 Protection, Zero-Division Preconditioner-Space Stochastic Rounding, and Single-Pass Fused Triton Kernels</a>
+
+*HF ★ 0 · Lngel Kyo · [HF 镜像](https://huggingface.co/papers/2612.32866)*
+
+针对现有4位AdamW仍需保留FP32主副本、显存占用高的痛点，本文提出无主副本的4位优化器ZipSRAdamW：采用Emb32/LN32保护、预条件空间防零除随机舍入、单遍融合Triton核实现，显存占用降至每参数3.1~3.7字节，速度较FP32 AdamW最高提2.68倍、超torchao 4位方案最高14.3倍，24G显存即可运行67亿参数训练，精度损失可忽略。
+
+<FeedbackButtons slug="item:arxiv-2612.32866" />
+
+## <a href="https://arxiv.org/abs/2612.37697" target="_blank" rel="noopener noreferrer">VoxWM: A Self-Evolving Voxel World Model</a>
+
+*HF ★ 4 · Xingjian Tian, Zhehan Tan, Hongyi Chen… · [HF 镜像](https://huggingface.co/papers/2612.37697)*
+
+针对现有交互世界模型难以兼顾无界空间持久、编辑保真、自主演化、无漂移观测的痛点，该研究提出自演化体素世界模型VoxWM，采用解耦范式，以无界显式全局体素地图为唯一跨模块接口，搭配三类神经算子实现空间扩展、物理演化与单帧渲染。实验显示其长时重访误差降76%~81%，编辑留存率100%，屏外演化精度提3.4~4.4倍，架构有效性获验证。
+
+<FeedbackButtons slug="item:arxiv-2612.37697" />
+
+## <a href="https://arxiv.org/abs/2612.29375" target="_blank" rel="noopener noreferrer">WAMology: What Matters in World Action Modeling</a>
+
+*HF ★ 2 · Elie Aljalbout, Moritz Reuss, Alperen Degirmenci… · [HF 镜像](https://huggingface.co/papers/2612.29375)*
+
+本研究针对世界动作模型（WAM）设计缺乏系统验证的问题，训练200余套策略、完成300万次闭环测试，拆解核心组件作用，明确了损失设计、视频预训练适配场景、未来观测关联、视觉表示的优化方向。基于结论产出的1.3B参数WAM在3项机器人基准夺冠，训练算力仅为次优模型的1/15，为行业提供高效WAM构建方案。
+
+<FeedbackButtons slug="item:arxiv-2612.29375" />
+
+# OpenAI
+
+## <a href="https://openai.com/index/animating-worlds" target="_blank" rel="noopener noreferrer">Animating worlds</a>
+
+*OpenAI*
+
+这篇题为《动态世界生成》的研究，聚焦AI技术在动画创作领域的落地应用，深度拆解艺术家可借助AI工具完成全可编辑动画创作、精细化打磨的路径，为创作者兼顾生产效率、保留创作自由度、降低制作门槛，提供了可行的技术应用思路，兼具实操指导与产业参考价值。
+
+<FeedbackButtons slug="item:openai-blog-animating-worlds" />
+
+# 量子位
+
+## <a href="https://www.qbitai.com/2026/12/519073.html" target="_blank" rel="noopener noreferrer">面向物理AI规模化落地打造基础设施 百度百舸让具身模型更快跑起来</a>
+
+*量子位*
+
+12月百度智能云举办具身智能行业交流会，聚焦物理AI规模化落地的基础设施痛点。百度百舸针对性优化：数据层重构处理管线，提升算力利用率，已支撑客户日处理超百万视频片段；训练层开源适配异构算力的LoongForge框架，主流具身模型端到端训练加速最高达4.38倍，大幅降本提速模型迭代。
+
+<FeedbackButtons slug="item:qbitai-519073" />
+
+## <a href="https://www.qbitai.com/2026/12/519067.html" target="_blank" rel="noopener noreferrer">物原科技发布 TensorAxiom，推动工业仿真迈入通用物理基础模型时代</a>
+
+*量子位*
+
+物原科技近日发布通用物理基础模型TensorAxiom，该产品探索物理AI领域全新的Scaling技术路线，突破传统仿真依赖定制化模型、落地成本高的局限，目前已在12个行业领域的30项不同仿真任务中全部达到工业级应用精度，标志着工业仿真领域正式迈入通用物理基础模型的全新发展阶段。
+
+<FeedbackButtons slug="item:qbitai-519067" />
+
+## <a href="https://www.qbitai.com/2026/12/519046.html" target="_blank" rel="noopener noreferrer">WAIC香港大会聚焦AI下一程，科研、算力与产业落地成焦点</a>
+
+*量子位*
+
+2027世界人工智能大会香港站近日收官，政产学研各界研判AI产业竞争已脱离单一模型生成能力比拼，转向问题发掘、算力效率、场景落地、合规治理等综合能力角逐。当前AI科研进入丰裕时代，核心瓶颈从生成供给转向优质问题筛选，李家超提出的三个“更多”为下一阶段产业发展提供了共识框架。
+
+<FeedbackButtons slug="item:qbitai-519046" />
