@@ -1,7 +1,7 @@
 # 生产服务器 chou 开发权限与分级清理设计
 
 - 日期：2026-12-23
-- 状态：用户已批准方案 A，待书面规格复核
+- 状态：方案 A 已实施并完成服务器本地权限验证；朋友公钥、真实 SSH 验收和清理待后续确认
 - 服务器：`root@110.40.142.199`，OpenCloudOS 9.4，4 vCPU / 3.6GiB 内存 / 40GB 系统盘
 - 范围：只读巡检、创建锁定普通账号、准备 `/root/chou` 与新手说明、验证隔离；清理由用户另行逐项确认
 
@@ -39,7 +39,7 @@
 - 使用系统 `useradd` 创建 home，不手工伪造 `/etc/passwd`。
 - 密码保持锁定，不生成或传播密码。
 - 不加入 `wheel`、`docker` 或其他特权组。
-- 不配置 sudo 规则；`sudo -n -l` 应失败。
+- 不配置 sudo 规则；`sudo -n -l` 应失败，root 还必须通过 `sudo -l -U chou` 核对明确的拒绝输出，排除“仅因缺少交互认证而失败”。实测 sudo 1.9.15 即使打印拒绝也可能返回 0，因此只信明确文本，不依赖返回码。
 - 用户先建但无 `authorized_keys`，因此不能 SSH 登录；朋友公钥后补时再单独验证真实登录。
 
 ### 3.2 工作区和 `/root` ACL
@@ -63,6 +63,7 @@ KbdInteractiveAuthentication no
 AllowAgentForwarding no
 X11Forwarding no
 AllowTcpForwarding local
+AllowStreamLocalForwarding no
 PermitOpen 127.0.0.1:43000
 PermitListen none
 ```
@@ -71,7 +72,7 @@ PermitListen none
 
 - 只允许公钥，禁止密码和键盘交互密码；
 - 禁止把本地 SSH agent 转发到服务器，禁止 X11；
-- 禁止远程监听转发；本地转发只允许目标 `127.0.0.1:43000`；
+- 禁止 Unix socket 转发和远程监听转发；本地 TCP 转发只允许目标 `127.0.0.1:43000`；
 - 不提供 root、Docker、系统服务或公网部署能力。
 
 实施前必须读取 `/etc/ssh/sshd_config` 和现有 drop-in 的 Include/Match 顺序。若使用 `/etc/ssh/sshd_config.d/99-chou.conf`，在 Match User 块后以 `Match all` 正确终止，避免把后续全局配置误吸入 chou 块。
@@ -113,11 +114,12 @@ PermitListen none
 - `getfacl /root` 只新增 `user:chou:--x`，other 仍无权限；
 - 以 chou 身份在工作区创建、读取、修改和删除一个测试文件；
 - chou 能进入工作区，但不能列出 `/root`、读取 `/root/.ssh`、写 `/www`、`/opt`、`/etc` 或访问 Docker socket；
+- 负权限测试必须覆盖实际站点目录/current、AI 后端及源码、wind/traillens/law_firm 工作目录、nginx 站点配置、sshd 配置、passwd、sudoers 和 Docker socket；先确认测试目标存在，避免路径不存在造成假绿；
 - 测试结束后只删除本次创建的临时测试文件，保留说明文件。
 
 ### 6.2 开发端口
 
-以 chou 身份临时启动绑定 `127.0.0.1:43000` 的只读测试 HTTP 服务，root 从本机 curl 验证后按精确 PID 停止。确认不能通过 `PermitListen` 开放远程转发；公钥未安装前不声称真实 SSH 登录已验收。
+以 chou 身份临时启动绑定 `127.0.0.1:43000` 的只读测试 HTTP 服务，root 从本机 curl 验证后由 `timeout 15s` 自动终止并确认端口无残留。确认不能通过 `PermitListen` 开放远程转发；公钥未安装前不声称真实 SSH 登录已验收。
 
 ### 6.3 回滚
 

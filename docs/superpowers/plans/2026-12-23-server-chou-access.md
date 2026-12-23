@@ -75,13 +75,30 @@ getfacl -p /root | awk '$1 == "other::---" {ok=1} END{exit ok?0:1}'
 id -nG chou | awk '{for(i=1;i<=NF;i++) if($i=="wheel" || $i=="docker") exit 1}'
 
 runuser -u chou -- bash -c 'cd /root/chou && test "$(pwd)" = /root/chou'
+test -d /root/.ssh
+protected_paths=(/www /www/wwwroot/zorotreeking /www/wwwroot/zorotreeking/current /www/server/panel/vhost/nginx/zorotreeking.conf /opt /opt/ai-agent /opt/ai-agent/deepseek_chat_app.py /opt/wind-recap /opt/traillens /opt/law_firm_oa /etc /etc/ssh/sshd_config /etc/passwd /etc/sudoers /var/run/docker.sock)
+for protected_path in "${protected_paths[@]}"; do test -e "$protected_path" || fail "missing protected test path: $protected_path"; done
 expect_no runuser -u chou -- ls /root
 expect_no runuser -u chou -- ls /root/.ssh
 expect_no runuser -u chou -- test -w /www
+expect_no runuser -u chou -- test -w /www/wwwroot/zorotreeking
+expect_no runuser -u chou -- test -w /www/wwwroot/zorotreeking/current
+expect_no runuser -u chou -- test -w /www/server/panel/vhost/nginx/zorotreeking.conf
 expect_no runuser -u chou -- test -w /opt
+expect_no runuser -u chou -- test -w /opt/ai-agent
+expect_no runuser -u chou -- test -w /opt/ai-agent/deepseek_chat_app.py
+expect_no runuser -u chou -- test -w /opt/wind-recap
+expect_no runuser -u chou -- test -w /opt/traillens
+expect_no runuser -u chou -- test -w /opt/law_firm_oa
 expect_no runuser -u chou -- test -w /etc
+expect_no runuser -u chou -- test -w /etc/ssh/sshd_config
+expect_no runuser -u chou -- test -w /etc/passwd
+expect_no runuser -u chou -- test -w /etc/sudoers
 expect_no runuser -u chou -- test -w /var/run/docker.sock
 expect_no runuser -u chou -- sudo -n -l
+sudo_output=$(sudo -l -U chou 2>&1 || true)
+printf '%s\n' "$sudo_output"
+if ! printf '%s\n' "$sudo_output" | awk 'BEGIN{IGNORECASE=1} /not allowed|may not run|not permitted/{ok=1} END{exit ok?0:1}'; then fail 'sudo output did not explicitly deny chou'; fi
 
 test ! -e /root/chou/.chou-permission-test
 runuser -u chou -- touch /root/chou/.chou-permission-test
@@ -101,6 +118,7 @@ check_sshd kbdinteractiveauthentication no
 check_sshd allowagentforwarding no
 check_sshd x11forwarding no
 check_sshd allowtcpforwarding local
+check_sshd allowstreamlocalforwarding no
 check_sshd permitopen '127.0.0.1:43000'
 check_sshd permitlisten none
 sshd -t
@@ -266,14 +284,16 @@ pwd
 
 ```bash
 cd /root/chou
-mkdir my-first-project
+test ! -e my-first-project && mkdir my-first-project
 cd my-first-project
 git init
-printf '# 我的第一个项目\n' > README.md
+test ! -e README.md && printf '# 我的第一个项目\n' > README.md
 git config user.name "这里换成你的名字"
 git config user.email "这里换成你的邮箱"
 git status
 ```
+
+如果 `my-first-project` 已存在，第一条命令会失败；**立即停止，不要继续粘贴后面的命令**，换用一个全新的项目目录。`test ! -e` 用来防止覆盖已有 README。
 
 `README.md` 是第一个可提交文件。两条 `git config` 只修改当前项目，不影响服务器上的其他项目；请把中文占位文字换成自己的信息。
 
@@ -324,9 +344,11 @@ chmod 600 .env
 ```bash
 cd /root/chou/my-first-project
 mkdir -p public
-printf '<h1>我的第一个页面</h1>\n' > public/index.html
+test ! -e public/index.html && printf '<h1>我的第一个页面</h1>\n' > public/index.html
 python3 -m http.server 43000 --bind 127.0.0.1 --directory public
 ```
+
+如果 `public/index.html` 已存在，创建示例的命令会失败；保留原文件，直接编辑它或先学会备份，不要强制覆盖。
 
 不要从包含 `.env`、私钥、`.git` 或其他项目文件的目录直接启动 `http.server`，否则这些文件可能被访问。即使绑定 `127.0.0.1`，服务器本机的其他用户也可能访问该端口，所以 `public/` 里只能放可以公开的静态文件。
 
@@ -438,6 +460,7 @@ Match User chou
     AllowAgentForwarding no
     X11Forwarding no
     AllowTcpForwarding local
+    AllowStreamLocalForwarding no
     PermitOpen 127.0.0.1:43000
     PermitListen none
 Match all
@@ -476,6 +499,7 @@ kbdinteractiveauthentication no
 allowagentforwarding no
 x11forwarding no
 allowtcpforwarding local
+allowstreamlocalforwarding no
 permitopen 127.0.0.1:43000
 permitlisten none
 ```
