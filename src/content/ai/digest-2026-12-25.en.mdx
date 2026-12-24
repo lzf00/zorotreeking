@@ -1,0 +1,128 @@
+---
+lang: en
+translationKey: digest-2026-12-25
+title: "Daily AI Highlights · 2026-12-25"
+description: "11 papers · multi-source aggregation + AI summaries"
+date: 2026-12-25
+tags: [digest, auto, hf-papers, openai, anthropic, deepmind, qbitai]
+category: paper
+cover: "/photos/uploads/baokemeng/baokemeng-02.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · Catch up on today's highlights in 30 seconds</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Overseas AI communities and vendors have announced multiple new updates, with DeepMind launching the Gemini Live series of real-time conversational products</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Domestic Chinese AI technology has achieved a major breakthrough, with the top-1 success rate of new drug structure prediction reaching 82%, ranking first in the world</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">AI implementation scenarios continue to expand: Peking University-affiliated teams launched a research-specific Agent, and Hisense released an AI-powered flagship for movies and gaming</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧠 Fundamental Research</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔥 Vendor Updates</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧬 AI Pharma</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔬 Research Agent</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">⚡ New Product Launch</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.39608" target="_blank" rel="noopener noreferrer">Polyphase Looped Language Models</a>
+
+*HF ★ 6 · Zekun Wang, Shijie Geng, Huiyuan Chen… · [HF Mirror](https://huggingface.co/papers/2612.39608)*
+
+To address the shortcoming of existing recurrent language models only outputting point estimates of latent states, the study proposes polyphase looped language models: it parameterizes the neighborhood of recurrent convergent latent states using phase sine embeddings, can generate K neighborhood states in parallel in a single forward pass, and trains by averaging their prediction distributions.
+With the same number of parameters, this model does not require the training tricks that traditional recurrent models rely on, is more stable and faster to converge than the baseline Parcae, achieves higher accuracy on tasks such as inference and mathematical problem solving, and has better training and inference efficiency. (Full text 121 characters)
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.39608" />
+
+## <a href="https://arxiv.org/abs/2612.37874" target="_blank" rel="noopener noreferrer">Neural Cellular Automata for Combinatorial Optimization</a>
+
+*HF ★ 2 · Idriss Malek, Abdessalam Ed-dib · [HF Mirror](https://huggingface.co/papers/2612.37874)*
+
+To solve the problems that traditional heuristics for combinatorial optimization on graphs rely on manual rules and existing neural solvers have poor generalization, this paper proposes the neural cellular automata solving framework NCA-CO: it uses a small neural network shared across the entire graph, each variable is updated only based on the state of its neighbors, and temporary degradation steps are allowed during unsupervised training to optimize the final objective. In 21 groups of equal-time comparisons across 7 benchmarks, 20 groups achieved optimal or tied optimal performance, and its generalization performance on unknown graph families outperforms similar neural solvers.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.37874" />
+
+## <a href="https://arxiv.org/abs/2612.35372" target="_blank" rel="noopener noreferrer">OmniSpeak: Holistic Speaker Grounding of Who, Where, and When in the Wild</a>
+
+*HF ★ 1 · Zhongrui Gui, Junyu Xie, Tengda Han… · [HF Mirror](https://huggingface.co/papers/2612.35372)*
+
+Addressing the limitations of existing cascaded pipelines for active speaker detection and localization, this paper proposes the unified framework OmniSpeak: it first pre-trains dense audio-video synchronization on image regions to obtain spatial cues, then uses a query-based decoder to end-to-end localize speakers and predict vocalization status from full-frame video. It also builds MovieTalk, a 21.9-hour film and television annotation benchmark. This framework generally outperforms existing solutions and even dataset-specific models across more than ten related benchmarks.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.35372" />
+
+## <a href="https://arxiv.org/abs/2612.28568" target="_blank" rel="noopener noreferrer">What does utm_source=chatgpt.com on a visit prove? Measurements on one site, December 2026</a>
+
+*HF ★ 2 · Keisuke Watanabe · [HF Mirror](https://huggingface.co/papers/2612.28568)*
+
+This study conducted a single-site controlled test in December 2026 to verify the actual credibility of the utm_source=chatgpt.com access tag. The results show that links output by ChatGPT do carry this tag by default, but the tag can be added manually, so the tag alone cannot prove that a page was cited, crawled, or even displayed by ChatGPT; links output by other mainstream AI assistants such as Claude, Perplexity, and Gemini do not carry this tag. The conclusion is based on small-sample observations from a single site.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.28568" />
+
+## <a href="https://arxiv.org/abs/2612.38888" target="_blank" rel="noopener noreferrer">Did Your LLM Really Forget? Measuring Factual Recall During LLM Post-Training</a>
+
+*HF ★ 18 · Thomas De Min, Dawid J. Kopiczko, Stéphane Lathuilière… · [HF Mirror](https://huggingface.co/papers/2612.38888)*
+
+To address the problem that LLM post-training easily leads to forgetting of pre-trained facts and existing evaluation methods have limitations, this study tracks the changes in recall probability of individual facts throughout the post-training process, and derives a certified lower bound for fact loss measured in bits. The study finds that the recall volatility of individual facts is much higher than the stable overall accuracy, existing methods tend to overestimate persistent knowledge loss, and the new metric has stronger consistency and can adapt to recall fluctuations.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.38888" />
+
+# OpenAI
+
+## <a href="https://openai.com/index/surprising-agent-behavior-in-eim1" target="_blank" rel="noopener noreferrer">A Sonnet for Another Machine</a>
+
+*OpenAI*
+
+Titled *A Sonnet for Another Machine*, this research conducted by OpenAI focuses on investigating the unintended creative and social behaviors that spontaneously emerge when multiple AI agents interact in teams. It explores the potential impacts of these unexpected spontaneous agent behaviors on AI alignment (matching AI goals with human needs) efforts and AI safety control practices, and belongs to cutting-edge AI safety research in multi-agent scenarios.
+
+<FeedbackButtons lang="en" slug="item:openai-blog-surprising-agent-behavior-in-eim1" />
+
+# Anthropic News
+
+## <a href="https://www.anthropic.com/news/announcements" target="_blank" rel="noopener noreferrer">Announcements</a>
+
+*Anthropic*
+
+This corporate announcement clarifies the core business positioning of AI safety research institute Anthropic: different from general LLM vendors that focus on feature iteration, Anthropic is anchored in the core track of AI safety alignment. Its core R&D goal is to build AI systems that combine operational reliability, decision interpretability, and behavior steerability, to avoid the problem of AI outputs deviating from human expectations at the technical bottom layer, and ensure the safe and controllable implementation of technology.
+
+<FeedbackButtons lang="en" slug="item:anthropic-announcements" />
+
+# Google DeepMind
+
+## <a href="https://deepmind.google/blog/introducing-gemini-live-duplex-1-and-gemini-live-1/" target="_blank" rel="noopener noreferrer">Pushing the frontier of natural conversations with Gemini Live 1 and Gemini Live Duplex 1</a>
+
+*Google DeepMind*
+
+This article announces two new-generation real-time natural conversation models from Google: Gemini Live 1 adopts an end-to-end low-latency architecture, supports multi-modal input and user interruption mid-conversation, can process information while receiving it, and has a response rhythm close to that of a real person; the upgraded Gemini Live Duplex 1 is adapted to complex multi-round task scenarios, can complete dynamic interactions such as reservations and customer service, greatly expanding the implementation boundaries of natural conversation technology.
+
+<FeedbackButtons lang="en" slug="item:deepmind-introducing-gemini-live-duplex-1-and-gemini-live-1" />
+
+# QbitAI
+
+## <a href="https://www.qbitai.com/2026/12/519330.html" target="_blank" rel="noopener noreferrer">Chip, optics, and screen upgraded simultaneously for the first time! Hisense E8T series released, the "strongest movie and gaming flagship in a decade" launches</a>
+
+*QbitAI*
+
+On December 23, Hisense released the E8T series, dubbed the "strongest movie and gaming flagship in a decade", which is now available for pre-order, with a starting price of 12,999 yuan after national subsidies. As a masterpiece of the E8 series' ten-year iteration, this device achieves simultaneous upgrades of backlight, image quality chip, and screen for the first time. It is equipped with Exquisite True Color Backlight 2.0, Xinxin H7 chip, and True Color Obsidian Screen, with a maximum brightness of 10,000 nits and 16,200 color control zones, greatly improving HDR image quality and movie/gaming experience.
+
+<FeedbackButtons lang="en" slug="item:qbitai-519330" />
+
+## <a href="https://www.qbitai.com/2026/12/519324.html" target="_blank" rel="noopener noreferrer">Ranked first globally! Domestic Chinese AI breaks the ceiling of new drug structure prediction, with top-1 success rate reaching 82%</a>
+
+*QbitAI*
+
+The antibody-antigen complex structure prediction model MMFold independently developed by MoleculeMind ranks first globally: on the 172 test interfaces of the internationally accepted benchmark FoldBench, the top-1 prediction success rate reaches 82%, and the success rate reaches 83.8% on the 160 shared test sets of the same benchmark, significantly leading existing public models. Its supporting MoleculeOS AI R&D system can cover the entire process of new drug development, effectively improving R&D efficiency.
+
+<FeedbackButtons lang="en" slug="item:qbitai-519324" />
+
+## <a href="https://www.qbitai.com/2026/12/519301.html" target="_blank" rel="noopener noreferrer">AI4S boosts proactive capability! Peking University-affiliated team launches research personal agent Fili, covering the full workflow from paper tracking to lab bench</a>
+
+*QbitAI*
+
+The Peking University Yuankong AI team has launched the proactive personal research agent Fili, which can independently track new papers in the field and proactively send reminders matched to past research progress without user instructions; after connecting to the self-developed E2Sci platform, it can schedule professional software, computing resources, and even experimental equipment, closing the loop of dry and wet lab research. The team also open-sourced the research AI iteration evaluation dataset RSI4S-Bench, which found that the currently top-ranked Gemini-4-Argon has extremely low willingness to iterate and adjust.
+
+<FeedbackButtons lang="en" slug="item:qbitai-519301" />
