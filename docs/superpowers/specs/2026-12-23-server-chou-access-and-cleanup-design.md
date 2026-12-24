@@ -1,7 +1,7 @@
 # 生产服务器 chou 开发权限与分级清理设计
 
 - 日期：2026-12-23
-- 状态：方案 A 已实施并完成服务器本地权限验证；朋友公钥、真实 SSH 验收和清理待后续确认
+- 状态：账号隔离与高置信度清理已实施并验证；朋友公钥和真实 SSH 登录验收待后续补充
 - 服务器：`root@110.40.142.199`，OpenCloudOS 9.4，4 vCPU / 3.6GiB 内存 / 40GB 系统盘
 - 范围：只读巡检、创建锁定普通账号、准备 `/root/chou` 与新手说明、验证隔离；清理由用户另行逐项确认
 
@@ -128,7 +128,7 @@ PermitListen none
 - 不自动 `userdel -r`，不删除 `/root/chou`，避免误删朋友后续数据。
 - 账号未安装公钥前始终无外部登录能力。
 
-## 7. 分级清理候选（本规格不授权删除）
+## 7. 分级清理候选（原始设计阶段；后续明确授权及结果见第 9 节）
 
 ### 7.1 高置信度、可形成持续策略
 
@@ -163,4 +163,35 @@ PermitListen none
 - 不自动清理任何文件，不停止业务服务，不重装系统，不升级 Node/Python。
 - 不授予 root、sudo、Docker、数据库或公网部署权限，不主动提供或复制其他用户凭证；world-readable 文件的保密边界按第 3.2 节如实说明。
 - 公钥未补前，完成标准是“锁定账号 + 隔离目录 + 说明文件 + 本地身份权限验证通过”，不是“朋友已能登录”。
-- 真实 SSH 登录、公钥吊销流程和清理执行分别在后续用户确认后完成。
+- 真实 SSH 登录和公钥吊销流程仍待朋友公钥；清理已在用户后续明确授权高置信度范围后执行，结果见第 9 节。
+
+## 9. 2026-12-24 实施结果
+
+### 9.1 账号与说明
+
+- 已创建 `chou`（UID 1003），密码状态 LK，仅属于 `chou` 组；无 sudo、Docker 或系统服务权限。
+- `/home/chou` 与 `/root/chou` 均为 `chou:chou` 700；`/root` 仅新增 `user:chou:--x`，other 仍为 `---`。
+- 说明已写入 `/root/chou/README_FIRST.md`，为 `chou:chou` 600；本地副本为 `/Users/liuzf/Documents/Zoro_AI/chou开发说明.md`，两者安装时逐字节一致。
+- 已应用 `/etc/ssh/sshd_config.d/99-chou.conf`，root effective config 前后完全一致；额外补上 `AllowStreamLocalForwarding no`。
+- 完整正负权限脚本和 127.0.0.1:43000 临时 HTTP 测试通过；临时服务已退出。无公钥登录实测为 Permission denied (publickey)。
+
+### 9.2 用户随后明确授权的高置信度清理
+
+| 项目 | 结果 |
+|---|---|
+| 系统盘 | 27GB / 40GB、67% → 18GB / 40GB、45%；可用空间约 14GB → 23GB |
+| `/var/log` | 8.3GB → 1.4GB |
+| BT 面板日志目录 | 约 1.3GB → 109MB |
+| journal | 应用 1GB 上限后自动缩减到 972.4MB；后续显式 vacuum 无需再删除归档 |
+| syslog | messages、secure、cron 通过独立 logrotate 配置 copytruncate + 压缩，保留 7 份，maxsize 100M |
+| BT 面板日志 | error.log、task.log 通过独立 logrotate 配置 copytruncate + 压缩，保留 3 份，maxsize 100M |
+| Docker | 仅清理 500MB 未使用 build cache；镜像仍为 35，容器 11（运行 10），卷 6 |
+| pip / npm / dnf | 缓存分别降至约 36KB / 1.9MB / 4.6MB |
+
+新增持久配置：`/etc/systemd/journald.conf.d/99-zoro-cleanup.conf`、`/etc/logrotate.d/zoro-syslog`、`/etc/logrotate.d/zoro-bt-panel`。
+
+清理后 rsyslog 和 journal 实际写入测试通过，nginx、Docker、AI Agent、SSH、rsyslog、BT 面板均 active，nginx -t 通过。生产首页和 deploy-meta 为 HTTP 200，market/sentiment HTTP 200 且包含 breadth。chou 完整验收再次通过。
+
+清理期间既有自动部署将 current 从 37c617b1 切到后续自动提交 a3434271；最终 current 与生产 meta 均为 a3434271，previous 为 37c617b1，Git 祖先关系已核实，不是清理步骤改写 release。
+
+未触碰未使用 Docker 镜像、站点 release、业务备份、数据库、卷、swap、防火墙、root SSH 策略和 wind 缓存。
