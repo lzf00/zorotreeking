@@ -1,0 +1,128 @@
+---
+lang: zh
+translationKey: digest-2026-12-25
+title: "AI 每日精选 · 2026-12-25"
+description: "11 篇论文 · 多源聚合 + AI 摘要"
+date: 2026-12-25
+tags: [digest, auto, hf-papers, openai, anthropic, deepmind, qbitai]
+category: paper
+cover: "/photos/uploads/baokemeng/baokemeng-02.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · 30 秒看完今日</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">海外AI社区及厂商发布多项新进展，DeepMind推出Gemini Live系列实时对话产品</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">国产AI技术获重大突破，新药结构预测首选成功率达82%，居全球首位</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">AI落地场景持续拓展，北大系推出科研专属Agent，海信发布AI加持影游旗舰</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧠基础研究</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔥厂商动态</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧬AI制药</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔬科研Agent</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">⚡新品发布</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.39608" target="_blank" rel="noopener noreferrer">Polyphase Looped Language Models</a>
+
+*HF ★ 6 · Zekun Wang, Shijie Geng, Huiyuan Chen… · [HF 镜像](https://huggingface.co/papers/2612.39608)*
+
+针对现有循环语言模型仅输出潜态点估计的不足，研究提出多相循环语言模型：用相位正弦嵌入参数化循环收敛潜态的邻域，单次前向即可并行生成K个邻域态，取其预测分布平均值训练。
+同参数量下，该模型无需原有循环模型依赖的训练技巧，比基准Parcae训练更稳、收敛更快，推理、数学解题等任务准确率更高，训练推理效率更优。（全文121字）
+
+<FeedbackButtons slug="item:arxiv-2612.39608" />
+
+## <a href="https://arxiv.org/abs/2612.37874" target="_blank" rel="noopener noreferrer">Neural Cellular Automata for Combinatorial Optimization</a>
+
+*HF ★ 2 · Idriss Malek, Abdessalam Ed-dib · [HF 镜像](https://huggingface.co/papers/2612.37874)*
+
+针对图上组合优化传统启发式依赖人工规则、现有神经求解器泛化性差的问题，本文提出神经元胞自动机求解框架NCA-CO：采用全图共享的小型神经网络，各变量仅依据邻域状态更新，无标签训练时允许临时劣化步以优化最终目标。7个基准的21组等时对比中20组达最优/并列最优，未知图族泛化表现优于同类神经求解器。
+
+<FeedbackButtons slug="item:arxiv-2612.37874" />
+
+## <a href="https://arxiv.org/abs/2612.35372" target="_blank" rel="noopener noreferrer">OmniSpeak: Holistic Speaker Grounding of Who, Where, and When in the Wild</a>
+
+*HF ★ 1 · Zhongrui Gui, Junyu Xie, Tengda Han… · [HF 镜像](https://huggingface.co/papers/2612.35372)*
+
+本文针对现有主动说话人检测、定位级联流程的局限，提出统一框架OmniSpeak：先预训练图像区域密集音视频同步获取空间线索，再通过查询式解码器端到端从全帧视频定位说话人、预测发声状态，还构建了21.9小时的影视标注基准MovieTalk。该框架在十余项相关基准测试中普遍优于现有方案甚至数据集专属模型。
+
+<FeedbackButtons slug="item:arxiv-2612.35372" />
+
+## <a href="https://arxiv.org/abs/2612.28568" target="_blank" rel="noopener noreferrer">What does utm_source=chatgpt.com on a visit prove? Measurements on one site, December 2026</a>
+
+*HF ★ 2 · Keisuke Watanabe · [HF 镜像](https://huggingface.co/papers/2612.28568)*
+
+本研究2026年12月通过单站点对照测试，验证utm_source=chatgpt.com访问标签的实际可信度。结果显示ChatGPT输出的链接确实自带该标签，但标签可人为添加，仅靠标签无法证明页面被ChatGPT引用、爬取甚至展示过；Claude、Perplexity、Gemini等其他主流AI助手输出的链接均不带该标签，结果为单站点小样本观测结论。
+
+<FeedbackButtons slug="item:arxiv-2612.28568" />
+
+## <a href="https://arxiv.org/abs/2612.38888" target="_blank" rel="noopener noreferrer">Did Your LLM Really Forget? Measuring Factual Recall During LLM Post-Training</a>
+
+*HF ★ 18 · Thomas De Min, Dawid J. Kopiczko, Stéphane Lathuilière… · [HF 镜像](https://huggingface.co/papers/2612.38888)*
+
+针对大模型后训练易引发预训练事实遗忘、现有评估方法有局限的问题，该研究跟踪后训练全流程单个事实的召回概率变化，推导了以比特计量的事实损失认证下界。研究发现单事实召回波动远高于稳定的整体准确率，现有方法易高估持续性知识损失，新指标一致性更强、可适配召回波动。
+
+<FeedbackButtons slug="item:arxiv-2612.38888" />
+
+# OpenAI
+
+## <a href="https://openai.com/index/surprising-agent-behavior-in-eim1" target="_blank" rel="noopener noreferrer">A Sonnet for Another Machine</a>
+
+*OpenAI*
+
+这份题为《致另一台机器的十四行诗》的研究由OpenAI开展，核心调研多AI智能体组队交互时自发涌现的非预设创造性、社交类行为，重点探索这类超出预期的智能体自发行为，对AI对齐（即AI目标与人类需求匹配）工作、AI安全管控实践的潜在影响，属于多智能体场景下的AI安全前沿研究。
+
+<FeedbackButtons slug="item:openai-blog-surprising-agent-behavior-in-eim1" />
+
+# Anthropic News
+
+## <a href="https://www.anthropic.com/news/announcements" target="_blank" rel="noopener noreferrer">Announcements</a>
+
+*Anthropic*
+
+这份企业公告明确了AI安全研究机构Anthropic的核心业务定位：区别于侧重功能迭代的通用大模型厂商，Anthropic锚定AI安全对齐核心赛道，核心研发目标是打造兼具运行可靠性、决策可解释性、行为可引导性的AI系统，从技术底层规避AI输出偏离人类预期的问题，保障技术落地的安全可控。
+
+<FeedbackButtons slug="item:anthropic-announcements" />
+
+# Google DeepMind
+
+## <a href="https://deepmind.google/blog/introducing-gemini-live-duplex-1-and-gemini-live-1/" target="_blank" rel="noopener noreferrer">Pushing the frontier of natural conversations with Gemini Live 1 and Gemini Live Duplex 1</a>
+
+*Google DeepMind*
+
+本文发布谷歌两款新一代实时自然对话模型：Gemini Live 1采用端到端低延迟架构，支持多模态输入、用户中途打断，可边接收信息边处理，响应节奏与真人接近；升级版Gemini Live Duplex 1适配复杂多轮任务场景，可完成预约、客服等动态交互，大幅拓展自然对话技术的落地边界。
+
+<FeedbackButtons slug="item:deepmind-introducing-gemini-live-duplex-1-and-gemini-live-1" />
+
+# 量子位
+
+## <a href="https://www.qbitai.com/2026/12/519330.html" target="_blank" rel="noopener noreferrer">芯、光、屏首次同步升级！海信E8T系列发布，“十年最强影游旗舰”登场</a>
+
+*量子位*
+
+12月23日海信发布“十年最强影游旗舰”E8T系列，目前已开启预售，国补后到手价12999元起。作为E8系列十年迭代力作，该机首次实现背光、画质芯片、屏幕同步升级，搭载玲珑真彩背光2.0、信芯H7芯片、真彩黑曜屏，最高10000nits亮度、16200个控色分区，HDR画质与影游体验大幅跃升。
+
+<FeedbackButtons slug="item:qbitai-519330" />
+
+## <a href="https://www.qbitai.com/2026/12/519324.html" target="_blank" rel="noopener noreferrer">全球第一！国产AI打破新药结构预测天花板，首选成功率达82%</a>
+
+*量子位*
+
+分子之心自研的抗体-抗原复合物结构预测模型MMFold登顶全球：在国际通用基准FoldBench的172个测试界面上，Top1预测成功率达82%，160个同基准共享测试集上成功率达83.8%，显著领先现有公开模型。其配套推出的MoleculeOS AI研发系统可覆盖新药研发全流程，有效提升研发效率。
+
+<FeedbackButtons slug="item:qbitai-519324" />
+
+## <a href="https://www.qbitai.com/2026/12/519301.html" target="_blank" rel="noopener noreferrer">AI4S卷起主观能动性！北大系团队推出科研Personal Agent Fili，一路从论文追踪干到实验台</a>
+
+*量子位*
+
+北大元空AI团队推出主动式科研个人智能体Fili，无需用户指令即可自主跟踪领域新论文、匹配过往研究进度主动提醒；接入自研E2Sci平台后可调度专业软件、计算资源乃至实验设备，打通干湿科研闭环。团队还开源科研AI迭代评测集RSI4S-Bench，测得当前综合第一的Gemini-4-Argon迭代调整意愿极低。
+
+<FeedbackButtons slug="item:qbitai-519301" />
