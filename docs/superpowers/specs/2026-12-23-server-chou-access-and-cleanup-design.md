@@ -1,7 +1,7 @@
 # 生产服务器 chou 开发权限与分级清理设计
 
 - 日期：2026-12-23
-- 状态：账号隔离与高置信度清理已实施并验证；朋友公钥和真实 SSH 登录验收待后续补充
+- 状态：账号隔离、清理、朋友公钥安装及真实 SSH/隧道验收均已完成；临时验收凭证已撤销
 - 服务器：`root@110.40.142.199`，OpenCloudOS 9.4，4 vCPU / 3.6GiB 内存 / 40GB 系统盘
 - 范围：只读巡检、创建锁定普通账号、准备 `/root/chou` 与新手说明、验证隔离；清理由用户另行逐项确认
 
@@ -195,3 +195,14 @@ PermitListen none
 清理期间既有自动部署将 current 从 37c617b1 切到后续自动提交 a3434271；最终 current 与生产 meta 均为 a3434271，previous 为 37c617b1，Git 祖先关系已核实，不是清理步骤改写 release。
 
 未触碰未使用 Docker 镜像、站点 release、业务备份、数据库、卷、swap、防火墙、root SSH 策略和 wind 缓存。
+
+## 10. 2026-12-24 朋友公钥安装与真实登录验收
+
+- 朋友公钥指纹：`SHA256:0mV/cNWyGNmgl782CSthflVdUa3bX87AkiOZqhmLFeU`，算法 ED25519。
+- 最终 `/home/chou/.ssh/authorized_keys` 仅一行，为上述朋友公钥；owner `chou:chou`，mode 600，父目录 `.ssh` 为 700。
+- 为不接触朋友私钥，验收时临时加入一把本机生成的 ED25519 测试钥匙，完成验证后恢复为朋友公钥唯一授权，并实测临时钥匙登录失败；本机临时私钥已删除。
+- 真实 SSH 登录确认用户为 chou、home 为 `/home/chou`，可进入 `/root/chou` 并读取说明；不能列出 `/root`、修改站点/AI 源码或使用 sudo。
+- 真实 `ssh -L 43000:127.0.0.1:43000` 返回 HTTP 200，内容与说明逐字节一致；尝试转发到 8800 时客户端连接被重置，SSH 日志明确为 `administratively prohibited`。
+- 测试结束后本机和服务器的 43000/43001 监听均关闭，无测试服务残留。
+- 本地及服务器说明均更新为“公钥已安装”，并记录公钥指纹；两份文件再次逐字节一致。
+- 最终 SSH、nginx、Docker、AI Agent、rsyslog 均 active，sshd -t 通过，root 登录未改变。生产首页 200；行情接口曾短暂出现既有 `partial` 降级，复查已恢复 `breadth`，未借公钥任务修改业务逻辑。
