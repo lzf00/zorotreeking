@@ -56,6 +56,16 @@ test("Agent 指南明确否定独立公开 MCP、管理写接口和稳定公共 
   assert.match(source, /\/api\/chat/);
 });
 
+test("只读 API 以代码文本展示，不作为站内锚点发布", async () => {
+  const source = await read("src/components/AiAgentGuide.astro");
+  const readOnlySection = source.match(/<section class="mt-12" aria-labelledby="agent-read-apis">[\s\S]*?<\/section>/)?.[0];
+  assert.ok(readOnlySection, "找不到只读 API 区域");
+  assert.doesNotMatch(readOnlySection, /<a\b/, "后端 API 不是 dist 静态页面，不得发布为站内锚点");
+  assert.doesNotMatch(source, /href=\{endpoint\.path\}/);
+  assert.match(readOnlySection, /<code[^>]*>\{endpoint\.path\}<\/code>/);
+  assert.match(source, /<a href=\{feed\.path\}/, "RSS/Atom/site-knowledge 必须保留真实静态链接");
+});
+
 test("关于页从 aiIndex.meta 取当前计数并说明完整方法与更正边界", async () => {
   const source = await read("src/components/AiAboutContent.astro");
   assert.match(source, /import\s+aiIndex\s+from\s+"@\/data\/ai-index\.json"/);
