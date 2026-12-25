@@ -27,6 +27,19 @@ test("板块导航分组、当前页状态和交互目标可访问", async () =>
   assert.match(nav, /@media \(prefers-reduced-motion: reduce\)/);
 });
 
+test("侧栏更新日志只链接真实中文路由并标明语言", async () => {
+  const [nav, changelogPage] = await Promise.all([
+    read("src/components/AiSectionNav.astro"),
+    read("src/pages/changelog/[...page].astro"),
+  ]);
+  assert.match(changelogPage, /\/changelog 站点更新日志/);
+  assert.match(nav, /<a href="\/changelog\/">/);
+  assert.ok(nav.includes('"全站更新日志（中文）"'));
+  assert.ok(nav.includes('"Sitewide changelog (Chinese)"'));
+  assert.doesNotMatch(nav, /pathWithLang\(\s*["']\/changelog["']/, "英文不得生成 /en/changelog/");
+  assert.doesNotMatch(nav, /["']\/en\/changelog\/?["']/);
+});
+
 test("共享外壳使用桌面侧栏、原生手机折叠和动态 summary", async () => {
   const shell = await read("src/components/AiSectionShell.astro");
   const nav = await read("src/components/AiSectionNav.astro");

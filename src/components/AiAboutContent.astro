@@ -60,8 +60,8 @@ const stats = [
       <h2 id="about-percentile" class="text-lg font-semibold tracking-tight">{txt("来源内分位与精选", "Within-source percentiles and picks")}</h2>
       <p class="mt-3 text-sm leading-7 text-[var(--text-secondary)]">
         {txt(
-          "“必读”按来源内分位选择，当前口径约为每个来源自己的前 10%，并限制同源条数。它回答的是“这一来源里近期哪几篇值得优先看”，不是跨来源统一质量榜。",
-          "Must-read picks use percentiles within each source, currently approximately the top 10% of that source, with a cap on same-source entries. They answer which recent items merit attention within a source, not a universal cross-source quality ranking.",
+          "“必读”按来源内分位选择，当前口径约为每个来源自己的前 10%，并限制同源条数。样本少于 20 条的来源不分配“必读”名额，避免只有一篇时变成 100% 必读。它回答的是“这一来源里近期哪几篇值得优先看”，不是跨来源统一质量榜。",
+          "Must-read picks use percentiles within each source, currently approximately the top 10% of that source, with a cap on same-source entries. Sources with fewer than 20 items are not assigned must-read picks, so a one-item source cannot become 100% must-read. They answer which recent items merit attention within a source, not a universal cross-source quality ranking.",
         )}
       </p>
     </section>

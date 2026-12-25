@@ -76,6 +76,14 @@ test("关于页从 aiIndex.meta 取当前计数并说明完整方法与更正边
   assert.match(source, /github\.com\/lzf00\/zorotreeking\/issues/);
 });
 
+test("关于页说明少于 20 条的来源不分配必读", async () => {
+  const source = await read("src/components/AiAboutContent.astro");
+  assert.match(source, /少于 20 条/);
+  assert.match(source, /不分配“必读”/);
+  assert.match(source, /fewer than 20 items/);
+  assert.match(source, /not assigned must-read picks/);
+});
+
 test("更多页复用收藏、Agent、Feed、关于、更新日志和 GitHub，不维护第二套主题状态", async () => {
   const source = await read("src/components/AiMoreLinks.astro");
   for (const target of [
@@ -91,6 +99,19 @@ test("更多页复用收藏、Agent、Feed、关于、更新日志和 GitHub，�
   }
   assert.match(source, /pathWithLang/);
   assert.doesNotMatch(source, /<script|localStorage|data-theme|document\.documentElement/);
+});
+
+test("更多页更新日志只链接真实中文路由并标明语言", async () => {
+  const [source, changelogPage] = await Promise.all([
+    read("src/components/AiMoreLinks.astro"),
+    read("src/pages/changelog/[...page].astro"),
+  ]);
+  assert.match(changelogPage, /\/changelog 站点更新日志/);
+  assert.match(source, /href:\s*"\/changelog\/"/);
+  assert.ok(source.includes('"全站更新日志（中文）"'));
+  assert.ok(source.includes('"Sitewide changelog (Chinese)"'));
+  assert.doesNotMatch(source, /pathWithLang\(\s*["']\/changelog["']/, "英文不得生成 /en/changelog/");
+  assert.doesNotMatch(source, /["']\/en\/changelog\/?["']/);
 });
 
 test("六个 wrapper 只负责页面元信息和对应语言的内容组件", async () => {
