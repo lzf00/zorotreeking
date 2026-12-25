@@ -214,15 +214,15 @@ test("en 标题只收真英文：归档里任何 tEn 都不能含中日韩字符
   assert.deepEqual(bad.slice(0, 5), [], `归档里有 ${bad.length} 条中文 tEn`);
 });
 
-test("归档层按 canonicalUrl 去重：同一篇不能在同一个主题/话题线里出现两次", async () => {
+test("归档层按 canonical ID 去重：同一篇不能在同一个主题/话题线里出现两次", async () => {
   const archive = JSON.parse(await readFile(new URL("../src/data/ai-archive.json", import.meta.url), "utf8"));
-  for (const group of [archive.topics, archive.entities] as Array<Record<string, { u: string }[]>>) {
+  for (const group of [archive.topics, archive.entities] as Array<Record<string, { id: string; u: string }[]>>) {
     for (const [slug, items] of Object.entries(group)) {
-      const urls = new Set<string>();
+      const ids = new Set<string>();
       for (const item of items) {
-        // 原样比较即可：生成脚本已用 canonicalUrl 归一化后去重
-        assert.ok(!urls.has(item.u), `${slug} 里 ${item.u} 出现了不止一次`);
-        urls.add(item.u);
+        // canonical ID 不变量：同组内每个 id 只能出现一次，不能比较可能带 UTM 变体的原文 URL。
+        assert.ok(!ids.has(item.id), `${slug} 里 ${item.u} 的 canonical id ${item.id} 出现了不止一次`);
+        ids.add(item.id);
       }
     }
   }
