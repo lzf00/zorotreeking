@@ -1,3 +1,6 @@
+import { getAllAiItems } from "@/lib/ai-archive";
+import { pageCount } from "@/lib/pagination";
+
 const languages = { zh: "中文", en: "English" } as const;
 export type Lang = keyof typeof languages;
 export const defaultLang: Lang = "zh";
@@ -159,7 +162,14 @@ export function hasAlternateLanguagePath(pathname: string): boolean {
     .replace(/\/$/, "") || "/";
 
   if (TRANSLATED_STATIC_PATHS.has(normalized)) return true;
-  if (/^\/ai\/all\/\d+$/.test(normalized)) return true;
+  const aiAllPage = /^\/ai\/all\/([1-9]\d*)$/.exec(normalized);
+  if (aiAllPage) {
+    const lastCommonPage = Math.min(
+      pageCount(getAllAiItems("zh").length, 48),
+      pageCount(getAllAiItems("en").length, 48),
+    );
+    return Number(aiAllPage[1]) <= lastCommonPage;
+  }
   if (/^\/(ai|photo|hike|tag)\/[^/]+$/.test(normalized)) return true;
   // 第 1213 轮：主题页 / 话题线页是 `/ai/<kind>/<slug>` 三段，中英各一套
   if (/^\/ai\/(topic|entity)\/[^/]+$/.test(normalized)) return true;

@@ -33,13 +33,17 @@ test("分页保留 prev/next 尾斜杠并只在对端页数足够时同页码互
   }
 });
 
-test("全部新静态路由同时注册到 sitemap 和语言切换白名单", async () => {
+test("sitemap 只发布已创建路由，i18n 保留后续静态页白名单", async () => {
   const [sitemap, i18n] = await Promise.all([read("src/lib/sitemap.ts"), read("src/i18n/ui.ts")]);
-  for (const path of ["/ai/all", "/ai/topics", "/ai/starred", "/ai/agent", "/ai/about", "/ai/more"]) {
+  for (const path of ["/ai/all", "/ai/topics"]) {
     assert.ok(sitemap.includes(`"${path}"`), `sitemap 缺 ${path}`);
+  }
+  for (const path of ["/ai/all", "/ai/topics", "/ai/starred", "/ai/agent", "/ai/about", "/ai/more"]) {
     assert.ok(i18n.includes(`"${path}"`), `i18n 缺 ${path}`);
   }
-  assert.ok(i18n.includes('/^\\/ai\\/all\\/\\d+$/'), "数字分页未加入语言切换白名单");
+  for (const path of ["/ai/starred", "/ai/agent", "/ai/about", "/ai/more"]) {
+    assert.equal(sitemap.includes(`"${path}"`), false, `未创建路由不得提前进入 sitemap: ${path}`);
+  }
 });
 
 test("sitemap 注册两种语言的全部分页并使用各语言最新条目日期", async () => {

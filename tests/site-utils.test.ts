@@ -8,6 +8,7 @@ import {
   ensureEmbeddingCacheModel,
 } from "../scripts/lib/embedding";
 import { hasAlternateLanguagePath, pathWithLang } from "../src/i18n/ui";
+import { getAllAiItems } from "../src/lib/ai-archive";
 import { serializeJsonLd } from "../src/lib/json-ld";
 import { selectCanonicalOgEntries } from "../src/lib/og-paths";
 import { projectTo2D } from "../src/lib/pca";
@@ -61,6 +62,23 @@ test("language switch only appears when the alternate page exists", () => {
   assert.equal(hasAlternateLanguagePath("/explore"), false);
   assert.equal(hasAlternateLanguagePath("/admin/stats"), false);
   assert.equal(hasAlternateLanguagePath("/404"), false);
+});
+
+test("全部动态语言互链不超过两种语言的共同页数", () => {
+  const lastCommon = Math.min(
+    Math.ceil(getAllAiItems("zh").length / 48),
+    Math.ceil(getAllAiItems("en").length / 48),
+  );
+  assert.ok(lastCommon >= 1);
+  for (const base of ["/ai/all", "/en/ai/all"]) {
+    assert.equal(hasAlternateLanguagePath(`${base}/${lastCommon}`), true);
+    assert.equal(hasAlternateLanguagePath(`${base}/${lastCommon + 1}`), false);
+  }
+});
+
+test("全部动态语言互链拒绝第 0 页", () => {
+  assert.equal(hasAlternateLanguagePath("/ai/all/0"), false);
+  assert.equal(hasAlternateLanguagePath("/en/ai/all/0"), false);
 });
 
 test("estimateReadingTime always returns at least one minute", () => {
@@ -126,9 +144,13 @@ test("static sitemap covers public utility pages and excludes admin tools", () =
   assert.ok(paths.includes("/en/privacy"));
   assert.equal(paths.some((path) => path.startsWith("/admin")), false);
   assert.equal(new Set(paths).size, paths.length);
-  for (const path of ["/ai/all", "/ai/topics", "/ai/starred", "/ai/agent", "/ai/about", "/ai/more"]) {
+  for (const path of ["/ai/all", "/ai/topics"]) {
     assert.ok(paths.includes(path), `中文 sitemap 缺 ${path}`);
     assert.ok(paths.includes(`/en${path}`), `英文 sitemap 缺 /en${path}`);
+  }
+  for (const path of ["/ai/starred", "/ai/agent", "/ai/about", "/ai/more"]) {
+    assert.equal(paths.includes(path), false, `未创建的中文路由不得提前进入 sitemap: ${path}`);
+    assert.equal(paths.includes(`/en${path}`), false, `未创建的英文路由不得提前进入 sitemap: /en${path}`);
   }
 });
 
