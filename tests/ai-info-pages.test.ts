@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { stripComments } from "./lib/source-text";
 
 const read = (path: string) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 
@@ -37,6 +38,7 @@ test("Agent 指南只列现有订阅、知识与公开只读接口，并给出 c
     assert.ok(source.includes(endpoint), `Agent 指南缺真实读取端点 ${endpoint}`);
   }
   assert.match(source, /curl\s+-fsS/);
+  assert.match(source, /<pre\b[^>]*\btabindex="0"[^>]*>/, "横向滚动 pre 必须可通过键盘聚焦");
   assert.match(source, /最近 50 条/);
   assert.match(source, /latest 50/);
   assert.match(source, /访问频率/);
@@ -98,7 +100,7 @@ test("更多页复用收藏、Agent、Feed、关于、更新日志和 GitHub，�
     assert.ok(source.includes(target), `更多页缺链接 ${target}`);
   }
   assert.match(source, /pathWithLang/);
-  assert.doesNotMatch(source, /<script|localStorage|data-theme|document\.documentElement/);
+  assert.doesNotMatch(stripComments(source), /<script|localStorage|data-theme|document\.documentElement/);
 });
 
 test("更多页更新日志只链接真实中文路由并标明语言", async () => {
@@ -110,8 +112,8 @@ test("更多页更新日志只链接真实中文路由并标明语言", async ()
   assert.match(source, /href:\s*"\/changelog\/"/);
   assert.ok(source.includes('"全站更新日志（中文）"'));
   assert.ok(source.includes('"Sitewide changelog (Chinese)"'));
-  assert.doesNotMatch(source, /pathWithLang\(\s*["']\/changelog["']/, "英文不得生成 /en/changelog/");
-  assert.doesNotMatch(source, /["']\/en\/changelog\/?["']/);
+  assert.doesNotMatch(stripComments(source), /pathWithLang\(\s*["']\/changelog["']/, "英文不得生成 /en/changelog/");
+  assert.doesNotMatch(stripComments(source), /["']\/en\/changelog\/?["']/);
 });
 
 test("六个 wrapper 只负责页面元信息和对应语言的内容组件", async () => {

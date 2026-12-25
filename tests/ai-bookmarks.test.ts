@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { chromium, type Browser, type Page } from "playwright";
 import { ModuleKind, ScriptTarget, transpileModule } from "typescript";
+import { stripComments } from "./lib/source-text";
 import {
   MAX_BOOKMARKS,
   normalizeBookmarks,
@@ -155,7 +156,7 @@ test("挂载逻辑处理损坏存储、内存降级、按钮同步和收藏页�
   assert.match(source, /\[data-bookmark-clear\]/);
   assert.match(source, /window\.confirm/);
   assert.match(source, /noopener noreferrer/);
-  assert.doesNotMatch(source, /innerHTML/);
+  assert.doesNotMatch(stripComments(source), /innerHTML/);
 
   const shell = await read("src/components/AiSectionShell.astro");
   assert.match(shell, /import\s*\{\s*mountAiBookmarks\s*\}\s*from\s*"@\/entrypoints\/ai-bookmarks"/);

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { stripComments } from "./lib/source-text";
 
 const read = (path: string) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 const pagePaths = ["src/pages/ai/all/[...page].astro", "src/pages/en/ai/all/[...page].astro"];
@@ -65,5 +66,5 @@ test("条目携带 canonical id 和共享收藏按钮，原文链接和英文过
   assert.match(source, /<AiBookmarkButton[\s\S]*?id=\{item\.id\}/);
   assert.match(source, /href=\{item\.u\}/);
   assert.match(source, /items\.filter\(\(item\)\s*=>\s*label\(item\)\.length\s*>\s*0\)/);
-  assert.doesNotMatch(source, /localStorage/, "列表组件不得直接操作收藏存储");
+  assert.doesNotMatch(stripComments(source), /localStorage/, "列表组件不得直接操作收藏存储");
 });

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { stripComments } from "./lib/source-text";
 
 const read = (path: string) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 
@@ -36,8 +37,8 @@ test("侧栏更新日志只链接真实中文路由并标明语言", async () =>
   assert.match(nav, /<a href="\/changelog\/">/);
   assert.ok(nav.includes('"全站更新日志（中文）"'));
   assert.ok(nav.includes('"Sitewide changelog (Chinese)"'));
-  assert.doesNotMatch(nav, /pathWithLang\(\s*["']\/changelog["']/, "英文不得生成 /en/changelog/");
-  assert.doesNotMatch(nav, /["']\/en\/changelog\/?["']/);
+  assert.doesNotMatch(stripComments(nav), /pathWithLang\(\s*["']\/changelog["']/, "英文不得生成 /en/changelog/");
+  assert.doesNotMatch(stripComments(nav), /["']\/en\/changelog\/?["']/);
 });
 
 test("共享外壳使用桌面侧栏、原生手机折叠和动态 summary", async () => {
@@ -74,9 +75,9 @@ test("主题目录与精选页不重复渲染，学习路径链接到独立目�
   assert.match(directory, /id=\{`topic-\$\{topic\.slug\}`\}/);
   assert.match(directory, /TOPIC_EMOJI/);
   assert.match(directory, /const entities = aiIndex\.entities/);
-  assert.doesNotMatch(panel, /AiTopicDirectory|id="ai-storylines"|TOPIC_EMOJI|const entities =/);
+  assert.doesNotMatch(stripComments(panel), /AiTopicDirectory|id="ai-storylines"|TOPIC_EMOJI|const entities =/);
   assert.ok(panel.includes('pathWithLang(`/ai/topics`, lang) + `#topic-${step}`'));
-  assert.doesNotMatch(panel, /href=\{`#topic-\$\{step\}`\}/);
+  assert.doesNotMatch(stripComments(panel), /href=\{`#topic-\$\{step\}`\}/);
   assert.match(topics, /AiTopicDirectory/);
 });
 

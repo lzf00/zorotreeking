@@ -149,8 +149,8 @@ test("static sitemap covers public utility pages and excludes admin tools", () =
     assert.ok(paths.includes(`/en${path}`), `英文 sitemap 缺 /en${path}`);
   }
   for (const path of ["/ai/starred", "/ai/agent", "/ai/about", "/ai/more"]) {
-    assert.equal(paths.includes(path), false, `未创建的中文路由不得提前进入 sitemap: ${path}`);
-    assert.equal(paths.includes(`/en${path}`), false, `未创建的英文路由不得提前进入 sitemap: /en${path}`);
+    assert.ok(paths.includes(path), `中文 sitemap 缺 ${path}`);
+    assert.ok(paths.includes(`/en${path}`), `英文 sitemap 缺 /en${path}`);
   }
 });
 
