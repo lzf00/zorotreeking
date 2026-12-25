@@ -94,3 +94,8 @@ test("黑名单的例外是「静态文档正文」，不是「让渲染读时�
     assert.ok(line.includes("（非今日）"), `例外必须写明具体文案：${line.trim()}`);
   }
 });
+
+test("更新日志分页的静态正文也享受例外（第 216 轮）", async () => {
+  const src = await readFile(new URL("../scripts/check-ssr-clock.mjs", import.meta.url), "utf8");
+  assert.match(src, /\["changelog\/", "（非今日）"\]/, "分页更新日志的静态正文也必须被例外覆盖");
+});

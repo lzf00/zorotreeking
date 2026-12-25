@@ -40,6 +40,7 @@ const CLOCK_STRINGS = [
  */
 const ALLOW = [
   // 更新日志与「现在」页在讲第 215/216 轮这件事，正文里必然出现这个词
+  ["changelog/", "（非今日）"],
   ["changelog/index.html", "（非今日）"],
   ["now/index.html", "（非今日）"],
 ];
