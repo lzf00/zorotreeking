@@ -29,5 +29,11 @@ const savedLabel = lang === "zh" ? "已收藏" : "Saved";
   data-label-save={saveLabel}
   data-label-saved={savedLabel}
   aria-pressed="false"
-  class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-md border border-[var(--border)] px-3 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-section-ai hover:text-section-ai"
+  class="ai-bookmark-button inline-flex min-h-11 shrink-0 items-center justify-center rounded-md border border-[var(--border)] px-3 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-section-ai hover:text-section-ai"
 >{saveLabel}</button>
+
+<style>
+  .ai-bookmark-button[hidden] {
+    display: none !important;
+  }
+</style>

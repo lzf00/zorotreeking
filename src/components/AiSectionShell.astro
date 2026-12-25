@@ -29,7 +29,10 @@ const summaryLabel = `${sectionLabel} · ${currentLabel}`;
   </details>
   <div class="ai-section-grid">
     <aside class="ai-section-sidebar"><AiSectionNav /></aside>
-    <div class="ai-section-content"><slot /></div>
+    <div class="ai-section-content">
+      <p data-bookmark-storage-warning hidden role="status" aria-live="polite" class="mx-5 mt-4 rounded-lg border border-[var(--border)] bg-[var(--bg-soft)] p-3 text-sm text-[var(--text-secondary)]"></p>
+      <slot />
+    </div>
   </div>
 </div>
 

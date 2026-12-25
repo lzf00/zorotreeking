@@ -10,6 +10,7 @@ export type Bookmark = {
 
 export const MAX_BOOKMARKS = 200;
 const STORAGE_KEY = "zoro:ai-bookmarks:v1";
+type CommitContext = { type: "remove"; index: number } | { type: "clear" };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -122,6 +123,7 @@ export function mountAiBookmarks(): void {
   const count = document.querySelector<HTMLElement>("[data-bookmark-count]");
   const empty = document.querySelector<HTMLElement>("[data-bookmark-empty]");
   const clear = document.querySelector<HTMLButtonElement>("[data-bookmark-clear]");
+  const allLink = document.querySelector<HTMLAnchorElement>("[data-bookmark-all]");
   const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-ai-bookmark]"));
 
   const showWarning = () => {
@@ -187,7 +189,21 @@ export function mountAiBookmarks(): void {
     showWarning();
   };
 
-  const commit = (next: Bookmark[]) => {
+  const restoreFocus = (context?: CommitContext) => {
+    if (!context) return;
+    if (context.type === "clear") {
+      allLink?.focus();
+      return;
+    }
+    const removeButtons = list
+      ? Array.from(list.querySelectorAll<HTMLButtonElement>("[data-bookmark-remove]"))
+      : [];
+    const nextButton = removeButtons[Math.min(context.index, removeButtons.length - 1)];
+    if (nextButton) nextButton.focus();
+    else allLink?.focus();
+  };
+
+  const commit = (next: Bookmark[], context?: CommitContext) => {
     bookmarks = next;
     warning = "";
     try {
@@ -197,6 +213,7 @@ export function mountAiBookmarks(): void {
       warning = copy.sessionOnly;
     }
     sync();
+    restoreFocus(context);
   };
 
   for (const button of buttons) {
@@ -223,12 +240,13 @@ export function mountAiBookmarks(): void {
     if (!(event.target instanceof Element)) return;
     const removeButton = event.target.closest<HTMLButtonElement>("[data-bookmark-remove]");
     if (!removeButton || !list.contains(removeButton)) return;
-    const bookmark = bookmarks.find((entry) => entry.id === removeButton.dataset.bookmarkRemove);
-    if (bookmark) commit(toggleBookmark(bookmarks, bookmark));
+    const index = bookmarks.findIndex((entry) => entry.id === removeButton.dataset.bookmarkRemove);
+    if (index < 0) return;
+    commit(toggleBookmark(bookmarks, bookmarks[index]!), { type: "remove", index });
   });
 
   clear?.addEventListener("click", () => {
-    if (bookmarks.length > 0 && window.confirm(copy.clearConfirm)) commit([]);
+    if (bookmarks.length > 0 && window.confirm(copy.clearConfirm)) commit([], { type: "clear" });
   });
 
   sync();

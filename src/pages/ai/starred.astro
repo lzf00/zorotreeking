@@ -16,11 +16,10 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
         最多保存 200 条，仅存在当前浏览器，不同步到其他设备，也不会上传到服务器。
       </p>
       <p class="mt-4 text-sm">
-        <a href="/ai/all/" class="underline decoration-[var(--border)] hover:decoration-current">浏览全部 AI 动态 →</a>
+        <a data-bookmark-all href="/ai/all/" class="underline decoration-[var(--border)] hover:decoration-current">浏览全部 AI 动态 →</a>
       </p>
     </header>
 
-    <p data-bookmark-storage-warning hidden role="status" aria-live="polite" class="mb-4 rounded-lg border border-[var(--border)] bg-[var(--bg-soft)] p-3 text-sm text-[var(--text-secondary)]"></p>
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
       <p data-bookmark-count aria-live="polite" class="text-sm text-[var(--text-secondary)]">0 条收藏 · 仅保存在当前浏览器</p>
       <button data-bookmark-clear type="button" hidden class="min-h-11 px-3 text-sm text-[var(--text-secondary)] underline decoration-[var(--border)] hover:decoration-current">清空收藏</button>

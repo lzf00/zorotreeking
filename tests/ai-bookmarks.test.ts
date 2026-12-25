@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { chromium, type Browser, type Page } from "playwright";
+import { ModuleKind, ScriptTarget, transpileModule } from "typescript";
 import {
   MAX_BOOKMARKS,
   normalizeBookmarks,
@@ -9,6 +12,33 @@ import {
 } from "../src/entrypoints/ai-bookmarks";
 
 const read = (path: string) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
+const chromeCandidates = [
+  process.env.CHROME_PATH,
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "/usr/bin/google-chrome",
+  "/usr/bin/chromium",
+  chromium.executablePath(),
+].filter((path): path is string => typeof path === "string" && path.length > 0);
+const chromePath = chromeCandidates.find((path) => existsSync(path));
+const browserTestOptions = { skip: chromePath ? false : "需要本机 Chrome 或 Chromium" };
+
+async function openBookmarkPage(browser: Browser, body: string): Promise<Page> {
+  const page = await browser.newPage();
+  await page.route("http://ai-bookmarks.test/", (route) => route.fulfill({
+    contentType: "text/html",
+    body: `<!doctype html><html lang="zh-CN"><head><title>bookmark test</title></head><body>${body}</body></html>`,
+  }));
+  await page.goto("http://ai-bookmarks.test/");
+  const source = await read("src/entrypoints/ai-bookmarks.ts");
+  const { outputText } = transpileModule(source, {
+    compilerOptions: { module: ModuleKind.CommonJS, target: ScriptTarget.ES2022 },
+  });
+  await page.addScriptTag({
+    content: `(() => { const exports = {}; ${outputText}; window.mountAiBookmarks = exports.mountAiBookmarks; })();`,
+  });
+  return page;
+}
+
 const item: Bookmark = {
   id: "https://example.com/a",
   title: "A",
@@ -93,6 +123,8 @@ test("共享收藏按钮默认隐藏并携带 canonical id 与完整条目数据
     assert.ok(button.includes(attribute), `共享按钮缺少 ${attribute}`);
   }
   assert.match(button, /收藏/);
+  assert.match(button, /class="ai-bookmark-button\s/);
+  assert.match(button, /\.ai-bookmark-button\[hidden\]\s*\{\s*display:\s*none\s*!important;?\s*\}/s);
 
   const list = await read("src/components/AiItemList.astro");
   assert.match(list, /import AiBookmarkButton/);
@@ -130,6 +162,74 @@ test("挂载逻辑处理损坏存储、内存降级、按钮同步和收藏页�
   assert.equal((shell.match(/mountAiBookmarks\(\);/g) ?? []).length, 1, "共享外壳只能挂载一次收藏逻辑");
 });
 
+test("共享外壳提供唯一存储提示出口，写入失败在真实 DOM 中显示 sessionOnly", browserTestOptions, async (t) => {
+  const shell = await read("src/components/AiSectionShell.astro");
+  assert.equal((shell.match(/data-bookmark-storage-warning/g) ?? []).length, 1);
+  assert.match(shell, /data-bookmark-storage-warning[^>]*role="status"[^>]*aria-live="polite"/);
+  for (const path of ["src/pages/ai/starred.astro", "src/pages/en/ai/starred.astro"]) {
+    assert.doesNotMatch(await read(path), /data-bookmark-storage-warning/);
+  }
+
+  const browser = await chromium.launch({ executablePath: chromePath, headless: true });
+  t.after(() => browser.close());
+  const page = await openBookmarkPage(browser, `
+    <p data-bookmark-storage-warning hidden role="status" aria-live="polite"></p>
+    <button data-ai-bookmark data-id="https://example.com/a" data-title="A"
+      data-url="https://example.com/a" data-source="arxiv" data-date="2026-01-01">收藏</button>
+  `);
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => { throw new DOMException("blocked", "QuotaExceededError"); };
+  });
+  await page.evaluate("window.mountAiBookmarks()");
+  await page.click("[data-ai-bookmark]");
+
+  const warning = page.locator("[data-bookmark-storage-warning]");
+  await warning.waitFor({ state: "visible" });
+  assert.match(await warning.textContent() ?? "", /仅本次会话有效/);
+});
+
+test("真实 DOM 移除时继承焦点，空列表与确认清空后聚焦全部动态", browserTestOptions, async (t) => {
+  const browser = await chromium.launch({ executablePath: chromePath, headless: true });
+  t.after(() => browser.close());
+  const page = await openBookmarkPage(browser, `
+    <a data-bookmark-all href="/ai/all/">全部 AI 动态</a>
+    <p data-bookmark-storage-warning hidden role="status" aria-live="polite"></p>
+    <p data-bookmark-count></p>
+    <button data-bookmark-clear hidden>清空收藏</button>
+    <p data-bookmark-empty hidden></p>
+    <ul data-bookmark-list></ul>
+    ${["a", "b"].map((id) => `<button data-ai-bookmark data-id="https://example.com/${id}"
+      data-title="${id}" data-url="https://example.com/${id}" data-source="arxiv"
+      data-date="2026-01-01">收藏 ${id}</button>`).join("")}
+  `);
+  const stored = ["a", "b", "c"].map((id) => ({
+    ...item,
+    id: `https://example.com/${id}`,
+    title: id,
+    url: `https://example.com/${id}`,
+  }));
+  await page.evaluate((value) => localStorage.setItem("zoro:ai-bookmarks:v1", value), JSON.stringify({ version: 1, items: stored }));
+  await page.evaluate("window.mountAiBookmarks()");
+
+  const removeButtons = page.locator("[data-bookmark-remove]");
+  await removeButtons.nth(1).click();
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("data-bookmark-remove")), "https://example.com/c");
+
+  await page.locator("[data-bookmark-remove]").nth(1).click();
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("data-bookmark-remove")), "https://example.com/a");
+
+  await page.locator("[data-bookmark-remove]").click();
+  assert.equal(await page.locator("[data-bookmark-remove]").count(), 0);
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("data-bookmark-all")), "");
+
+  await page.locator("[data-ai-bookmark]").nth(0).click();
+  await page.locator("[data-ai-bookmark]").nth(1).click();
+  await page.evaluate(() => { window.confirm = () => true; });
+  await page.locator("[data-bookmark-clear]").click();
+  assert.equal(await page.locator("[data-bookmark-remove]").count(), 0);
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("data-bookmark-all")), "");
+});
+
 test("中英收藏页提供状态节点、no-JS 说明和全部动态入口", async () => {
   for (const [path, allHref] of [
     ["src/pages/ai/starred.astro", 'href="/ai/all/"'],
@@ -142,10 +242,11 @@ test("中英收藏页提供状态节点、no-JS 说明和全部动态入口", as
       "data-bookmark-count",
       "data-bookmark-empty",
       "data-bookmark-clear",
-      "data-bookmark-storage-warning",
+      "data-bookmark-all",
     ]) {
       assert.ok(page.includes(attribute), `${path} 缺少 ${attribute}`);
     }
+    assert.doesNotMatch(page, /data-bookmark-storage-warning/);
     assert.match(page, /<noscript>/);
     assert.ok(page.includes(allHref), `${path} 的 no-JS 说明缺少全部动态链接`);
   }
