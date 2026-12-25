@@ -1,0 +1,102 @@
+---
+import aiIndex from "@/data/ai-index.json";
+import type { Lang } from "@/i18n/ui";
+
+type Props = { lang: Lang };
+const { lang } = Astro.props;
+const isZh = lang === "zh";
+const txt = (zh: string, en: string) => (isZh ? zh : en);
+
+const stats = [
+  { value: aiIndex.meta.digests, label: txt("期日报", "digests") },
+  { value: aiIndex.meta.items, label: txt("条原始收录", "raw collected items") },
+  { value: aiIndex.meta.itemsEn, label: txt("条带英文标题", "items with English titles") },
+  { value: aiIndex.meta.topics, label: txt("个主题", "topics") },
+];
+---
+
+<article class="max-w-3xl mx-auto px-5 pt-12 sm:pt-16 pb-24">
+  <header>
+    <h1 class="font-serif text-5xl sm:text-6xl leading-[0.95] tracking-tight text-section-ai">{txt("关于 AI 学习", "About AI learning")}</h1>
+    <p class="mt-4 leading-relaxed text-[var(--text-secondary)]">
+      {txt(
+        "这里公开 AI 日报与动态索引的方法和边界。数字直接读取当前 aiIndex.meta；原始收录数不等于全部动态页 canonical 去重后的条数。",
+        "This page documents the methods and limits behind the AI digests and update index. Counts come directly from the current aiIndex.meta; raw collection volume is not the canonical-deduplicated count on the all-updates page.",
+      )}
+    </p>
+  </header>
+
+  <dl class="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+    {stats.map((stat) => (
+      <div class="rounded-lg border border-[var(--border)] p-4">
+        <dt class="order-2 mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">{stat.label}</dt>
+        <dd class="order-1 font-mono text-2xl font-semibold text-section-ai">{stat.value}</dd>
+      </div>
+    ))}
+  </dl>
+
+  <div class="mt-12 space-y-10">
+    <section aria-labelledby="about-sources">
+      <h2 id="about-sources" class="text-lg font-semibold tracking-tight">{txt("来源与静态生成", "Sources and static generation")}</h2>
+      <p class="mt-3 text-sm leading-7 text-[var(--text-secondary)]">
+        {txt(
+          "现有管线从公开来源收集标题、链接与摘要，在构建期生成日报和 JSON 索引。页面只读已经算好的结果，不在浏览器里重新分类、打分或调用模型；原文权利仍归各来源方，阅读时应回到原文核对。",
+          "The existing pipeline collects public titles, links and summaries, then builds digests and JSON indexes. Pages only read precomputed results; they do not reclassify, rescore or call models in the browser. Source publishers retain rights to their original work, which readers should consult for verification.",
+        )}
+      </p>
+    </section>
+
+    <section aria-labelledby="about-classification">
+      <h2 id="about-classification" class="text-lg font-semibold tracking-tight">{txt("分类与规则评分", "Classification and rule-based scores")}</h2>
+      <p class="mt-3 text-sm leading-7 text-[var(--text-secondary)]">
+        {txt(
+          "分类把条目归入基础模型、推理效率、Agent 等主题。评分主要依据研究性与工程性措辞，来源分级只做有限偏移；它是排序信号，不是模型做的价值判断，也不代表论文、报道和产品公告具有相同权重。",
+          "Classification assigns items to topics such as foundation models, inference efficiency and agents. Scores primarily use research and engineering wording, with only a bounded source-tier adjustment. They are ranking signals, not model judgments, and do not give papers, news and product announcements equal weight.",
+        )}
+      </p>
+    </section>
+
+    <section aria-labelledby="about-percentile">
+      <h2 id="about-percentile" class="text-lg font-semibold tracking-tight">{txt("来源内分位与精选", "Within-source percentiles and picks")}</h2>
+      <p class="mt-3 text-sm leading-7 text-[var(--text-secondary)]">
+        {txt(
+          "“必读”按来源内分位选择，当前口径约为每个来源自己的前 10%，并限制同源条数。它回答的是“这一来源里近期哪几篇值得优先看”，不是跨来源统一质量榜。",
+          "Must-read picks use percentiles within each source, currently approximately the top 10% of that source, with a cap on same-source entries. They answer which recent items merit attention within a source, not a universal cross-source quality ranking.",
+        )}
+      </p>
+    </section>
+
+    <section aria-labelledby="about-canonical">
+      <h2 id="about-canonical" class="text-lg font-semibold tracking-tight">Canonical ID</h2>
+      <p class="mt-3 text-sm leading-7 text-[var(--text-secondary)]">
+        {txt(
+          "构建期为条目生成 canonical URL 形式的稳定 id，原文链接 u 仍保留。全部动态跨主题按 id 去重，优先保留高分记录，同分时保留日期更新者；重复抓取诊断不会被包装成热点榜。",
+          "The build assigns each item a stable canonical URL as its id while retaining the original-source link u. All updates are deduplicated across topics by id, preferring the higher score and then the newer date on ties. Repeat-crawl diagnostics are not relabelled as a popularity ranking.",
+        )}
+      </p>
+    </section>
+
+    <section aria-labelledby="about-translation">
+      <h2 id="about-translation" class="text-lg font-semibold tracking-tight">{txt("翻译与语言边界", "Translation and language boundaries")}</h2>
+      <p class="mt-3 text-sm leading-7 text-[var(--text-secondary)]">
+        {txt(
+          "英文镜像可能包含机器翻译，措辞会漂移。只有匹配到英文标题的条目才进入英文动态列表，不使用中文标题凑数；因此英文计数与中文计数可以不同。需要精确引用时，请核对中文版本与原始来源。",
+          "English mirrors may contain machine translation, so wording can drift. Only items with a matched English title appear in English update lists; Chinese titles are not used as filler, so language counts may differ. For precise citation, verify the Chinese version and original source.",
+        )}
+      </p>
+    </section>
+
+    <section aria-labelledby="about-corrections">
+      <h2 id="about-corrections" class="text-lg font-semibold tracking-tight">{txt("更正与版权", "Corrections and rights")}</h2>
+      <p class="mt-3 text-sm leading-7 text-[var(--text-secondary)]">
+        {txt(
+          "发现错链、分类、翻译、摘要或版权问题，请提交原文 URL、所在日报、问题说明和建议。更正本站内容或构建数据后，静态页面随下次发布更新；本站不能回写原始来源，也不提供 Agent 管理写接口。",
+          "For a broken link, classification, translation, summary or rights concern, send the source URL, digest, problem and suggested correction. After site content or build data is corrected, static pages change on the next publish. This site cannot edit original sources and exposes no Agent administrative write API.",
+        )}
+      </p>
+      <a href="https://github.com/lzf00/zorotreeking/issues" target="_blank" rel="noopener noreferrer" class="mt-3 inline-block text-sm text-section-ai underline decoration-[var(--border)] hover:decoration-current">
+        {txt("在 GitHub Issues 提交更正 →", "Request a correction on GitHub Issues →")}
+      </a>
+    </section>
+  </div>
+</article>

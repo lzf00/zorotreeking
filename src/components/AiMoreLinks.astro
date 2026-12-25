@@ -1,0 +1,73 @@
+---
+import { pathWithLang, type Lang } from "@/i18n/ui";
+
+type Props = { lang: Lang };
+const { lang } = Astro.props;
+const isZh = lang === "zh";
+const txt = (zh: string, en: string) => (isZh ? zh : en);
+
+const links = [
+  {
+    href: pathWithLang("/ai/starred", lang),
+    title: txt("收藏与稍后读", "Saved for later"),
+    description: txt("查看仅保存在当前浏览器里的收藏，无需账号。", "Read bookmarks stored only in this browser, with no account."),
+  },
+  {
+    href: pathWithLang("/ai/agent", lang),
+    title: txt("Agent 接入", "Agent access"),
+    description: txt("查看真实读取入口、curl 示例与公共 API 边界。", "Review real read endpoints, curl examples and public API limits."),
+  },
+  {
+    href: "/rss.xml",
+    title: "RSS 2.0",
+    description: txt("订阅全站中文内容的最近 50 条。", "Subscribe to the latest 50 Chinese posts across the site."),
+  },
+  {
+    href: "/atom.xml",
+    title: "Atom 1.0",
+    description: txt("使用 Atom 阅读器订阅同一份全站更新。", "Follow the same sitewide updates in an Atom reader."),
+  },
+  {
+    href: pathWithLang("/ai/about", lang),
+    title: txt("关于 AI 学习", "About AI learning"),
+    description: txt("了解分类、来源内分位、去重、翻译和更正方式。", "Learn about classification, source percentiles, deduplication, translation and corrections."),
+  },
+  {
+    href: pathWithLang("/changelog", lang),
+    title: txt("全站更新日志", "Sitewide changelog"),
+    description: txt("继续阅读现有更新日志，不复制另一份记录。", "Read the existing changelog rather than a duplicate record."),
+  },
+  {
+    href: "https://github.com/lzf00/zorotreeking",
+    title: "GitHub",
+    description: txt("查看站点源代码、提交历史与问题反馈。", "Inspect the site source, commit history and issue tracker."),
+    external: true,
+  },
+];
+---
+
+<article class="max-w-3xl mx-auto px-5 pt-12 sm:pt-16 pb-24">
+  <header>
+    <h1 class="font-serif text-5xl sm:text-6xl leading-[0.95] tracking-tight text-section-ai">{txt("更多入口", "More links")}</h1>
+    <p class="mt-4 leading-relaxed text-[var(--text-secondary)]">
+      {txt("汇集已有工具、订阅和说明。外观与语言继续使用全站控件。", "Existing tools, feeds and notes in one place. Appearance and language remain controlled by the sitewide settings.")}
+    </p>
+  </header>
+
+  <ul class="mt-10 grid gap-3 sm:grid-cols-2">
+    {links.map((link) => (
+      <li>
+        <a
+          href={link.href}
+          target={link.external ? "_blank" : undefined}
+          rel={link.external ? "noopener noreferrer" : undefined}
+          class="flex min-h-36 flex-col rounded-lg border border-[var(--border)] p-5 transition-colors hover:border-section-ai hover:bg-[var(--bg-soft)]"
+        >
+          <span class="text-base font-semibold">{link.title}</span>
+          <span class="mt-2 flex-1 text-sm leading-relaxed text-[var(--text-secondary)]">{link.description}</span>
+          <span aria-hidden="true" class="mt-4 text-section-ai">→</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</article>

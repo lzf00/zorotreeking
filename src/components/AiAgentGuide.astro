@@ -1,0 +1,130 @@
+---
+import type { Lang } from "@/i18n/ui";
+
+type Props = { lang: Lang };
+const { lang } = Astro.props;
+const isZh = lang === "zh";
+const txt = (zh: string, en: string) => (isZh ? zh : en);
+const site = "https://www.zorotreeking.online";
+
+const feeds = [
+  {
+    name: "RSS 2.0",
+    path: "/rss.xml",
+    description: txt("全站中文内容的最近 50 条，不是 AI 专属 Feed。", "The latest 50 Chinese posts across all site sections; this is not an AI-only feed."),
+  },
+  {
+    name: "Atom 1.0",
+    path: "/atom.xml",
+    description: txt("与 RSS 相同的全站中文最近 50 条，保留发布与更新时间。", "The same latest 50 Chinese posts, with published and updated timestamps."),
+  },
+  {
+    name: "Site knowledge JSON",
+    path: "/site-knowledge.json",
+    description: txt("站点公开摘要：四个板块各取近期内容，提供标题、简介、日期、标签与站内链接。", "A public site summary with recent titles, descriptions, dates, tags and internal links across four sections."),
+  },
+];
+
+const readOnlyApis = [
+  {
+    path: "/api/models",
+    description: txt("本站聊天挂件可用模型与默认模型的元数据；不是发消息接口。", "Model metadata for this site's chat widget, including its default; this does not send messages."),
+  },
+  {
+    path: "/api/market/etf",
+    description: txt("ETF 三因子页的公开行情摘要。", "Public market summary used by the ETF three-factor page."),
+  },
+  {
+    path: "/api/market/indices",
+    description: txt("投资看板的大盘指数。", "Broad-market indices used by the investment dashboard."),
+  },
+  {
+    path: "/api/market/sentiment",
+    description: txt("市场宽度与情绪摘要。", "Market breadth and sentiment summary."),
+  },
+  {
+    path: "/api/market/sectors",
+    description: txt("行业板块涨跌摘要。", "Sector gainers and losers."),
+  },
+  {
+    path: "/api/market/us",
+    description: txt("美股行情与宏观快照；上游可能延迟或部分不可用。", "US market and macro snapshot; upstream data can be delayed or partially unavailable."),
+  },
+  {
+    path: "/api/market/funds?codes=510300",
+    description: txt("按基金代码读取净值示例。", "Example fund NAV lookup by fund code."),
+  },
+  {
+    path: "/api/market/stocks?codes=1.600519,0.300750",
+    description: txt("按 secid 读取股票行情示例；参数不是 600519.SH 形式。", "Example stock quote lookup by secid; do not use the 600519.SH format."),
+  },
+];
+
+const examples = [
+  `curl -fsS ${site}/rss.xml`,
+  `curl -fsS ${site}/site-knowledge.json`,
+  `curl -fsS ${site}/api/models`,
+  `curl -fsS ${site}/api/market/indices`,
+  `curl -fsS "${site}/api/market/funds?codes=510300"`,
+];
+---
+
+<article class="max-w-3xl mx-auto px-5 pt-12 sm:pt-16 pb-24">
+  <header>
+    <h1 class="font-serif text-5xl sm:text-6xl leading-[0.95] tracking-tight text-section-ai">{txt("Agent 接入", "Agent access")}</h1>
+    <p class="mt-4 leading-relaxed text-[var(--text-secondary)]">
+      {txt(
+        "ZoroTreeking 当前可公开读取的订阅、站点知识与接口如下。它们适合人工核对和低频读取，不代表一套带服务等级承诺的开发者平台。",
+        "These are ZoroTreeking's currently available public subscriptions, site knowledge and read endpoints. They support verification and low-frequency reads, not a developer platform with an SLA.",
+      )}
+    </p>
+  </header>
+
+  <section class="mt-12" aria-labelledby="agent-feeds">
+    <h2 id="agent-feeds" class="text-lg font-semibold tracking-tight">{txt("订阅与站点知识", "Feeds and site knowledge")}</h2>
+    <ul class="mt-4 space-y-3">
+      {feeds.map((feed) => (
+        <li class="rounded-lg border border-[var(--border)] p-4">
+          <h3 class="text-sm font-semibold">{feed.name}</h3>
+          <a href={feed.path} class="mt-1 inline-block break-all font-mono text-sm text-section-ai underline decoration-[var(--border)] hover:decoration-current">{feed.path}</a>
+          <p class="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">{feed.description}</p>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="mt-12" aria-labelledby="agent-read-apis">
+    <h2 id="agent-read-apis" class="text-lg font-semibold tracking-tight">{txt("公开只读接口", "Public read-only endpoints")}</h2>
+    <p class="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+      {txt("以下均是现有 GET 读取入口。市场数据来自上游服务，可能延迟、降级或暂时失败。", "These are existing GET endpoints. Market data comes from upstream services and may be delayed, degraded or temporarily unavailable.")}
+    </p>
+    <ul class="mt-4 divide-y divide-[var(--border)] border-y border-[var(--border)]">
+      {readOnlyApis.map((endpoint) => (
+        <li class="py-4">
+          <a href={endpoint.path} class="break-all font-mono text-sm text-section-ai underline decoration-[var(--border)] hover:decoration-current">{endpoint.path}</a>
+          <p class="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">{endpoint.description}</p>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="mt-12" aria-labelledby="agent-curl">
+    <h2 id="agent-curl" class="text-lg font-semibold tracking-tight">curl</h2>
+    <pre class="mt-4 overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--bg-soft)] p-4 text-xs leading-relaxed"><code>{examples.join("\n")}</code></pre>
+    <p class="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
+      {txt(
+        "保留原文链接、遵守来源版权并控制访问频率；不要批量抓取或把行情快照当作无延迟数据。",
+        "Preserve original-source links, respect source copyrights and keep your request rate low. Do not bulk-scrape the site or treat market snapshots as real-time guarantees.",
+      )}
+    </p>
+  </section>
+
+  <section class="mt-12 rounded-lg border border-[var(--border)] p-5" aria-labelledby="agent-boundaries">
+    <h2 id="agent-boundaries" class="text-lg font-semibold tracking-tight">{txt("能力边界", "Scope and limits")}</h2>
+    <ul class="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-[var(--text-secondary)]">
+      <li>{txt("当前没有独立公开 MCP Server。", "There is currently no independent public MCP Server.")}</li>
+      <li>{txt("没有 Agent 管理写接口，也不提供稳定公共 Agent 写 API。", "There is no Agent administrative write API and no stable public Agent write API.")}</li>
+      <li>{txt("/api/chat 服务于本站聊天挂件，不是稳定公共 Agent API；不要把它当成可长期依赖的集成或写入通道。", "/api/chat powers this site's chat widget. It is not a stable public Agent API or a supported long-term integration or write channel.")}</li>
+    </ul>
+  </section>
+</article>

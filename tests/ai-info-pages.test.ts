@@ -1,0 +1,116 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const read = (path: string) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
+
+const components = [
+  "src/components/AiAgentGuide.astro",
+  "src/components/AiAboutContent.astro",
+  "src/components/AiMoreLinks.astro",
+] as const;
+
+const pages = [
+  ["src/pages/ai/agent.astro", "AiAgentGuide", "zh"],
+  ["src/pages/ai/about.astro", "AiAboutContent", "zh"],
+  ["src/pages/ai/more.astro", "AiMoreLinks", "zh"],
+  ["src/pages/en/ai/agent.astro", "AiAgentGuide", "en"],
+  ["src/pages/en/ai/about.astro", "AiAboutContent", "en"],
+  ["src/pages/en/ai/more.astro", "AiMoreLinks", "en"],
+] as const;
+
+test("Agent 指南只列现有订阅、知识与公开只读接口，并给出 curl 示例", async () => {
+  const source = await read("src/components/AiAgentGuide.astro");
+  for (const endpoint of [
+    "/rss.xml",
+    "/atom.xml",
+    "/site-knowledge.json",
+    "/api/models",
+    "/api/market/etf",
+    "/api/market/indices",
+    "/api/market/sentiment",
+    "/api/market/sectors",
+    "/api/market/us",
+    "/api/market/funds?codes=510300",
+    "/api/market/stocks?codes=1.600519,0.300750",
+  ]) {
+    assert.ok(source.includes(endpoint), `Agent 指南缺真实读取端点 ${endpoint}`);
+  }
+  assert.match(source, /curl\s+-fsS/);
+  assert.match(source, /最近 50 条/);
+  assert.match(source, /latest 50/);
+  assert.match(source, /访问频率/);
+  assert.match(source, /request rate/);
+});
+
+test("Agent 指南明确否定独立公开 MCP、管理写接口和稳定公共 Agent 写 API", async () => {
+  const source = await read("src/components/AiAgentGuide.astro");
+  assert.match(source, /没有独立公开 MCP Server/);
+  assert.match(source, /no independent public MCP Server/);
+  assert.match(source, /管理写接口/);
+  assert.match(source, /administrative write API/);
+  assert.match(source, /稳定公共 Agent 写 API/);
+  assert.match(source, /stable public Agent write API/);
+  assert.match(source, /\/api\/chat/);
+});
+
+test("关于页从 aiIndex.meta 取当前计数并说明完整方法与更正边界", async () => {
+  const source = await read("src/components/AiAboutContent.astro");
+  assert.match(source, /import\s+aiIndex\s+from\s+"@\/data\/ai-index\.json"/);
+  for (const key of ["digests", "items", "itemsEn", "topics"]) {
+    assert.match(source, new RegExp(`aiIndex\\.meta\\.${key}`), `关于页未读取 meta.${key}`);
+  }
+  for (const pattern of [
+    /分类/,
+    /来源内分位/,
+    /canonical/,
+    /翻译/,
+    /更正/,
+    /classification/,
+    /within each source/,
+    /translation/,
+    /correction/i,
+  ]) {
+    assert.match(source, pattern);
+  }
+  assert.match(source, /github\.com\/lzf00\/zorotreeking\/issues/);
+});
+
+test("更多页复用收藏、Agent、Feed、关于、更新日志和 GitHub，不维护第二套主题状态", async () => {
+  const source = await read("src/components/AiMoreLinks.astro");
+  for (const target of [
+    "/ai/starred",
+    "/ai/agent",
+    "/rss.xml",
+    "/atom.xml",
+    "/ai/about",
+    "/changelog",
+    "https://github.com/lzf00/zorotreeking",
+  ]) {
+    assert.ok(source.includes(target), `更多页缺链接 ${target}`);
+  }
+  assert.match(source, /pathWithLang/);
+  assert.doesNotMatch(source, /<script|localStorage|data-theme|document\.documentElement/);
+});
+
+test("六个 wrapper 只负责页面元信息和对应语言的内容组件", async () => {
+  for (const [path, component, lang] of pages) {
+    const source = await read(path);
+    assert.match(source, /BaseLayout/, `${path} 缺 BaseLayout`);
+    assert.match(source, new RegExp(`import\\s+${component}\\s+from\\s+"@\\/components\\/${component}\\.astro"`), `${path} 缺共享组件`);
+    assert.match(source, new RegExp(`<${component}\\s+lang=\\{lang\\}`), `${path} 未传语言`);
+    assert.match(source, new RegExp(`const\\s+lang\\s*=\\s*"${lang}"\\s+as\\s+const`), `${path} 语言错误`);
+    assert.match(source, /title=/);
+    assert.match(source, /description=/);
+    assert.doesNotMatch(source, /@\/data\/|<script/, `${path} 不应承担数据或客户端逻辑`);
+  }
+});
+
+test("信息页不使用第三方品牌、品牌图片或 API 镜像端点", async () => {
+  for (const path of [...components, ...pages.map(([page]) => page)]) {
+    const source = await read(path);
+    assert.doesNotMatch(source, /AIHOT|aihot/, `${path} 出现第三方品牌`);
+    assert.doesNotMatch(source, /<img\b|\b(?:logo|brand)[-\w/]*\.(?:png|jpe?g|webp|svg|gif)\b/i, `${path} 出现品牌图片`);
+    assert.doesNotMatch(source, /\/api\/v1\/items\b/, `${path} 出现 API 镜像端点`);
+  }
+});

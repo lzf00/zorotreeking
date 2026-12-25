@@ -33,16 +33,17 @@ test("分页保留 prev/next 尾斜杠并只在对端页数足够时同页码互
   }
 });
 
-test("sitemap 只发布已创建路由，i18n 保留后续静态页白名单", async () => {
+test("sitemap 与 i18n 注册所有已创建的 AI 静态路由", async () => {
   const [sitemap, i18n] = await Promise.all([read("src/lib/sitemap.ts"), read("src/i18n/ui.ts")]);
-  for (const path of ["/ai/all", "/ai/topics", "/ai/starred"]) {
-    assert.ok(sitemap.includes(`"${path}"`), `sitemap 缺 ${path}`);
-  }
   for (const path of ["/ai/all", "/ai/topics", "/ai/starred", "/ai/agent", "/ai/about", "/ai/more"]) {
+    assert.ok(sitemap.includes(`"${path}"`), `sitemap 缺 ${path}`);
     assert.ok(i18n.includes(`"${path}"`), `i18n 缺 ${path}`);
   }
   for (const path of ["/ai/agent", "/ai/about", "/ai/more"]) {
-    assert.equal(sitemap.includes(`"${path}"`), false, `未创建路由不得提前进入 sitemap: ${path}`);
+    await Promise.all([
+      read(`src/pages${path}.astro`),
+      read(`src/pages/en${path}.astro`),
+    ]);
   }
 });
 
