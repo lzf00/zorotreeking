@@ -31,8 +31,8 @@ const zh = lang === "zh";
 
 <ol class="divide-y divide-[var(--border)]">
   {shown.map((item) => (
-    <li data-id={item.id} class="py-3 flex items-start gap-3 sm:gap-4">
-      <time class="shrink-0 mt-1 font-mono text-[11px] tabular-nums text-[var(--text-tertiary)]">{item.d.slice(2)}</time>
+    <li data-id={item.id} data-topic={item.topic} class="py-3 flex items-start gap-3 sm:gap-4">
+      <time datetime={item.d} class="shrink-0 mt-1 font-mono text-[11px] tabular-nums text-[var(--text-tertiary)]">{item.d.slice(2)}</time>
       <div class="min-w-0 flex-1">
         <a
           href={item.u}
@@ -43,7 +43,7 @@ const zh = lang === "zh";
           {label(item)}
         </a>
         <div class="mt-1 flex flex-wrap items-center gap-x-2 font-mono text-[11px] text-[var(--text-tertiary)]">
-          <span>{item.s}</span>
+          <span class="ai-item-source">{item.s}</span>
           {item.band === "must" && (
             <span class="px-1 py-px rounded border border-[var(--border)] text-section-ai">
               {zh ? "必读" : "must"} {item.score}
@@ -52,15 +52,7 @@ const zh = lang === "zh";
         </div>
       </div>
       <div class="shrink-0" data-ai-bookmark-slot>
-        <AiBookmarkButton
-          id={item.id}
-          title={label(item)}
-          url={item.u}
-          source={item.s}
-          date={item.d}
-          topic={item.topic}
-          lang={lang}
-        />
+        <AiBookmarkButton lang={lang} />
       </div>
     </li>
   ))}

@@ -63,7 +63,7 @@ test("条目携带 canonical id 和共享收藏按钮，原文链接和英文过
   assert.match(source, /type Item = \{[\s\S]*?id:\s*string;/);
   assert.match(source, /data-id=\{item\.id\}/);
   assert.match(source, /data-ai-bookmark-slot/);
-  assert.match(source, /<AiBookmarkButton[\s\S]*?id=\{item\.id\}/);
+  assert.match(source, /<AiBookmarkButton lang=\{lang\} \/>/);
   assert.match(source, /href=\{item\.u\}/);
   assert.match(source, /items\.filter\(\(item\)\s*=>\s*label\(item\)\.length\s*>\s*0\)/);
   assert.doesNotMatch(stripComments(source), /localStorage/, "列表组件不得直接操作收藏存储");

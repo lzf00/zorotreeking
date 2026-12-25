@@ -40,6 +40,15 @@ async function openBookmarkPage(browser: Browser, body: string): Promise<Page> {
   return page;
 }
 
+function bookmarkRow(id: string): string {
+  const url = `https://example.com/${id}`;
+  return `<li data-id="${url}" data-topic="foundation">
+    <time datetime="2026-01-01">26-01-01</time>
+    <div><a href="${url}">Title ${id}</a><div><span class="ai-item-source">arxiv</span></div></div>
+    <button type="button" data-ai-bookmark>收藏</button>
+  </li>`;
+}
+
 const item: Bookmark = {
   id: "https://example.com/a",
   title: "A",
@@ -107,34 +116,38 @@ test("规范化与新增都执行 200 条上限", () => {
   assert.equal(many.length, MAX_BOOKMARKS + 5);
 });
 
-test("共享收藏按钮默认隐藏并携带 canonical id 与完整条目数据", async () => {
+test("共享按钮不重复条目数据，列表与精选在行内提供推导字段", async () => {
   const button = await read("src/components/AiBookmarkButton.astro");
   for (const attribute of [
     "hidden",
     'type="button"',
     "data-ai-bookmark",
-    "data-id={id}",
-    "data-title={title}",
-    "data-url={url}",
-    "data-source={source}",
-    "data-date={date}",
-    "data-topic={topic}",
     'aria-pressed="false"',
   ]) {
     assert.ok(button.includes(attribute), `共享按钮缺少 ${attribute}`);
   }
+  for (const attribute of ["data-id", "data-title", "data-url", "data-source", "data-date", "data-topic", "data-label-save", "data-label-saved"]) {
+    assert.doesNotMatch(stripComments(button), new RegExp(attribute), `共享按钮不应重复 ${attribute}`);
+  }
   assert.match(button, /收藏/);
-  assert.match(button, /class="ai-bookmark-button\s/);
+  assert.match(button, /class="ai-bookmark-button"/);
+  assert.match(button, /\.ai-bookmark-button\s*\{[^}]*@apply inline-flex/s);
   assert.match(button, /\.ai-bookmark-button\[hidden\]\s*\{\s*display:\s*none\s*!important;?\s*\}/s);
 
   const list = await read("src/components/AiItemList.astro");
   assert.match(list, /import AiBookmarkButton/);
-  assert.match(list, /<AiBookmarkButton[\s\S]*?id=\{item\.id\}/);
+  assert.match(list, /<li data-id=\{item\.id\} data-topic=\{item\.topic\}/);
+  assert.match(list, /<time datetime=\{item\.d\}/);
+  assert.match(list, /<span class="ai-item-source">\{item\.s\}<\/span>/);
+  assert.match(list, /<AiBookmarkButton lang=\{lang\} \/>/);
   assert.match(list, /href=\{item\.u\}/);
 
   const panel = await read("src/components/AiLearningPanel.astro");
   assert.match(panel, /import AiBookmarkButton/);
-  assert.match(panel, /<AiBookmarkButton[\s\S]*?id=\{item\.id\}/);
+  assert.match(panel, /<li data-id=\{item\.id\} data-topic=\{item\.topic\}/);
+  assert.match(panel, /<time datetime=\{item\.d\}>\{item\.d\}<\/time>/);
+  assert.match(panel, /<span class="ai-item-source">\{item\.s \?\? ""\}<\/span>/);
+  assert.match(panel, /<AiBookmarkButton lang=\{lang\} \/>/);
   assert.match(panel, /href=\{item\.u\}/);
 });
 
@@ -147,6 +160,9 @@ test("挂载逻辑处理损坏存储、内存降级、按钮同步和收藏页�
   assert.match(source, /localStorage\.setItem/);
   assert.match(source, /仅本次会话有效/);
   assert.match(source, /querySelectorAll<HTMLButtonElement>\("\[data-ai-bookmark\]"\)/);
+  assert.match(source, /closest<HTMLLIElement>\("li\[data-id\]"\)/);
+  assert.match(source, /\.dateTime/);
+  assert.match(source, /ai-item-source/);
   assert.match(source, /aria-pressed/);
   assert.match(source, /new Date\(\)\.toISOString\(\)/);
   assert.match(source, /\[data-bookmark-list\]/);
@@ -175,8 +191,7 @@ test("共享外壳提供唯一存储提示出口，写入失败在真实 DOM 中
   t.after(() => browser.close());
   const page = await openBookmarkPage(browser, `
     <p data-bookmark-storage-warning hidden role="status" aria-live="polite"></p>
-    <button data-ai-bookmark data-id="https://example.com/a" data-title="A"
-      data-url="https://example.com/a" data-source="arxiv" data-date="2026-01-01">收藏</button>
+    <ul>${bookmarkRow("a")}</ul>
   `);
   await page.evaluate(() => {
     Storage.prototype.setItem = () => { throw new DOMException("blocked", "QuotaExceededError"); };
@@ -199,9 +214,7 @@ test("真实 DOM 移除时继承焦点，空列表与确认清空后聚焦全部
     <button data-bookmark-clear hidden>清空收藏</button>
     <p data-bookmark-empty hidden></p>
     <ul data-bookmark-list></ul>
-    ${["a", "b"].map((id) => `<button data-ai-bookmark data-id="https://example.com/${id}"
-      data-title="${id}" data-url="https://example.com/${id}" data-source="arxiv"
-      data-date="2026-01-01">收藏 ${id}</button>`).join("")}
+    <ul>${["a", "b"].map((id) => bookmarkRow(id)).join("")}</ul>
   `);
   const stored = ["a", "b", "c"].map((id) => ({
     ...item,
@@ -231,6 +244,35 @@ test("真实 DOM 移除时继承焦点，空列表与确认清空后聚焦全部
   assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("data-bookmark-all")), "");
 });
 
+test("真实 DOM 点击从最近 li 行内推导完整收藏数据", browserTestOptions, async (t) => {
+  const browser = await chromium.launch({ executablePath: chromePath, headless: true });
+  t.after(() => browser.close());
+  const page = await openBookmarkPage(browser, `
+    <p data-bookmark-storage-warning hidden role="status" aria-live="polite"></p>
+    <ul>${bookmarkRow("a")}</ul>
+  `);
+  await page.evaluate("window.mountAiBookmarks()");
+  await page.click("[data-ai-bookmark]");
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("zoro:ai-bookmarks:v1") ?? '{"items":[]}').items[0]);
+
+  assert.deepEqual({
+    id: saved?.id,
+    title: saved?.title,
+    url: saved?.url,
+    source: saved?.source,
+    date: saved?.date,
+    topic: saved?.topic,
+  }, {
+    id: "https://example.com/a",
+    title: "Title a",
+    url: "https://example.com/a",
+    source: "arxiv",
+    date: "2026-01-01",
+    topic: "foundation",
+  });
+  assert.ok(Number.isFinite(Date.parse(saved?.savedAt)));
+});
+
 test("重复挂载不会重复写入、切换状态或弹出清空确认", browserTestOptions, async (t) => {
   const browser = await chromium.launch({ executablePath: chromePath, headless: true });
   t.after(() => browser.close());
@@ -241,8 +283,7 @@ test("重复挂载不会重复写入、切换状态或弹出清空确认", brows
     <button data-bookmark-clear hidden>清空收藏</button>
     <p data-bookmark-empty hidden></p>
     <ul data-bookmark-list></ul>
-    <button data-ai-bookmark data-id="https://example.com/a" data-title="A"
-      data-url="https://example.com/a" data-source="arxiv" data-date="2026-01-01">收藏</button>
+    <ul>${bookmarkRow("a")}</ul>
   `);
   await page.evaluate(() => {
     const probe = window as Window & { bookmarkWrites: number; bookmarkConfirmCalls: number };

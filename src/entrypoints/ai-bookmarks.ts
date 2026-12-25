@@ -139,12 +139,11 @@ export function mountAiBookmarks(): void {
 
   const syncButtons = () => {
     for (const button of buttons) {
-      const saved = bookmarks.some((entry) => entry.id === button.dataset.id);
+      const id = button.closest<HTMLLIElement>("li[data-id]")?.dataset.id;
+      const saved = bookmarks.some((entry) => entry.id === id);
       button.hidden = false;
       button.setAttribute("aria-pressed", saved ? "true" : "false");
-      button.textContent = saved
-        ? (button.dataset.labelSaved ?? copy.saved)
-        : (button.dataset.labelSave ?? copy.save);
+      button.textContent = saved ? copy.saved : copy.save;
     }
   };
 
@@ -222,11 +221,14 @@ export function mountAiBookmarks(): void {
 
   for (const button of buttons) {
     button.addEventListener("click", () => {
-      const id = button.dataset.id?.trim() ?? "";
-      const title = button.dataset.title?.trim() ?? "";
-      const url = button.dataset.url?.trim() ?? "";
-      const source = button.dataset.source?.trim() ?? "";
-      const date = button.dataset.date?.trim() ?? "";
+      const row = button.closest<HTMLLIElement>("li[data-id]");
+      if (!row) return;
+      const link = row.querySelector<HTMLAnchorElement>("a[href]");
+      const id = row.dataset.id?.trim() ?? "";
+      const title = link?.textContent?.trim() ?? "";
+      const url = link?.href.trim() ?? "";
+      const source = row.querySelector<HTMLElement>(".ai-item-source")?.textContent?.trim() ?? "";
+      const date = row.querySelector<HTMLTimeElement>("time")?.dateTime.trim() ?? "";
       if (!id || !title || !url || !source || !date) return;
       commit(toggleBookmark(bookmarks, {
         id,
@@ -234,7 +236,7 @@ export function mountAiBookmarks(): void {
         url,
         source,
         date,
-        topic: button.dataset.topic?.trim() || undefined,
+        topic: row.dataset.topic?.trim() || undefined,
         savedAt: new Date().toISOString(),
       }));
     });

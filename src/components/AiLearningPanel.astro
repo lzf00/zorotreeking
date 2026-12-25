@@ -77,7 +77,7 @@ const topicLabel = (slug: string) => {
     </div>
     <ol class="space-y-3">
       {picks.map((item) => (
-        <li class="flex items-start gap-3">
+        <li data-id={item.id} data-topic={item.topic} class="flex items-start gap-3">
           <span class="shrink-0 mt-0.5 font-mono text-[11px] px-1.5 py-0.5 rounded border border-[var(--border)] text-section-ai">
             {item.score}
           </span>
@@ -86,26 +86,18 @@ const topicLabel = (slug: string) => {
               {isZh ? item.t : (item.tEn ?? "")}
             </a>
             <div class="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-[var(--text-tertiary)] font-mono">
-              <span>{item.d}</span>
+              <time datetime={item.d}>{item.d}</time>
               <span aria-hidden="true">·</span>
               <span>{topicLabel(item.topic ?? "industry")}</span>
               <span aria-hidden="true">·</span>
-              <span>{item.s ?? ""}</span>
+              <span class="ai-item-source">{item.s ?? ""}</span>
               <span aria-hidden="true">·</span>
               <a href={pathWithLang(`/ai/digest-${item.d}`, lang)} class="underline decoration-dotted hover:text-section-ai">
                 {txt("本期日报", "in that digest")}
               </a>
             </div>
           </div>
-          <AiBookmarkButton
-            id={item.id}
-            title={isZh ? item.t : (item.tEn ?? "")}
-            url={item.u}
-            source={item.s ?? ""}
-            date={item.d}
-            topic={item.topic}
-            lang={lang}
-          />
+          <AiBookmarkButton lang={lang} />
         </li>
       ))}
     </ol>
