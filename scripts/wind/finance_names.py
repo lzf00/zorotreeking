@@ -159,6 +159,8 @@ SECTOR_EN = {
     "新能源": "New Energy",
     "有色金属": "Non-ferrous Metals",
     "银行Financials": "Financials",
+    "其它行业": "Other Industries", "发电设备": "Power Generation Equipment", "摩托车": "Motorcycles",
+    "玻璃行业": "Glass",
 }
 
 # 个股：只收有公开通行英文名的

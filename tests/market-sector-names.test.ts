@@ -1,8 +1,44 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 import { sectorName } from "../src/lib/market-i18n";
+
+const REQUIRED = {
+  "开发区": "Development Zones", "汽车制造": "Automobiles", "纺织机械": "Textile Machinery", "机械行业": "Machinery",
+  "其它行业": "Other Industries", "仪器仪表": "Instruments", "发电设备": "Power Generation Equipment", "摩托车": "Motorcycles",
+  "电子信息": "Electronic Information", "传媒娱乐": "Media & Entertainment", "酿酒行业": "Alcoholic Beverages", "食品行业": "Food",
+  "酒店旅游": "Hotels & Travel", "家电行业": "Home Appliances", "农药化肥": "Pesticides & Fertilizers", "煤炭行业": "Coal",
+  "石油行业": "Oil & Gas", "陶瓷行业": "Ceramics",
+  "金融行业": "Financials",
+  "公路桥梁": "Highways & Bridges",
+  "飞机制造": "Aircraft Manufacturing",
+  "物资外贸": "Trading & Foreign Trade",
+  "生物制药": "Biopharmaceuticals",
+  "综合行业": "Conglomerates",
+  "电子器件": "Electronic Devices",
+  "塑料制品": "Plastics",
+  "玻璃行业": "Glass",
+  "印刷包装": "Printing & Packaging",
+  "次新股": "Newly Listed Stocks",
+} as const;
+
+test("当前 29 个板块在 Python 与 TS 同步覆盖且领涨股策略不变", () => {
+  const names = Object.keys(REQUIRED);
+  const out = execFileSync("python3", ["-c", `import json, sys
+sys.path.insert(0, 'scripts/wind')
+import finance_names as f
+keys = json.loads(sys.argv[1]) + ["高新发展"]
+print(json.dumps({k: f.en_name(k) for k in keys}, ensure_ascii=False))`, JSON.stringify(names)], {
+    cwd: new URL("..", import.meta.url).pathname, encoding: "utf8", env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" },
+  });
+  const py = JSON.parse(out) as Record<string, string>;
+  for (const [zh, en] of Object.entries(REQUIRED)) {
+    assert.equal(py[zh], en, `Python ${zh}`); assert.equal(sectorName(zh, "en"), en, `TS ${zh}`);
+  }
+  assert.equal(py["高新发展"], "高新发展", "不得编造领涨股英文名");
+});
 
 test("常见申万板块在英文页有译文", () => {
   assert.equal(sectorName("银行", "en"), "Banks");
