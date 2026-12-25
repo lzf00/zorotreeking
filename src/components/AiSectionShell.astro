@@ -34,6 +34,10 @@ const summaryLabel = `${sectionLabel} · ${currentLabel}`;
 </div>
 
 <script>
+  import { mountAiBookmarks } from "@/entrypoints/ai-bookmarks";
+
+  mountAiBookmarks();
+
   for (const mobileNav of document.querySelectorAll<HTMLDetailsElement>(".ai-section-mobile")) {
     const mobileNavSummary = mobileNav.querySelector("summary");
     const syncMobileNav = () => {

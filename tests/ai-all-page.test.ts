@@ -35,13 +35,13 @@ test("分页保留 prev/next 尾斜杠并只在对端页数足够时同页码互
 
 test("sitemap 只发布已创建路由，i18n 保留后续静态页白名单", async () => {
   const [sitemap, i18n] = await Promise.all([read("src/lib/sitemap.ts"), read("src/i18n/ui.ts")]);
-  for (const path of ["/ai/all", "/ai/topics"]) {
+  for (const path of ["/ai/all", "/ai/topics", "/ai/starred"]) {
     assert.ok(sitemap.includes(`"${path}"`), `sitemap 缺 ${path}`);
   }
   for (const path of ["/ai/all", "/ai/topics", "/ai/starred", "/ai/agent", "/ai/about", "/ai/more"]) {
     assert.ok(i18n.includes(`"${path}"`), `i18n 缺 ${path}`);
   }
-  for (const path of ["/ai/starred", "/ai/agent", "/ai/about", "/ai/more"]) {
+  for (const path of ["/ai/agent", "/ai/about", "/ai/more"]) {
     assert.equal(sitemap.includes(`"${path}"`), false, `未创建路由不得提前进入 sitemap: ${path}`);
   }
 });
@@ -56,12 +56,13 @@ test("sitemap 注册两种语言的全部分页并使用各语言最新条目日
   assert.match(source, /pushAiAllPages[\s\S]*?newestOnPage[\s\S]*?lastmod/, "分页 lastmod 未取当页最新条目");
 });
 
-test("条目携带 canonical id 并预留收藏操作区，原文链接和英文过滤保持不变", async () => {
+test("条目携带 canonical id 和共享收藏按钮，原文链接和英文过滤保持不变", async () => {
   const source = await read("src/components/AiItemList.astro");
   assert.match(source, /type Item = \{[\s\S]*?id:\s*string;/);
   assert.match(source, /data-id=\{item\.id\}/);
   assert.match(source, /data-ai-bookmark-slot/);
+  assert.match(source, /<AiBookmarkButton[\s\S]*?id=\{item\.id\}/);
   assert.match(source, /href=\{item\.u\}/);
   assert.match(source, /items\.filter\(\(item\)\s*=>\s*label\(item\)\.length\s*>\s*0\)/);
-  assert.doesNotMatch(source, /AiBookmarkButton|localStorage/, "Task 3 不得提前实现收藏");
+  assert.doesNotMatch(source, /localStorage/, "列表组件不得直接操作收藏存储");
 });

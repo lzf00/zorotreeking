@@ -1,0 +1,37 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="AI 收藏与稍后读"
+  description="查看保存在当前浏览器里的 AI 收藏与稍后读清单，无需账号，不上传个人数据。"
+  schemaType="CollectionPage"
+  breadcrumbTitle="收藏"
+  pagefindIgnore={true}
+>
+  <article class="max-w-3xl mx-auto px-5 pt-12 sm:pt-16 pb-24">
+    <header class="mb-8">
+      <h1 class="font-serif text-5xl sm:text-6xl leading-[0.95] tracking-tight text-section-ai">收藏与稍后读</h1>
+      <p class="mt-4 leading-relaxed text-[var(--text-secondary)]">
+        最多保存 200 条，仅存在当前浏览器，不同步到其他设备，也不会上传到服务器。
+      </p>
+      <p class="mt-4 text-sm">
+        <a href="/ai/all/" class="underline decoration-[var(--border)] hover:decoration-current">浏览全部 AI 动态 →</a>
+      </p>
+    </header>
+
+    <p data-bookmark-storage-warning hidden role="status" aria-live="polite" class="mb-4 rounded-lg border border-[var(--border)] bg-[var(--bg-soft)] p-3 text-sm text-[var(--text-secondary)]"></p>
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
+      <p data-bookmark-count aria-live="polite" class="text-sm text-[var(--text-secondary)]">0 条收藏 · 仅保存在当前浏览器</p>
+      <button data-bookmark-clear type="button" hidden class="min-h-11 px-3 text-sm text-[var(--text-secondary)] underline decoration-[var(--border)] hover:decoration-current">清空收藏</button>
+    </div>
+    <p data-bookmark-empty hidden class="py-10 text-center text-sm text-[var(--text-secondary)]">还没有收藏。去全部动态里挑几篇稍后读。</p>
+    <ul data-bookmark-list class="divide-y divide-[var(--border)]"></ul>
+
+    <noscript>
+      <p class="mt-6 rounded-lg border border-[var(--border)] bg-[var(--bg-soft)] p-4 text-sm leading-relaxed text-[var(--text-secondary)]">
+        JavaScript 未启用，浏览器无法读取或管理本地收藏；收藏按钮也会保持隐藏。你仍可以直接阅读<a href="/ai/all/" class="underline">全部 AI 动态</a>，原文链接无需 JavaScript。
+      </p>
+    </noscript>
+  </article>
+</BaseLayout>

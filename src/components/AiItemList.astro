@@ -6,6 +6,7 @@
  * 也不让中文标题漏到 /en/ 上（`check:i18n-leaks` 会红）。
  */
 import type { Lang } from "@/i18n/ui";
+import AiBookmarkButton from "@/components/AiBookmarkButton.astro";
 
 type Item = {
   id: string;
@@ -16,6 +17,7 @@ type Item = {
   s: string;
   score: number;
   band: string;
+  topic?: string;
 };
 
 type Props = { lang: Lang; items: Item[]; limit?: number };
@@ -50,7 +52,15 @@ const zh = lang === "zh";
         </div>
       </div>
       <div class="shrink-0" data-ai-bookmark-slot>
-        {/* 后续在这里放共享收藏按钮；当前不实现收藏行为。 */}
+        <AiBookmarkButton
+          id={item.id}
+          title={label(item)}
+          url={item.u}
+          source={item.s}
+          date={item.d}
+          topic={item.topic}
+          lang={lang}
+        />
       </div>
     </li>
   ))}

@@ -1,0 +1,33 @@
+---
+import type { Lang } from "@/i18n/ui";
+
+type Props = {
+  id: string;
+  title: string;
+  url: string;
+  source: string;
+  date: string;
+  topic?: string;
+  lang?: Lang;
+};
+
+const { id, title, url, source, date, topic = "", lang = "zh" } = Astro.props;
+const saveLabel = lang === "zh" ? "收藏" : "Save";
+const savedLabel = lang === "zh" ? "已收藏" : "Saved";
+---
+
+<button
+  hidden
+  type="button"
+  data-ai-bookmark
+  data-id={id}
+  data-title={title}
+  data-url={url}
+  data-source={source}
+  data-date={date}
+  data-topic={topic}
+  data-label-save={saveLabel}
+  data-label-saved={savedLabel}
+  aria-pressed="false"
+  class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-md border border-[var(--border)] px-3 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-section-ai hover:text-section-ai"
+>{saveLabel}</button>

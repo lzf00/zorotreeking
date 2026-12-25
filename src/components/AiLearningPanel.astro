@@ -12,6 +12,7 @@
  */
 import { pathWithLang, type Lang } from "@/i18n/ui";
 import aiIndex from "@/data/ai-index.json";
+import AiBookmarkButton from "@/components/AiBookmarkButton.astro";
 
 type Props = { lang: Lang };
 const { lang } = Astro.props;
@@ -25,7 +26,7 @@ const topics = aiIndex.topics;
 // ai-index.json 里 `e: []` 的条目会被 TS 推断成 `never[]`，于是 `latest` 变成两种
 // 元素类型的联合；泛型从联合里推 T 会失败（astro check 报 ts(2345)）。这里显式只取
 // 「列表渲染真正用到的字段」，不把整个 IndexItem 结构带进推断。
-type ListItem = { d: string; t: string; u: string; tEn?: string; score?: number; topic?: string; s?: string };
+type ListItem = { id: string; d: string; t: string; u: string; tEn?: string; score?: number; topic?: string; s?: string };
 const visible = <T extends ListItem>(list: readonly T[]): T[] =>
   isZh ? [...list] : list.filter((item) => (item.tEn ?? "").trim().length > 0);
 const pickList = visible<ListItem>(aiIndex.picks as ListItem[]);
@@ -80,7 +81,7 @@ const topicLabel = (slug: string) => {
           <span class="shrink-0 mt-0.5 font-mono text-[11px] px-1.5 py-0.5 rounded border border-[var(--border)] text-section-ai">
             {item.score}
           </span>
-          <div class="min-w-0">
+          <div class="min-w-0 flex-1">
             <a href={item.u} target="_blank" rel="noopener noreferrer" class="text-sm font-medium leading-snug hover:text-section-ai transition-colors break-words">
               {isZh ? item.t : (item.tEn ?? "")}
             </a>
@@ -96,6 +97,15 @@ const topicLabel = (slug: string) => {
               </a>
             </div>
           </div>
+          <AiBookmarkButton
+            id={item.id}
+            title={isZh ? item.t : (item.tEn ?? "")}
+            url={item.u}
+            source={item.s ?? ""}
+            date={item.d}
+            topic={item.topic}
+            lang={lang}
+          />
         </li>
       ))}
     </ol>

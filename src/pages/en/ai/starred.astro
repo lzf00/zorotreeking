@@ -1,0 +1,37 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="Saved AI updates"
+  description="Read AI bookmarks saved in this browser for later. No account and no personal-data upload."
+  schemaType="CollectionPage"
+  breadcrumbTitle="Starred"
+  pagefindIgnore={true}
+>
+  <article class="max-w-3xl mx-auto px-5 pt-12 sm:pt-16 pb-24">
+    <header class="mb-8">
+      <h1 class="font-serif text-5xl sm:text-6xl leading-[0.95] tracking-tight text-section-ai">Saved for later</h1>
+      <p class="mt-4 leading-relaxed text-[var(--text-secondary)]">
+        Save up to 200 items in this browser only. Nothing is synced to other devices or uploaded to a server.
+      </p>
+      <p class="mt-4 text-sm">
+        <a href="/en/ai/all/" hreflang="en" class="underline decoration-[var(--border)] hover:decoration-current">Browse all AI updates →</a>
+      </p>
+    </header>
+
+    <p data-bookmark-storage-warning hidden role="status" aria-live="polite" class="mb-4 rounded-lg border border-[var(--border)] bg-[var(--bg-soft)] p-3 text-sm text-[var(--text-secondary)]"></p>
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
+      <p data-bookmark-count aria-live="polite" class="text-sm text-[var(--text-secondary)]">0 saved items · this browser only</p>
+      <button data-bookmark-clear type="button" hidden class="min-h-11 px-3 text-sm text-[var(--text-secondary)] underline decoration-[var(--border)] hover:decoration-current">Clear all</button>
+    </div>
+    <p data-bookmark-empty hidden class="py-10 text-center text-sm text-[var(--text-secondary)]">No saved items yet. Pick a few from all AI updates to read later.</p>
+    <ul data-bookmark-list class="divide-y divide-[var(--border)]"></ul>
+
+    <noscript>
+      <p class="mt-6 rounded-lg border border-[var(--border)] bg-[var(--bg-soft)] p-4 text-sm leading-relaxed text-[var(--text-secondary)]">
+        JavaScript is off, so this browser cannot read or manage local bookmarks and save buttons stay hidden. You can still read <a href="/en/ai/all/" hreflang="en" class="underline">all AI updates</a>; original-source links work without JavaScript.
+      </p>
+    </noscript>
+  </article>
+</BaseLayout>
