@@ -1272,7 +1272,7 @@ def build_report_en(stock_codes: list, prefetched: dict = None, as_of: datetime.
             continue
         tag = " 🚀" if h.get("is_limit_up") else ""
         lines.append(
-            f"| {i} | {h['name']} `{h['code']}` "
+            f"| {i} | {_en_name(h['name'])} `{h['code']}` "
             f"| {h['price']:.2f} "
             f"| **{h['change_pct']:+.2f}%**{tag} |"
         )
