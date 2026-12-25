@@ -7,8 +7,10 @@
  * 页面只读这个导出，生成脚本改了字段也能在这一处被发现。
  */
 import raw from "@/data/ai-archive.json";
+import type { Lang } from "@/i18n/ui";
 
 export type ArchiveItem = {
+  id: string;
   d: string;
   t: string;
   tEn?: string;
@@ -32,3 +34,21 @@ export type AiArchive = {
 };
 
 export const aiArchive = raw as unknown as AiArchive;
+
+export function selectAllAiItems(source: AiArchive, lang: Lang): ArchiveItem[] {
+  const best = new Map<string, ArchiveItem>();
+  for (const item of Object.values(source.topics).flat()) {
+    if (lang === "en" && !(item.tEn ?? "").trim()) continue;
+    const previous = best.get(item.id);
+    if (!previous || item.score > previous.score || (item.score === previous.score && item.d > previous.d)) {
+      best.set(item.id, item);
+    }
+  }
+  return [...best.values()].sort((a, b) =>
+    b.d.localeCompare(a.d) || b.score - a.score || a.id.localeCompare(b.id),
+  );
+}
+
+export function getAllAiItems(lang: Lang): ArchiveItem[] {
+  return selectAllAiItems(aiArchive, lang);
+}

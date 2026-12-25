@@ -38,6 +38,8 @@ const OUT = path.join(ROOT, "src/data/ai-index.json");
 const ARCHIVE_OUT = path.join(ROOT, "src/data/ai-archive.json");
 
 export type IndexItem = {
+  /** 跨精选、归档和收藏共用的 canonical 条目键 */
+  id: string;
   /** 期号日期 YYYY-MM-DD */
   d: string;
   /** 中文标题 */
@@ -179,6 +181,7 @@ async function main(): Promise<void> {
         const source = guessSource(item.url, raw);
         const scored = scoreItem({ source, title: item.title, summary: item.summary });
         return {
+          id: canonicalUrl(item.url),
           d: date,
           t: item.title,
           u: item.url,

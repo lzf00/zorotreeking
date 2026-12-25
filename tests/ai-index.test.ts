@@ -188,6 +188,10 @@ test("构建产物 ai-index.json 与内容对得上（防止忘了重新生成�
     pickSources.add(pick.s);
   }
   assert.ok(pickSources.size >= 3, `本周必读只覆盖 ${pickSources.size} 个来源：${[...pickSources].join(",")}`);
+  for (const topic of raw.topics) {
+    for (const entry of topic.latest) assert.ok(entry.id?.startsWith("http"), `${entry.u} 缺 canonical id`);
+  }
+  for (const pick of raw.picks) assert.ok(pick.id?.startsWith("http"), `${pick.u} 缺 canonical id`);
   // repeats 只是诊断数据，页面不渲染；但阈值要保证它真的只装"反复出现"的
   for (const item of raw.repeats) assert.ok(item.count >= 3);
 });
