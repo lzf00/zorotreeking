@@ -12,6 +12,7 @@ import {
 import {
   aliLhasaReturnWeatherReviewedAt,
   getAliLhasaReturnWeather,
+  type AliLhasaReturnWeatherDay,
 } from "../../data/ali-lhasa-return-weather";
 import type { AliReservationStatus, AliRouteDailyPlanning, AliRouteDay } from "../../data/ali-route";
 
@@ -23,7 +24,16 @@ interface Props {
   lead?: string;
   sheetTitle?: string;
   sheetMeta?: string;
+  footerItems?: { title: string; text: string }[];
+  getWeather?: (date: string) => AliLhasaReturnWeatherDay | undefined;
 }
+
+const defaultFooterItems = [
+  { title: "出发前订单还差三件", text: "取消智行 09.28 萨嘎强吉福；取消去哪儿塔尔庆 09.29–10.01（10.01 已改住云端盛景）；续订 10.05–06 拉萨柏丽艾尚。" },
+  { title: "白天天气", text: `先写白天最高。${aliLhasaReturnWeatherReviewedAt.replaceAll("-", ".")} 取值。羽绒留给巴松、塔钦早出和夜里。` },
+  { title: "海拔", text: "过夜按酒店。珠峰、国王峰、冈仁波齐只远观。09.29 巴松约 5200 是睡眠最高点。" },
+  { title: "红底", text: "10.01 / 10.02 是长途日。两名司机轮换，天黑不赶生路。" },
+];
 
 const {
   days = aliLhasaReturnRouteDays,
@@ -33,6 +43,8 @@ const {
   lead = "这张表和打印海报同一口径：每天路线、住宿海拔、白天最高温、行程取舍和预约状态。开车看白天温度；羽绒留给巴松、塔钦早出和夜里。出门前把这一页打出来即可。",
   sheetTitle = "拉萨取还 · 12 日执行总表",
   sheetMeta = `09.26–10.07 · 珠峰过夜 · 10.05 回拉萨 · 天气 ${aliLhasaReturnWeatherReviewedAt.slice(5).replace("-", ".")}`,
+  footerItems = defaultFooterItems,
+  getWeather = getAliLhasaReturnWeather,
 } = Astro.props;
 
 const longDaySet = new Set(aliLhasaReturnExecLongDays);
@@ -64,7 +76,7 @@ const rows = days.map((day) => {
     if (/待续订|尚未出/.test(lockText)) hotelStatus = "待续订";
     else if (/已锁/.test(lockText)) hotelStatus = "已锁";
   }
-  const weather = getAliLhasaReturnWeather(day.date);
+  const weather = getWeather(day.date);
   const useExecCopy = days === aliLhasaReturnRouteDays;
   return {
     day: day.day,
@@ -157,10 +169,7 @@ const rows = days.map((day) => {
         </tbody>
       </table>
       <div class="rd-sheet-foot">
-        <p><b>出发前订单还差三件</b>取消智行 09.28 萨嘎强吉福；取消去哪儿塔尔庆 09.29–10.01（10.01 已改住云端盛景）；续订 10.05–06 拉萨柏丽艾尚。</p>
-        <p><b>白天天气</b>先写白天最高。{aliLhasaReturnWeatherReviewedAt.replaceAll("-", ".")} 取值。羽绒留给巴松、塔钦早出和夜里。</p>
-        <p><b>海拔</b>过夜按酒店。珠峰、国王峰、冈仁波齐只远观。09.29 巴松约 5200 是睡眠最高点。</p>
-        <p><b>红底</b>10.01 / 10.02 是长途日。两名司机轮换，天黑不赶生路。</p>
+        {footerItems.map((item) => <p><b>{item.title}</b>{item.text}</p>)}
       </div>
     </div>
   </div>
