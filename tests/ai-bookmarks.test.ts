@@ -231,6 +231,60 @@ test("真实 DOM 移除时继承焦点，空列表与确认清空后聚焦全部
   assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("data-bookmark-all")), "");
 });
 
+test("重复挂载不会重复写入、切换状态或弹出清空确认", browserTestOptions, async (t) => {
+  const browser = await chromium.launch({ executablePath: chromePath, headless: true });
+  t.after(() => browser.close());
+  const page = await openBookmarkPage(browser, `
+    <a data-bookmark-all href="/ai/all/">全部 AI 动态</a>
+    <p data-bookmark-storage-warning hidden role="status" aria-live="polite"></p>
+    <p data-bookmark-count></p>
+    <button data-bookmark-clear hidden>清空收藏</button>
+    <p data-bookmark-empty hidden></p>
+    <ul data-bookmark-list></ul>
+    <button data-ai-bookmark data-id="https://example.com/a" data-title="A"
+      data-url="https://example.com/a" data-source="arxiv" data-date="2026-01-01">收藏</button>
+  `);
+  await page.evaluate(() => {
+    const probe = window as Window & { bookmarkWrites: number; bookmarkConfirmCalls: number };
+    probe.bookmarkWrites = 0;
+    probe.bookmarkConfirmCalls = 0;
+    const originalSetItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      probe.bookmarkWrites += 1;
+      originalSetItem.call(this, key, value);
+    };
+    window.confirm = () => {
+      probe.bookmarkConfirmCalls += 1;
+      return true;
+    };
+  });
+
+  await page.evaluate("window.mountAiBookmarks(); window.mountAiBookmarks();");
+  await page.click("[data-ai-bookmark]");
+  const afterAdd = await page.evaluate(() => {
+    const stored = JSON.parse(localStorage.getItem("zoro:ai-bookmarks:v1") ?? "{}");
+    return {
+      storedItems: stored.items?.length,
+      pressed: document.querySelector("[data-ai-bookmark]")?.getAttribute("aria-pressed"),
+      writes: (window as Window & { bookmarkWrites: number }).bookmarkWrites,
+    };
+  });
+  await page.click("[data-bookmark-clear]");
+  const afterClear = await page.evaluate(() => ({
+    confirmCalls: (window as Window & { bookmarkConfirmCalls: number }).bookmarkConfirmCalls,
+    totalWrites: (window as Window & { bookmarkWrites: number }).bookmarkWrites,
+    storedItems: JSON.parse(localStorage.getItem("zoro:ai-bookmarks:v1") ?? "{}").items?.length,
+  }));
+
+  assert.deepEqual(
+    { afterAdd, afterClear },
+    {
+      afterAdd: { storedItems: 1, pressed: "true", writes: 1 },
+      afterClear: { confirmCalls: 1, totalWrites: 2, storedItems: 0 },
+    },
+  );
+});
+
 test("中英收藏页提供状态节点、no-JS 说明和全部动态入口", async () => {
   for (const [path, allHref] of [
     ["src/pages/ai/starred.astro", 'href="/ai/all/"'],

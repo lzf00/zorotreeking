@@ -10,6 +10,7 @@ export type Bookmark = {
 
 export const MAX_BOOKMARKS = 200;
 const STORAGE_KEY = "zoro:ai-bookmarks:v1";
+let aiBookmarksMounted = false;
 type CommitContext = { type: "remove"; index: number } | { type: "clear" };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -74,6 +75,9 @@ export function toggleBookmark(items: readonly Bookmark[], item: Bookmark): Book
 
 /** Mount the shared AI-section enhancement. Storage failure never blocks reading. */
 export function mountAiBookmarks(): void {
+  if (aiBookmarksMounted) return;
+  aiBookmarksMounted = true;
+
   const zh = !document.documentElement.lang.toLowerCase().startsWith("en");
   const copy = zh
     ? {
