@@ -7,7 +7,7 @@ import stockDetails from "@/data/wind-stock-details.json";
 import { loadPhotoManifest, resolveAlbumKey } from "@/lib/photo-manifests";
 import { travelGuides } from "@/data/travel-guides";
 import { getStaticSitemapPaths } from "@/lib/sitemap";
-import { aiArchive } from "@/lib/ai-archive";
+import { aiArchive, getAllAiItems } from "@/lib/ai-archive";
 import { tagToSlug } from "@/lib/tags";
 import { buildChangelog, readGitLog } from "@/lib/changelog";
 import { DIGEST_PAGE_SIZE, digestPagePaths } from "@/lib/digest-pagination";
@@ -77,6 +77,11 @@ const newer = (...dates: (Date | undefined | null)[]): Date | undefined => {
   return best;
 };
 
+const aiAllLastmod = (lang: "zh" | "en"): Date | undefined => {
+  const newest = getAllAiItems(lang)[0]?.d;
+  return newest ? new Date(`${newest}T00:00:00+08:00`) : undefined;
+};
+
 export async function GET(context: APIContext) {
   const site = context.site!.toString().replace(/\/$/, "");
   const [aiZh, aiEn, invZh, invEn, hikeZh, hikeEn, photoZh, photoEn] = await Promise.all([
@@ -96,6 +101,8 @@ export async function GET(context: APIContext) {
   const latestBySection: Record<string, Date | undefined> = {
     "/ai": latestOf(aiZh),
     "/en/ai": latestOf(aiEn),
+    "/ai/all": aiAllLastmod("zh"),
+    "/en/ai/all": aiAllLastmod("en"),
     "/ai/digest": latestOf(aiZh.filter((e: any) => (e.data.tags ?? []).includes("digest"))),
     "/en/ai/digest": latestOf(aiEn.filter((e: any) => (e.data.tags ?? []).includes("digest"))),
     "/invest": latestOf(invZh),
@@ -198,6 +205,24 @@ export async function GET(context: APIContext) {
   pushDigestPages("/en/ai/digest", aiEn);
   pushDigestPages("/invest/digest", invZh);
   pushDigestPages("/en/invest/digest", invEn);
+
+  // 全部动态的第一页在静态路由表中；这里补齐第 2..N 页，lastmod 取当页最新条目。
+  const pushAiAllPages = (lang: "zh" | "en") => {
+    const items = getAllAiItems(lang);
+    const paths = lang === "zh"
+      ? pagePaths("/ai/all", getAllAiItems("zh").length, 48)
+      : pagePaths("/en/ai/all", getAllAiItems("en").length, 48);
+    for (const path of paths) {
+      const pageNo = Number(path.slice(path.lastIndexOf("/") + 1));
+      const newestOnPage = items[(pageNo - 1) * 48];
+      urls.push({
+        loc: withSlash(`${site}${path}`),
+        lastmod: newestOnPage ? new Date(`${newestOnPage.d}T00:00:00+08:00`) : undefined,
+      });
+    }
+  };
+  pushAiAllPages("zh");
+  pushAiAllPages("en");
   /**
    * 相册页额外输出 image sitemap 扩展（第 58 轮）。
    *

@@ -45,6 +45,11 @@ test("pathWithLang 放过真正的静态文件，但个股代码不是文件", (
 
 test("language switch only appears when the alternate page exists", () => {
   assert.equal(hasAlternateLanguagePath("/ai/digest-2026-07-29"), true);
+  assert.equal(hasAlternateLanguagePath("/ai/all"), true);
+  assert.equal(hasAlternateLanguagePath("/ai/all/2"), true);
+  assert.equal(hasAlternateLanguagePath("/en/ai/all/37/"), true);
+  assert.equal(hasAlternateLanguagePath("/ai/all/not-a-page"), false);
+  assert.equal(hasAlternateLanguagePath("/ai/all/2/history"), false);
   // 第 1213 轮：主题页 / 话题线页（三段路径）也有中英对照
   assert.equal(hasAlternateLanguagePath("/ai/topic/foundation"), true);
   assert.equal(hasAlternateLanguagePath("/ai/entity/openai"), true);
@@ -121,6 +126,10 @@ test("static sitemap covers public utility pages and excludes admin tools", () =
   assert.ok(paths.includes("/en/privacy"));
   assert.equal(paths.some((path) => path.startsWith("/admin")), false);
   assert.equal(new Set(paths).size, paths.length);
+  for (const path of ["/ai/all", "/ai/topics", "/ai/starred", "/ai/agent", "/ai/about", "/ai/more"]) {
+    assert.ok(paths.includes(path), `中文 sitemap 缺 ${path}`);
+    assert.ok(paths.includes(`/en${path}`), `英文 sitemap 缺 /en${path}`);
+  }
 });
 
 test("site verification variables accept tokens and recover from pasted meta tags", () => {

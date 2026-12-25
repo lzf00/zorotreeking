@@ -1,0 +1,67 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import AiItemList from "@/components/AiItemList.astro";
+import { getAllAiItems, type ArchiveItem } from "@/lib/ai-archive";
+import { counterpartBase, pageCount, type PaginatedPage } from "@/lib/pagination";
+
+const lang = "zh" as const;
+
+// 构建期完成 canonical 去重、排序和切片；浏览器只收到当前页的 48 条。
+export function getStaticPaths({ paginate }: { paginate: any }) {
+  const items = getAllAiItems("zh");
+  return paginate(items, { pageSize: 48 });
+}
+
+const items = getAllAiItems(lang);
+const otherItems = getAllAiItems("en");
+const { page } = Astro.props as { page: PaginatedPage<ArchiveItem> };
+const pageNumber = page.currentPage;
+const totalPages = page.lastPage;
+const hasCounterpart = pageCount(otherItems.length, 48) >= pageNumber;
+const otherBase = counterpartBase("/ai/all");
+---
+
+<BaseLayout
+  pagefindIgnore={pageNumber > 1}
+  title={pageNumber > 1 ? `全部 AI 动态 · 第 ${pageNumber} 页` : "全部 AI 动态"}
+  description={`按时间倒序展示 canonical 去重后的 ${items.length} 条 AI 动态，不是原始收录数。${pageNumber > 1 ? `当前第 ${pageNumber} 页。` : ""}`}
+  schemaType="CollectionPage"
+  breadcrumbTitle="全部 AI 动态"
+>
+  <article class="max-w-3xl mx-auto px-5 pt-12 sm:pt-16 pb-24">
+    <header class="mb-8">
+      <h1 class="font-serif text-5xl sm:text-6xl leading-[0.95] tracking-tight text-section-ai">全部 AI 动态</h1>
+      <p class="mt-4 leading-relaxed text-[var(--text-secondary)]">
+        按时间倒序展示 canonical 去重后的 {items.length} 条动态，不是原始收录数；每条仍链接到原始来源。
+      </p>
+      {hasCounterpart && (
+        <p class="mt-4 text-sm">
+          <a
+            href={`${otherBase}/${pageNumber === 1 ? "" : `${pageNumber}/`}`}
+            class="underline decoration-[var(--border)] hover:decoration-current"
+            hreflang="en"
+            lang="en"
+          >English</a>
+        </p>
+      )}
+    </header>
+
+    <AiItemList lang={lang} items={page.data} limit={48} />
+
+    {totalPages > 1 && (
+      <nav class="mt-10 flex items-center justify-between gap-4 text-sm" aria-label="全部动态分页">
+        {page.url.prev ? (
+          <a class="underline text-[var(--text-secondary)]" rel="prev" href={`${page.url.prev}/`}>← 更新的 48 条</a>
+        ) : (
+          <span />
+        )}
+        <span class="text-[var(--text-tertiary)]">第 {pageNumber} / {totalPages} 页</span>
+        {page.url.next ? (
+          <a class="underline text-[var(--text-secondary)]" rel="next" href={`${page.url.next}/`}>更早的 48 条 →</a>
+        ) : (
+          <span />
+        )}
+      </nav>
+    )}
+  </article>
+</BaseLayout>

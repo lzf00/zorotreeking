@@ -1,0 +1,67 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import AiItemList from "@/components/AiItemList.astro";
+import { getAllAiItems, type ArchiveItem } from "@/lib/ai-archive";
+import { counterpartBase, pageCount, type PaginatedPage } from "@/lib/pagination";
+
+const lang = "en" as const;
+
+// Canonical deduplication, sorting and slicing all happen at build time.
+export function getStaticPaths({ paginate }: { paginate: any }) {
+  const items = getAllAiItems("en");
+  return paginate(items, { pageSize: 48 });
+}
+
+const items = getAllAiItems(lang);
+const otherItems = getAllAiItems("zh");
+const { page } = Astro.props as { page: PaginatedPage<ArchiveItem> };
+const pageNumber = page.currentPage;
+const totalPages = page.lastPage;
+const hasCounterpart = pageCount(otherItems.length, 48) >= pageNumber;
+const otherBase = counterpartBase("/en/ai/all");
+---
+
+<BaseLayout
+  pagefindIgnore={pageNumber > 1}
+  title={pageNumber > 1 ? `All AI updates · page ${pageNumber}` : "All AI updates"}
+  description={`${items.length} canonical deduplicated AI updates, newest first; this is not the raw ingestion count.${pageNumber > 1 ? ` Page ${pageNumber}.` : ""}`}
+  schemaType="CollectionPage"
+  breadcrumbTitle="All AI updates"
+>
+  <article class="max-w-3xl mx-auto px-5 pt-12 sm:pt-16 pb-24">
+    <header class="mb-8">
+      <h1 class="font-serif text-5xl sm:text-6xl leading-[0.95] tracking-tight text-section-ai">All AI updates</h1>
+      <p class="mt-4 leading-relaxed text-[var(--text-secondary)]">
+        {items.length} canonical deduplicated updates, newest first. This is not the raw ingestion count; every item still links to its original source.
+      </p>
+      {hasCounterpart && (
+        <p class="mt-4 text-sm">
+          <a
+            href={`${otherBase}/${pageNumber === 1 ? "" : `${pageNumber}/`}`}
+            class="underline decoration-[var(--border)] hover:decoration-current"
+            hreflang="zh-CN"
+            lang="zh-CN"
+          >中文</a>
+        </p>
+      )}
+    </header>
+
+    <AiItemList lang={lang} items={page.data} limit={48} />
+
+    {totalPages > 1 && (
+      <nav class="mt-10 flex items-center justify-between gap-4 text-sm" aria-label="All updates pagination">
+        {page.url.prev ? (
+          <a class="underline text-[var(--text-secondary)]" rel="prev" href={`${page.url.prev}/`}>← Newer 48</a>
+        ) : (
+          <span />
+        )}
+        <span class="text-[var(--text-tertiary)]">Page {pageNumber} / {totalPages}</span>
+        {page.url.next ? (
+          <a class="underline text-[var(--text-secondary)]" rel="next" href={`${page.url.next}/`}>Older 48 →</a>
+        ) : (
+          <span />
+        )}
+      </nav>
+    )}
+  </article>
+</BaseLayout>

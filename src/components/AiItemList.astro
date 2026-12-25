@@ -8,6 +8,7 @@
 import type { Lang } from "@/i18n/ui";
 
 type Item = {
+  id: string;
   d: string;
   t: string;
   tEn?: string;
@@ -28,7 +29,7 @@ const zh = lang === "zh";
 
 <ol class="divide-y divide-[var(--border)]">
   {shown.map((item) => (
-    <li class="py-3 flex items-start gap-3 sm:gap-4">
+    <li data-id={item.id} class="py-3 flex items-start gap-3 sm:gap-4">
       <time class="shrink-0 mt-1 font-mono text-[11px] tabular-nums text-[var(--text-tertiary)]">{item.d.slice(2)}</time>
       <div class="min-w-0 flex-1">
         <a
@@ -47,6 +48,9 @@ const zh = lang === "zh";
             </span>
           )}
         </div>
+      </div>
+      <div class="shrink-0" data-ai-bookmark-slot>
+        {/* 后续在这里放共享收藏按钮；当前不实现收藏行为。 */}
       </div>
     </li>
   ))}
