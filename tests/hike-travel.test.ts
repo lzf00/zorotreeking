@@ -934,3 +934,21 @@ test("permit-bypass D3-D7 use their own hotel dates and states", () => {
   assert.match(aliPermitBypassRouteDays[8]?.title ?? "", /改则.*色林措.*班戈/);
   assert.ok(aliPermitBypassRouteDays[8]?.pointIds.includes("dongco"));
 });
+
+test("permit-bypass prose uses Gerze and keeps Dongco pass-through", async () => {
+  const [page, guide, overview] = await Promise.all([
+    readFile(new URL("../src/pages/hike/travel/ali-grand-loop-ali-permit-2026.astro", import.meta.url), "utf8"),
+    readFile(new URL("../src/components/travel/AliPermitBypassGuide.astro", import.meta.url), "utf8"),
+    readFile(new URL("../src/components/travel/AliPermitBypassRouteOverview.astro", import.meta.url), "utf8")]);
+  const meta = getTravelGuides("zh").find((x) => x.slug === "ali-grand-loop-ali-permit-2026"); assert.ok(meta);
+  assert.match(guide, /10月3日：狮泉河 → 革吉 → 改则/);
+  assert.match(guide, /10月4日：改则 → 洞措（只作路况观察）→ 尼玛 → 色林措 → 班戈/);
+  assert.match(guide, /10月5日：班戈 → 纳木措 → 拉萨/); assert.match(guide, /改则康盛是北线开关/);
+  assert.doesNotMatch(guide, /10月3日：狮泉河 → 洞措|洞措住宿是开关|G317 按洞措/);
+  assert.match(meta.description, /G317 经改则、色林措、纳木措/); assert.ok(meta.route.includes("改则")); assert.equal(meta.route.includes("洞措"), false);
+  assert.match(page, /const description = "[^"]*G317 经改则、色林措、纳木措/);
+  assert.match(page, /const stops = .*"改则".*;/); assert.doesNotMatch(page, /const stops = .*"洞措".*;/);
+  assert.match(guide, /const route = \[[^\]]*"班公湖", "改则", "色林措"/);
+  assert.doesNotMatch(overview, /洞措乡乡镇住宿资料|nynct\.xizang\.gov\.cn\/xwzx\/xzsn\/202411\/t20241106_445729/);
+  assert.match(aliPermitBypassRouteDays[8]?.supply ?? "", /洞措只做路况观察/); assert.ok(aliPermitBypassRouteDays[8]?.pointIds.includes("dongco"));
+});
