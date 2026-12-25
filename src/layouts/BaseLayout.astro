@@ -2,6 +2,7 @@
 import "@/styles/fonts.css";
 import "@/styles/global.css";
 import Navbar from "@/components/Navbar.astro";
+import AiSectionShell from "@/components/AiSectionShell.astro";
 import Footer from "@/components/Footer.astro";
 import ChatLauncher from "@/components/ChatLauncher.astro";
 import SearchLauncher from "@/components/SearchLauncher.astro";
@@ -63,6 +64,7 @@ const {
   breadcrumbTitle,
 } = Astro.props;
 const lang = getLangFromUrl(Astro.url);
+const isAiSection = /^\/(en\/)?ai(\/|$)/.test(Astro.url.pathname);
 const t = useTranslations(lang);
 const fullTitle = title ? `${title} · ${t("site.title")}` : `${t("site.title")} — ${t("site.tagline")}`;
 const desc = description ?? t("site.description");
@@ -359,7 +361,7 @@ if (jsonLd) {
     </a>
     <Navbar />
     <main id="main-content" class="flex-1" tabindex="-1" data-pagefind-body={!noindex && !pagefindIgnore ? true : undefined}>
-      <slot />
+      {isAiSection ? <AiSectionShell><slot /></AiSectionShell> : <slot />}
     </main>
     <Footer />
     <!-- 悬浮 AI 助手：静态按钮，点了才动态 import React 挂件（见 ChatLauncher.astro） -->

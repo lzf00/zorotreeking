@@ -1,0 +1,18 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import AiTopicDirectory from "@/components/AiTopicDirectory.astro";
+
+const lang = "zh" as const;
+---
+
+<BaseLayout
+  title="AI 主题目录"
+  description="按主题浏览 AI 动态，并沿公司与模型话题线追踪进展。"
+  schemaType="CollectionPage"
+>
+  <section class="max-w-3xl lg:max-w-5xl mx-auto px-5 pt-12 sm:pt-16">
+    <h1 class="font-serif text-5xl sm:text-6xl leading-[0.95] tracking-tight text-section-ai">AI 主题目录</h1>
+    <p class="mt-3 text-[var(--text-secondary)]">按主题浏览 AI 动态，并沿公司与模型话题线追踪进展。</p>
+  </section>
+  <div class="pb-24"><AiTopicDirectory lang={lang} /></div>
+</BaseLayout>

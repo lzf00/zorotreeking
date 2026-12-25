@@ -1,0 +1,127 @@
+---
+import { pathWithLang, getLangFromUrl } from "@/i18n/ui";
+
+const lang = getLangFromUrl(Astro.url);
+const path = Astro.url.pathname.replace(/^\/en(?=\/)/, "").replace(/\/$/, "") || "/";
+const items = [
+  ["精选", "Featured", "/ai", (p: string) => p === "/ai"],
+  ["全部 AI 动态", "All AI updates", "/ai/all", (p: string) => p.startsWith("/ai/all")],
+  ["AI 日报", "Daily", "/ai/digest", (p: string) => p.startsWith("/ai/digest")],
+  ["主题", "Topics", "/ai/topics", (p: string) => p.startsWith("/ai/topics") || p.startsWith("/ai/topic/") || p.startsWith("/ai/entity/")],
+  ["收藏", "Starred", "/ai/starred", (p: string) => p.startsWith("/ai/starred")],
+] as const;
+---
+
+<nav aria-label={lang === "zh" ? "AI 学习板块" : "AI learning section"} class="ai-section-nav">
+  <strong>{lang === "zh" ? "内容" : "Content"}</strong>
+  <ul>
+    {items.map(([zh, en, href, active]) => (
+      <li>
+        <a
+          href={pathWithLang(href, lang)}
+          aria-current={active(path) ? "page" : undefined}
+          class:list={[active(path) ? "is-active" : undefined]}
+        >
+          {lang === "zh" ? zh : en}
+        </a>
+      </li>
+    ))}
+  </ul>
+  <strong>{lang === "zh" ? "工具与说明" : "Tools & notes"}</strong>
+  <ul>
+    <li>
+      <a
+        href={pathWithLang("/ai/agent", lang)}
+        aria-current={path.startsWith("/ai/agent") ? "page" : undefined}
+        class:list={[path.startsWith("/ai/agent") ? "is-active" : undefined]}
+      >
+        {lang === "zh" ? "Agent 接入" : "Agent access"}
+      </a>
+    </li>
+    <li>
+      <a
+        href={pathWithLang("/ai/about", lang)}
+        aria-current={path.startsWith("/ai/about") ? "page" : undefined}
+        class:list={[path.startsWith("/ai/about") ? "is-active" : undefined]}
+      >
+        {lang === "zh" ? "关于" : "About"}
+      </a>
+    </li>
+    <li><a href={pathWithLang("/changelog", lang)}>{lang === "zh" ? "更新日志" : "Changelog"}</a></li>
+    <li>
+      <a
+        href={pathWithLang("/ai/more", lang)}
+        aria-current={path.startsWith("/ai/more") ? "page" : undefined}
+        class:list={[path.startsWith("/ai/more") ? "is-active" : undefined]}
+      >
+        {lang === "zh" ? "更多" : "More"}
+      </a>
+    </li>
+  </ul>
+</nav>
+
+<style>
+  .ai-section-nav {
+    min-width: 0;
+    padding: 0.5rem;
+    color: var(--text-secondary);
+  }
+
+  .ai-section-nav strong {
+    display: block;
+    margin: 0.85rem 0.75rem 0.25rem;
+    color: var(--text-tertiary);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.65rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .ai-section-nav strong:first-child {
+    margin-top: 0.25rem;
+  }
+
+  .ai-section-nav ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ai-section-nav a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0.55rem 0.7rem;
+    border-left: 2px solid transparent;
+    border-radius: 0.55rem;
+    color: inherit;
+    font-size: 0.82rem;
+    line-height: 1.35;
+    text-decoration: none;
+    transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
+  }
+
+  .ai-section-nav a:hover {
+    background: var(--bg-soft);
+    color: var(--text);
+  }
+
+  .ai-section-nav a.is-active {
+    border-left-color: rgb(var(--section-ai-rgb));
+    background: var(--bg-soft);
+    color: rgb(var(--section-ai-rgb));
+    font-weight: 650;
+  }
+
+  .ai-section-nav a:focus-visible {
+    outline: 2px solid rgb(var(--section-ai-rgb));
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ai-section-nav a {
+      transition: none;
+    }
+  }
+</style>

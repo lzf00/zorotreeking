@@ -1,0 +1,148 @@
+---
+import AiSectionNav from "@/components/AiSectionNav.astro";
+import { getLangFromUrl } from "@/i18n/ui";
+
+const lang = getLangFromUrl(Astro.url);
+const path = Astro.url.pathname.replace(/^\/en(?=\/)/, "").replace(/\/$/, "") || "/";
+const currentItems = [
+  ["精选", "Featured", (p: string) => p === "/ai"],
+  ["全部 AI 动态", "All AI updates", (p: string) => p.startsWith("/ai/all")],
+  ["AI 日报", "Daily", (p: string) => p.startsWith("/ai/digest")],
+  ["主题", "Topics", (p: string) => p.startsWith("/ai/topics") || p.startsWith("/ai/topic/") || p.startsWith("/ai/entity/")],
+  ["收藏", "Starred", (p: string) => p.startsWith("/ai/starred")],
+  ["Agent 接入", "Agent access", (p: string) => p.startsWith("/ai/agent")],
+  ["关于", "About", (p: string) => p.startsWith("/ai/about")],
+  ["更多", "More", (p: string) => p.startsWith("/ai/more")],
+] as const;
+const currentItem = currentItems.find(([, , active]) => active(path));
+const currentLabel = currentItem
+  ? (lang === "zh" ? currentItem[0] : currentItem[1])
+  : (lang === "zh" ? "板块导航" : "Section navigation");
+const sectionLabel = lang === "zh" ? "AI 学习" : "AI Learning";
+const summaryLabel = `${sectionLabel} · ${currentLabel}`;
+---
+
+<div class="ai-section-shell">
+  <details class="ai-section-mobile">
+    <summary>{summaryLabel}</summary>
+    <AiSectionNav />
+  </details>
+  <div class="ai-section-grid">
+    <aside class="ai-section-sidebar"><AiSectionNav /></aside>
+    <div class="ai-section-content"><slot /></div>
+  </div>
+</div>
+
+<script>
+  for (const mobileNav of document.querySelectorAll<HTMLDetailsElement>(".ai-section-mobile")) {
+    const mobileNavSummary = mobileNav.querySelector("summary");
+    const syncMobileNav = () => {
+      mobileNavSummary?.setAttribute("aria-expanded", mobileNav.open ? "true" : "false");
+    };
+    const closeMobileNav = (returnFocus: boolean) => {
+      if (!mobileNav.open) return;
+      mobileNav.open = false;
+      syncMobileNav();
+      if (returnFocus) mobileNavSummary?.focus();
+    };
+
+    mobileNav.addEventListener("toggle", syncMobileNav);
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closeMobileNav(true);
+    });
+    document.addEventListener("pointerdown", (event) => {
+      if (!mobileNav.open) return;
+      if (event.target instanceof Node && mobileNav.contains(event.target)) return;
+      closeMobileNav(false);
+    });
+    syncMobileNav();
+  }
+</script>
+
+<style>
+  .ai-section-shell,
+  .ai-section-grid,
+  .ai-section-content {
+    min-width: 0;
+  }
+
+  .ai-section-mobile {
+    margin: 1rem 1.25rem 0;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    background: var(--bg-soft);
+  }
+
+  .ai-section-mobile summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 44px;
+    padding: 0.65rem 1rem;
+    cursor: pointer;
+    list-style: none;
+    color: var(--text);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .ai-section-mobile summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .ai-section-mobile summary::after {
+    content: "›";
+    flex: none;
+    color: var(--text-tertiary);
+    font-size: 1.25rem;
+    line-height: 1;
+    transition: transform 150ms ease;
+  }
+
+  .ai-section-mobile[open] summary::after {
+    transform: rotate(90deg);
+  }
+
+  .ai-section-mobile summary:focus-visible {
+    border-radius: 0.65rem;
+    outline: 2px solid rgb(var(--section-ai-rgb));
+    outline-offset: 2px;
+  }
+
+  .ai-section-sidebar {
+    display: none;
+  }
+
+  @media (min-width: 1024px) {
+    .ai-section-mobile {
+      display: none;
+    }
+
+    .ai-section-grid {
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      align-items: start;
+      gap: 1.5rem;
+      max-width: 80rem;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+
+    .ai-section-sidebar {
+      position: sticky;
+      top: 5rem;
+      display: block;
+      max-height: calc(100vh - 6rem);
+      padding: 0.75rem 0;
+      overflow-y: auto;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ai-section-mobile summary::after {
+      transition: none;
+    }
+  }
+</style>

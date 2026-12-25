@@ -5,7 +5,7 @@ import test from "node:test";
 import { stripComments } from "./lib/source-text";
 
 test("AI 话题线芯片共享同一套链接样式，不为每个日报新实体重复 class", async () => {
-  const component = await readFile(new URL("../src/components/AiLearningPanel.astro", import.meta.url), "utf8");
+  const component = await readFile(new URL("../src/components/AiTopicDirectory.astro", import.meta.url), "utf8");
   const source = stripComments(component);
   const list = source.match(/<ul id="ai-storylines"[\s\S]*?<\/ul>/)?.[0];
   assert.ok(list, "话题线列表必须有稳定锚点，供整组芯片共享样式");
