@@ -108,13 +108,14 @@ export const aliPermitBypassRouteDays: AliRouteDay[] = [
     pointIds: ["shigatse", "tashilhunpo", "lhatse", "saga"],
     highlights: ["扎什伦布寺", "拉孜补给", "G219 西行", "萨嘎住宿"],
     supply: "日喀则早餐后早出发，拉孜强制补油和热食；不去定日白坝，也不从拉孜南下珠峰路口。",
-    overnight: "萨嘎县城。",
+    overnight: "萨嘎强吉福酒店；已锁 09.28 一晚。",
     risk: "这是本版最长的南线推进日之一。萨嘎、仲巴部分乡镇在边境管理区名单里，现场可能查阿里电子证；没有日喀则证时不要试探定日检查站。",
     decision: "扎什伦布寺排队超过计划就缩短参观。拉孜之后若前方检查站不放行阿里证，不南下定日，折返拉萨后改 G317 北进狮泉河。",
   },
   replaceDay("10.01", {
     day: 4,
     date: "09.29",
+    overnight: "普兰塔尔庆大酒店；已锁 09.29–10.01 两晚，本晚为第一晚。",
     highlights: ["国王峰远观", "仲巴沙丘河谷", "玛旁雍措", "拉昂措短停", "冈仁波齐日落"],
     decision: "若到帕羊已明显晚于计划，缩短玛旁雍措和拉昂措停留但保留塔钦住宿；不得夜间绕湖。萨嘎检查站若临时加查日喀则证，停止西进并启动北线预案。",
   }),
@@ -128,7 +129,7 @@ export const aliPermitBypassRouteDays: AliRouteDay[] = [
     pointIds: ["darchen", "kailash", "manasarovar", "darchen"],
     highlights: ["冈仁波齐晨光", "塔钦远观", "玛旁雍措", "塔钦连住"],
     supply: "塔钦连住，不退房；只在正规观景点和开放道路短停，午餐回镇上解决。",
-    overnight: "塔钦连住。",
+    overnight: "普兰塔尔庆大酒店连住，09.29–10.01 的第二晚。",
     risk: "本日是珠峰取消后还回来的缓冲日，不安排转山，也不把佩枯措、科加寺或其他边境支线设为必到。",
     decision: "风雪、高反或观光车停运时，改为塔钦休息和车辆检查；不把这一天重新加回珠峰或吉隆。",
   },
@@ -218,6 +219,24 @@ day3.reservations = [
     sourceUrl: niaPauseUrl,
   },
 ];
+day3.stay = {
+  ...day3.stay,
+  city: "萨嘎县城",
+  bookingAdvice: `${nationalDayHotelAdvice} 09.28 已锁萨嘎强吉福一晚，与绕证行程一致，不按珠峰版取消。`,
+  hotels: [
+    { ...day3.stay.hotels[0]!, name: "萨嘎强吉福酒店", strengths: "已锁 09.28 一晚。格桑街 172 号，是绕证版日喀则经拉孜西行的当晚住宿。" },
+    { ...day3.stay.hotels[1]!, strengths: "仅作强吉福无法入住时的萨嘎同城备选。" },
+  ],
+};
+
+const setTaerqingStay = (plan: AliRouteDailyPlanning, city: string) => {
+  plan.stay = { ...plan.stay, city,
+    bookingAdvice: `${nationalDayHotelAdvice} 去哪儿塔尔庆 09.29–10.01 已锁两晚，与绕证版塔钦连住日期一致，不按珠峰版取消。`,
+    hotels: [
+      { name: "普兰塔尔庆大酒店", strengths: "已锁 09.29–10.01 两晚普通标间，与绕证版塔钦连住一致。", bookingUrl: "https://m.ctrip.com/webapp/hotel/pulan21774" },
+      { ...plan.stay.hotels[1]!, strengths: "塔尔庆无法入住时的供氧备选；订前确认停车、地暖和供氧时段。" },
+    ] };
+};
 
 const day4 = clonePlanning(6);
 day4.day = 4;
@@ -226,6 +245,7 @@ day4.reservations = day4.reservations.map((item) => ({
   documents: item.documents.replace("日喀则", "阿里"),
   note: item.note.replace("珠峰", "定日珠峰已取消，"),
 }));
+setTaerqingStay(day4, "塔钦（巴嘎镇）");
 
 const day5 = clonePlanning(6);
 day5.day = 5;
@@ -241,11 +261,7 @@ day5.reservations = [
     sourceUrl: "https://wlt.xizang.gov.cn/xccx/lytg/202505/t20250509_477364.html",
   },
 ];
-day5.stay = {
-  ...day5.stay,
-  city: "塔钦（巴嘎镇）连住",
-  bookingAdvice: `${nationalDayHotelAdvice} 本晚与 9 月 29 日同店连住，减少搬运行李；订前确认连住保留和次日塔钦出城道路。`,
-};
+setTaerqingStay(day5, "塔钦（巴嘎镇）连住");
 
 const day6 = clonePlanning(7);
 day6.day = 6;
@@ -264,7 +280,11 @@ day6.reservations = [
 day6.stay = {
   ...day6.stay,
   city: "狮泉河镇",
-  bookingAdvice: `${nationalDayHotelAdvice} 札达满房后本晚改住狮泉河，与 10 月 2 日同店连住；订前确认晚到保留房、停车和供氧。`,
+  bookingAdvice: `${nationalDayHotelAdvice} 10.01 尚未出单，需补订并优先与 10.02 云朵同店；订前确认晚到保留房、停车和供氧。`,
+  hotels: [
+    { ...day6.stay.hotels[0]!, strengths: "10.01 尚未出单；优先补订云朵酒店，与 10.02 同店连住。" },
+    { ...day6.stay.hotels[1]!, strengths: "10.01 云朵无法补订时的同城备选，先电话确认房态。" },
+  ],
 };
 
 const day7 = clonePlanning(7);
@@ -284,7 +304,7 @@ day7.reservations = [
 day7.stay = {
   ...day7.stay,
   city: "狮泉河镇连住",
-  bookingAdvice: `${nationalDayHotelAdvice} 本晚与 10 月 1 日同店连住；到店后复核洞措住宿和 10 月 5 日拉萨保留房。`,
+  bookingAdvice: `${nationalDayHotelAdvice} 本晚云朵酒店 10.02 已锁，与 10.01 同店连住；到店后复核改则康盛保留房和 10 月 5 日拉萨保留房。`,
 };
 
 const laterDays = [8, 9, 10, 11, 12].map((day) => {

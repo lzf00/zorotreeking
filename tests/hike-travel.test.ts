@@ -896,3 +896,22 @@ test("Western Sichuan Chengdu loop is indexed with the 11-day hotel table", asyn
     assert.ok(refs.has(expected), `chuanxi map is missing ${expected}`);
   }
 });
+
+test("permit-bypass D3-D7 use their own hotel dates and states", () => {
+  const text = (i: number) => `${aliPermitBypassRouteDays[i]?.overnight ?? ""} ${aliPermitBypassDailyPlanning[i]?.stay.hotels[0]?.strengths ?? ""} ${aliPermitBypassDailyPlanning[i]?.stay.bookingAdvice ?? ""}`;
+  assert.equal(aliPermitBypassRouteDays[2]?.date, "09.28");
+  assert.match(aliPermitBypassDailyPlanning[2]?.stay.hotels[0]?.name ?? "", /萨嘎强吉福/);
+  assert.match(text(2), /09\.28/); assert.doesNotMatch(text(2), /09\.30 已锁|执行珠峰版/);
+  for (const i of [3, 4]) {
+    assert.match(aliPermitBypassRouteDays[i]?.overnight ?? "", /普兰塔尔庆/);
+    assert.match(aliPermitBypassDailyPlanning[i]?.stay.hotels[0]?.name ?? "", /普兰塔尔庆/);
+    assert.match(text(i), /09\.29–10\.01/); assert.doesNotMatch(text(i), /云端盛景/);
+  }
+  assert.match(aliPermitBypassDailyPlanning[4]?.stay.city ?? "", /连住/);
+  assert.match(aliPermitBypassDailyPlanning[5]?.stay.hotels[0]?.name ?? "", /云朵酒店/);
+  assert.match(text(5), /10\.01[\s\S]*尚未出单/); assert.doesNotMatch(text(5), /已锁/);
+  assert.match(text(6), /10\.02 已锁/); assert.match(text(6), /改则康盛/); assert.doesNotMatch(text(6), /洞措住宿/);
+  assert.match(aliPermitBypassRouteDays[7]?.overnight ?? "", /改则康盛/);
+  assert.match(aliPermitBypassRouteDays[8]?.title ?? "", /改则.*色林措.*班戈/);
+  assert.ok(aliPermitBypassRouteDays[8]?.pointIds.includes("dongco"));
+});
