@@ -1,0 +1,91 @@
+---
+lang: en
+translationKey: digest-2026-12-27
+title: "Daily AI Highlights · 2026-12-27"
+description: "7 papers · multi-source aggregation + AI summaries"
+date: 2026-12-27
+tags: [digest, auto, hf-papers, arxiv, qbitai]
+category: paper
+cover: "/photos/uploads/baokemeng/ChatGPT%20Image%202026%E5%B9%B46%E6%9C%883%E6%97%A5%2018_34_40.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · 30-second overview of today's content</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Multiple cutting-edge academic achievements emerged today, covering Transformer theory, world models, PDE identification and other fields</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Venture capital interest in quantum computing continues to rise, and traditional cryptography systems will face security challenges brought by quantum technology</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Ant BaiLing released Ling-3.3-flash which tops the open-source leaderboard, OpenAI offers an annual salary of 2.7 million RMB to recruit a principal for its new school</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">📈 Cutting-edge Research</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔥 Quantum VC</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧠 New LLM Releases</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">💡 Theoretical Breakthroughs</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">⚡ Industry Updates</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.41052" target="_blank" rel="noopener noreferrer">PhysBarrier-WM: Division-Free Polytope Control Barriers, Stateless Antithetic Dithering, and Structure-Preserving Online World Models</a>
+
+*HF ★ 0 · Lngel Kyo · [HF Mirror](https://huggingface.co/papers/2612.41052)*
+
+To address three types of coupling failure issues in high-contact operation GPU parallel control, this paper proposes the three-layer control architecture PhysBarrier-WM: it uses stateless antithetic dithering to eliminate 4-bit quantization bias, designs a division-free convex polytope safety barrier filter, and pairs it with a structure-preserving adaptive world model. This solution outperforms existing QP solvers by up to 3300x, achieves an 82.3% safety success rate on out-of-distribution operation tasks, improves success rates for tasks such as bolt insertion by 20x compared to baselines, and can be directly adapted to diffusion policies without retraining.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.41052" />
+
+# arXiv cs.LG
+
+## <a href="https://arxiv.org/abs/2612.39772" target="_blank" rel="noopener noreferrer">Linear-Attention Transformers Are Turing Complete: A Machine-Checked Proof in Lean 4</a>
+
+*Shaotong Sun*
+
+This research completed a machine-checked proof via Lean 4: it simulates counter machines with single-token steps and combines Minsky's theorem to correlate partial recursive functions, verifying that linear-attention Transformers are Turing complete: only a single layer structure is needed to implement any computable function, three common variants are all applicable, and the halting problem is undecidable. Precision is the core computational resource: models with fixed precision can only recognize regular languages, and different variants have differing requirements for precision growth.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.39772" />
+
+## <a href="https://arxiv.org/abs/2612.39812" target="_blank" rel="noopener noreferrer">Neural Fiber Operators: Learning on Antipodally Symmetric Spherical Fiber Functions</a>
+
+*Hao Tang, Haochang Zhu, Jianwei Chen…*
+
+To address the problem that existing diffusion MRI high angular resolution fiber orientation distribution (FOD) super-resolution methods ignore the native spherical geometry of FOD, this study reconstructs the task as a spherical operator learning problem, proposes the Neural Fiber Operator (NFO) that preserves FOD antipodal symmetry and the corresponding NFONet model. Experiments on multiple datasets verify that its performance reaches SOTA, it has an excellent balance of accuracy and efficiency, strong cross-distribution generalization, and can be used as a general framework for dMRI reconstruction.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.39812" />
+
+## <a href="https://arxiv.org/abs/2612.39832" target="_blank" rel="noopener noreferrer">A Randomized Sketching Framework for Weak-Form PDE Identification from Streaming Data</a>
+
+*Kyuwon Lee, Alireza Doostan*
+
+To address the problem that offline weak-form sparse identification of nonlinear dynamics (WSINDy) requires full batch processing and has high memory overhead, this study proposes a streaming partial differential equation (PDE) identification framework: it splits computation via separable spatiotemporal test functions, uses shared Gaussian random sketching to reduce the dimensionality of the snapshot matrix, and can solve PDE coefficients via sparse regression without reconstructing the original data. The method's memory overhead is independent of spatial resolution, its accuracy is comparable to offline WSINDy, and under the same memory budget, its identification accuracy outperforms existing online WSINDy methods.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.39832" />
+
+# QbitAI
+
+## <a href="https://www.qbitai.com/2026/12/519737.html" target="_blank" rel="noopener noreferrer">Old-era cryptography is at risk, quantum computing startup investment is already booming</a>
+
+*QbitAI*
+
+Recently, venture capital enthusiasm for quantum computing has skyrocketed: AI amplifies the risk of quantum decryption, putting traditional cryptography systems in crisis, and the neutral atom technology route has become a favorite of capital this year. In the first half of 2026, financing in the domestic quantum track exceeded 14 billion RMB, a year-on-year increase of 260%. Institutions are even rushing to invest in related projects skipping due diligence, cold atom professionals are in short supply, even PhD candidates who have not yet defended their theses are being poached, and an industry entrepreneurship boom has begun.
+
+<FeedbackButtons lang="en" slug="item:qbitai-519737" />
+
+## <a href="https://www.qbitai.com/2026/12/519715.html" target="_blank" rel="noopener noreferrer">Ant BaiLing releases Ling-3.3-flash: parameter size unchanged, intelligence tops the open-source Flash model leaderboard</a>
+
+*QbitAI*
+
+On December 26, Ant BaiLing open-sourced the new generation Flash model Ling-3.3-flash, which retains the 560B total parameter, 25B activated parameter scale, and supports a 1M context window. The model tops the global open-source Flash model leaderboard, with agent task completion rate exceeding 70%, inference and multimodal capabilities greatly improved, hallucination rate reduced by 40%; through architecture optimization, long context throughput is 2.75x that of the previous generation, multimodal first Token latency is cut in half, and pricing is affordable.
+
+<FeedbackButtons lang="en" slug="item:qbitai-519715" />
+
+## <a href="https://www.qbitai.com/2026/12/519708.html" target="_blank" rel="noopener noreferrer">OpenAI is starting a school, offering 2.7 million annual salary to hire a "hexagonal" all-rounded principal</a>
+
+*QbitAI*
+
+OpenAI is preparing to build an AI Transformation Institute that integrates research, teaching, and public discussion functions, and has opened recruitment for the global head position commonly known as the "hexagonal principal" on its official website, with a maximum annual salary of approximately 2.72 million RMB plus equity. Candidates are required to have multiple capabilities including academic background, executive education experience, public communication skills, etc. The institute will take OpenAI as the first research sample, focusing on exploring the transformative impact of AI on organizations across various fields.
+
+<FeedbackButtons lang="en" slug="item:qbitai-519708" />
