@@ -1,0 +1,91 @@
+---
+lang: zh
+translationKey: digest-2026-12-27
+title: "AI 每日精选 · 2026-12-27"
+description: "7 篇论文 · 多源聚合 + AI 摘要"
+date: 2026-12-27
+tags: [digest, auto, hf-papers, arxiv, qbitai]
+category: paper
+cover: "/photos/uploads/baokemeng/ChatGPT%20Image%202026%E5%B9%B46%E6%9C%883%E6%97%A5%2018_34_40.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · 30 秒看完今日</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">学术端今日涌现多篇前沿成果，覆盖Transformer理论、世界模型、PDE识别等方向</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">量子计算创投热度持续走高，传统密码体系将面临量子技术带来的安全挑战</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">蚂蚁百灵发布Ling-3.3-flash登顶开源榜，OpenAI开出270万年薪招聘校长办学</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">📈 前沿研究</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔥 量子创投</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧠 大模型上新</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">💡 理论突破</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">⚡ 行业动态</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.41052" target="_blank" rel="noopener noreferrer">PhysBarrier-WM: Division-Free Polytope Control Barriers, Stateless Antithetic Dithering, and Structure-Preserving Online World Models</a>
+
+*HF ★ 0 · Lngel Kyo · [HF 镜像](https://huggingface.co/papers/2612.41052)*
+
+针对高接触操作GPU并行控制的三类耦合失效问题，本文提出PhysBarrier-WM三层控制架构：用无状态对向抖动消除4比特量化偏差，设计无除法凸多面体安全屏障滤波器，搭配保结构自适应世界模型。该方案性能超现有QP求解器最高3300倍，外分布操作任务安全成功率达82.3%，插销等任务成功率较基线提升20倍，可直接适配扩散策略无需重训。
+
+<FeedbackButtons slug="item:arxiv-2612.41052" />
+
+# arXiv cs.LG
+
+## <a href="https://arxiv.org/abs/2612.39772" target="_blank" rel="noopener noreferrer">Linear-Attention Transformers Are Turing Complete: A Machine-Checked Proof in Lean 4</a>
+
+*Shaotong Sun*
+
+该研究通过Lean4完成机器校验证明，以单token步长模拟计数机、结合Minsky定理关联偏递归函数，验证线性注意力Transformer具备图灵完备性：仅需单层结构即可实现任意可计算函数，三类常见变体均适用，停机问题不可判定。精度是核心计算资源，固定精度下模型仅能识别正则语言，不同变体精度增长需求有差异。
+
+<FeedbackButtons slug="item:arxiv-2612.39772" />
+
+## <a href="https://arxiv.org/abs/2612.39812" target="_blank" rel="noopener noreferrer">Neural Fiber Operators: Learning on Antipodally Symmetric Spherical Fiber Functions</a>
+
+*Hao Tang, Haochang Zhu, Jianwei Chen…*
+
+针对现有扩散MRI高角分辨率纤维取向分布（FOD）超分辨方法忽略FOD球面原生几何的问题，该研究将任务重构为球面算子学习问题，提出保留FOD对跖对称性的神经纤维算子NFO及对应NFONet模型。多数据集实验验证其性能达SOTA，精度效率平衡优异，跨分布泛化性强，可作为dMRI重建通用框架。
+
+<FeedbackButtons slug="item:arxiv-2612.39812" />
+
+## <a href="https://arxiv.org/abs/2612.39832" target="_blank" rel="noopener noreferrer">A Randomized Sketching Framework for Weak-Form PDE Identification from Streaming Data</a>
+
+*Kyuwon Lee, Alireza Doostan*
+
+针对离线弱形式非线性动力学稀疏识别（WSINDy）需全量批处理、内存开销大的问题，该研究提出流式偏微分方程（PDE）识别框架：通过可分离时空测试函数拆分计算，采用共享高斯随机素描降维快照矩阵，无需重建原始数据即可通过稀疏回归求解PDE系数。方法内存开销与空间分辨率无关，精度与离线WSINDy相当，同内存预算下识别准确率优于现有在线WSINDy。
+
+<FeedbackButtons slug="item:arxiv-2612.39832" />
+
+# 量子位
+
+## <a href="https://www.qbitai.com/2026/12/519737.html" target="_blank" rel="noopener noreferrer">旧时代密码告危，量子计算创业投资已经抢起来了</a>
+
+*量子位*
+
+近期量子计算创投热度暴涨：AI加大量子破译风险致传统密码体系告急，中性原子技术路线今年成为资本宠儿。2026年上半年国内量子赛道融资超140亿元，同比增260%，机构甚至跳过尽调抢投相关项目，冷原子专业人才紧缺，未答辩博士都被争抢，行业创业潮已开启。
+
+<FeedbackButtons slug="item:qbitai-519737" />
+
+## <a href="https://www.qbitai.com/2026/12/519715.html" target="_blank" rel="noopener noreferrer">蚂蚁百灵发布 Ling-3.3-flash：参数规模不变，智能水平登顶开源 Flash 模型榜</a>
+
+*量子位*
+
+12月26日蚂蚁百灵开源新一代Flash模型Ling-3.3-flash，延续560B总参数、25B激活参数规模，支持1M上下文。该模型登顶全球开源Flash模型榜，智能体任务完成度超七成，推理、多模态能力大幅跃升，幻觉率降40%；经架构优化，长上下文吞吐量为上代2.75倍，多模态首Token时延减半，定价亲民。
+
+<FeedbackButtons slug="item:qbitai-519715" />
+
+## <a href="https://www.qbitai.com/2026/12/519708.html" target="_blank" rel="noopener noreferrer">OpenAI要办学校了，年薪270万招六边形校长</a>
+
+*量子位*
+
+OpenAI正筹建集研究、教学、公共讨论功能于一体的AI转型学院，已在官网开放俗称“六边形校长”的全球负责人岗位招聘，年薪最高约272万元人民币另加股权，要求应聘者兼具学术、高管教育、公共传播等多重能力，将以OpenAI为首个研究样本，核心探究AI对各领域组织的变革影响。
+
+<FeedbackButtons slug="item:qbitai-519708" />
