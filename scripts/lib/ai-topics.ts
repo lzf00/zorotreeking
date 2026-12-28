@@ -244,6 +244,16 @@ export function bandOf(score: number, cuts: ScoreThresholds): Band {
   return "ref";
 }
 
+/** 近期必读时间窗：首选期内不足 3 个必读来源时才回退到更长窗口。 */
+export function choosePicksFrom<T extends { d: string; s: string; band: Band }>(
+  items: T[],
+  primaryFrom: string,
+  fallbackFrom: string,
+): string {
+  const sources = new Set(items.filter((item) => item.d >= primaryFrom && item.band === "must").map((item) => item.s));
+  return sources.size >= 3 ? primaryFrom : fallbackFrom;
+}
+
 /**
  * 纯函数：挑「本周必读」，并强制来源多样性。
  *

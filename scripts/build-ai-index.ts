@@ -28,6 +28,7 @@ import {
   scoreItem,
   scoreThresholds,
   selectPicks,
+  choosePicksFrom,
   sourceCuts,
 } from "./lib/ai-topics.ts";
 import { canonicalUrl, RECENT_DIGEST_WINDOW } from "./lib/digest-freshness.ts";
@@ -289,11 +290,7 @@ async function main(): Promise<void> {
 
   // 近期必读：优先「最近 7 期」。若其中必读候选不足 3 个来源，扩至 14 期，
   // 解决稀疏周只覆盖 arxiv/qbitai 的结构性盲区；不放宽分数或同源上限。
-  const hasDiverseMustCandidates = (from: string) =>
-    new Set(all.filter((entry) => entry.d >= from && entry.band === "must").map((entry) => entry.s)).size >= 3;
-  const pickFrom = hasDiverseMustCandidates(weekFrom)
-    ? weekFrom
-    : latestDates.at(-PICKS_FALLBACK_DIGEST_WINDOW) ?? latestDates[0] ?? "";
+  const pickFrom = choosePicksFrom(all, weekFrom, latestDates.at(-PICKS_FALLBACK_DIGEST_WINDOW) ?? latestDates[0] ?? "");
 
   // 还要按 canonicalUrl 再合一次：跨期重复的同一篇论文会在 3 天里各出现一次
   // （见 repeats 的说明），留着就会出现"同一篇占满 3 个席位"。
@@ -379,7 +376,7 @@ async function main(): Promise<void> {
   await writeFile(OUT, `${JSON.stringify(index, null, 2)}\n`, "utf8");
 
   console.log(
-    `[ai-index] ${digests.length} 期 / ${all.length} 条 → ${TOPICS.length} 个主题、${picks.length} 条本周必读、${repeats.length} 条跨期重复（诊断用）`,
+    `[ai-index] ${digests.length} 期 / ${all.length} 条 → ${TOPICS.length} 个主题、${picks.length} 条近期必读、${repeats.length} 条跨期重复（诊断用）`,
   );
   console.log(
     `[ai-index] 归档层 ${all.length} 条 → 话题线 ${Object.keys(entityItems).length} 条（≥${MIN_ENTITY_MENTIONS} 次才建页）`,

@@ -7,6 +7,7 @@ import {
   MIN_COHORT_SAMPLES,
   TOPICS,
   bandOf,
+  choosePicksFrom,
   classifyTopic,
   scoreItem,
   scoreThresholds,
@@ -96,6 +97,22 @@ test("稀疏语料也严守同源上限：不足六个就留白，不用超额�
     { limit: 6, maxPerSource: 2 },
   );
   assert.deepEqual(picks.map((pick) => pick.score), [90, 89]);
+});
+
+test("近期必读窗口只在候选不足 3 个来源时回退，且回退后仍守同源上限", () => {
+  const items = [
+    { d: "2026-12-22", s: "arxiv", band: "must" as const, score: 90 },
+    { d: "2026-12-23", s: "qbitai", band: "must" as const, score: 80 },
+    { d: "2026-12-15", s: "hf-blog", band: "must" as const, score: 70 },
+    { d: "2026-12-14", s: "openai-blog", band: "must" as const, score: 60 },
+  ];
+  assert.equal(choosePicksFrom(items, "2026-12-22", "2026-12-15"), "2026-12-15", "两来源必须回退");
+  const withThirdSource = [...items, { d: "2026-12-24", s: "hf-blog", band: "must" as const, score: 85 }];
+  assert.equal(choosePicksFrom(withThirdSource, "2026-12-22", "2026-12-15"), "2026-12-22", "三来源不回退");
+  const picks = selectPicks(items, { limit: 6, maxPerSource: 2 });
+  const perSource = new Map<string, number>();
+  for (const pick of picks) perSource.set(pick.s, (perSource.get(pick.s) ?? 0) + 1);
+  for (const count of perSource.values()) assert.ok(count <= 2, "回退候选也不能超过同源 2 条");
 });
 
 test("稀疏语料只有两个必读来源：保留 4 条 / 2 源，不拿值得读补第三源", () => {
@@ -200,9 +217,16 @@ test("构建产物 ai-index.json 与内容对得上（防止忘了重新生成�
   type ArchiveCandidate = { id: string; d: string; s: string; score: number; band: string };
   const archiveItems = Object.values(archive.topics).flat() as ArchiveCandidate[];
   const recentDates = new Set([...new Set(archiveItems.map((item) => item.d))].sort().slice(-7));
+  const sourcesWithin = (dates: Set<string>) => new Set(
+    archiveItems.filter((item) => dates.has(item.d) && item.band === "must").map((item) => item.s),
+  );
+  // 与生成器同一规则：最近 7 期不足 3 个必读来源时，扩至 14 期。
+  const picksDates = sourcesWithin(recentDates).size >= 3
+    ? recentDates
+    : new Set([...new Set(archiveItems.map((item) => item.d))].sort().slice(-14));
   const candidatesById = new Map<string, ArchiveCandidate>();
   for (const item of archiveItems) {
-    if (!recentDates.has(item.d) || item.band !== "must") continue;
+    if (!picksDates.has(item.d) || item.band !== "must") continue;
     const seen = candidatesById.get(item.id);
     if (!seen || item.score > seen.score || (item.score === seen.score && item.d > seen.d)) {
       candidatesById.set(item.id, item);
@@ -226,8 +250,8 @@ test("构建产物 ai-index.json 与内容对得上（防止忘了重新生成�
     assert.ok(!urls.has(pick.u), `picks 里重复了 ${pick.u}`);
     urls.add(pick.u);
     assert.equal(pick.band, "must", `${pick.u} 不是必读，不能拿来补来源`);
-    assert.ok(candidatesById.has(pick.id), `${pick.u} 的 canonical id ${pick.id} 不在最近 7 期去重必读候选里`);
-    assert.ok(eligibleMustSources.has(pick.s), `${pick.u} 的来源 ${pick.s} 不在最近 7 期必读候选里`);
+    assert.ok(candidatesById.has(pick.id), `${pick.u} 的 canonical id ${pick.id} 不在近期去重必读候选里`);
+    assert.ok(eligibleMustSources.has(pick.s), `${pick.u} 的来源 ${pick.s} 不在近期必读候选里`);
     pickSources.add(pick.s);
     pickSourceCounts.set(pick.s, (pickSourceCounts.get(pick.s) ?? 0) + 1);
   }
@@ -238,7 +262,7 @@ test("构建产物 ai-index.json 与内容对得上（防止忘了重新生成�
   assert.equal(
     raw.picks.length,
     expectedPickCount,
-    `最近 7 期有 ${eligibleMustCandidates.length} 条去重必读候选，按同源至多 2 条应选 ${expectedPickCount} 条`,
+    `近期有 ${eligibleMustCandidates.length} 条去重必读候选，按同源至多 2 条应选 ${expectedPickCount} 条`,
   );
   for (const [source, count] of pickSourceCounts) assert.ok(count <= 2, `${source} 超过 2 条`);
   for (const topic of raw.topics) {
