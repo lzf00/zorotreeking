@@ -98,6 +98,23 @@ test("稀疏语料也严守同源上限：不足六个就留白，不用超额�
   assert.deepEqual(picks.map((pick) => pick.score), [90, 89]);
 });
 
+test("稀疏语料只有两个必读来源：保留 4 条 / 2 源，不拿值得读补第三源", () => {
+  // 与构建器一致，候选池已经按 band === "must" 过滤；不塞入其他来源的 worth 条目。
+  const picks = selectPicks(
+    [
+      ...Array.from({ length: 4 }, (_, i) => ({ s: "arxiv", band: "must", score: 86 - i })),
+      ...Array.from({ length: 6 }, (_, i) => ({ s: "qbitai", band: "must", score: 57 - i })),
+    ],
+    { limit: 6, maxPerSource: 2 },
+  );
+  assert.equal(picks.length, 4);
+  assert.deepEqual(picks.map((pick) => pick.score), [86, 85, 57, 56]);
+  const bySource = new Map<string, number>();
+  for (const pick of picks) bySource.set(pick.s, (bySource.get(pick.s) ?? 0) + 1);
+  assert.equal(bySource.size, 2);
+  for (const [source, count] of bySource) assert.ok(count <= 2, `${source} 超过 2 条`);
+});
+
 test("每条学习路径的每一步都指向真实存在的主题", () => {
   const slugs = new Set(TOPICS.map((topic) => topic.slug));
   for (const path of LEARN_PATHS) {
@@ -175,19 +192,54 @@ test("话题线（实体）页：够格才建页，且都有注释文案", async
 
 test("构建产物 ai-index.json 与内容对得上（防止忘了重新生成）", async () => {
   const raw = JSON.parse(await readFile(new URL("../src/data/ai-index.json", import.meta.url), "utf8"));
+  const archive = JSON.parse(await readFile(new URL("../src/data/ai-archive.json", import.meta.url), "utf8"));
   assert.equal(raw.topics.length, TOPICS.length, "主题数与配置不一致，跑一次 npm run build:ai-index");
   assert.ok(raw.meta.items > 3000, `条目数异常：${raw.meta.items}`);
   assert.ok(raw.meta.digests > 150, `期数异常：${raw.meta.digests}`);
   assert.ok(raw.picks.length <= 6);
+  type ArchiveCandidate = { id: string; d: string; s: string; score: number; band: string };
+  const archiveItems = Object.values(archive.topics).flat() as ArchiveCandidate[];
+  const recentDates = new Set([...new Set(archiveItems.map((item) => item.d))].sort().slice(-7));
+  const candidatesById = new Map<string, ArchiveCandidate>();
+  for (const item of archiveItems) {
+    if (!recentDates.has(item.d) || item.band !== "must") continue;
+    const seen = candidatesById.get(item.id);
+    if (!seen || item.score > seen.score || (item.score === seen.score && item.d > seen.d)) {
+      candidatesById.set(item.id, item);
+    }
+  }
+  const eligibleMustCandidates = [...candidatesById.values()];
+  const eligiblePerSource = new Map<string, number>();
+  for (const item of eligibleMustCandidates) {
+    eligiblePerSource.set(item.s, (eligiblePerSource.get(item.s) ?? 0) + 1);
+  }
+  const eligibleMustSources = new Set(eligiblePerSource.keys());
+  const expectedPickCount = Math.min(
+    6,
+    [...eligiblePerSource.values()].reduce((sum, count) => sum + Math.min(2, count), 0),
+  );
   // picks：不重复引用同一篇，且来源要多样（第 1216 轮：以前 6/6 全是 arxiv）
   const urls = new Set<string>();
   const pickSources = new Set<string>();
+  const pickSourceCounts = new Map<string, number>();
   for (const pick of raw.picks) {
     assert.ok(!urls.has(pick.u), `picks 里重复了 ${pick.u}`);
     urls.add(pick.u);
+    assert.equal(pick.band, "must", `${pick.u} 不是必读，不能拿来补来源`);
+    assert.ok(eligibleMustSources.has(pick.s), `${pick.u} 的来源 ${pick.s} 不在最近 7 期必读候选里`);
     pickSources.add(pick.s);
+    pickSourceCounts.set(pick.s, (pickSourceCounts.get(pick.s) ?? 0) + 1);
   }
-  assert.ok(pickSources.size >= 3, `本周必读只覆盖 ${pickSources.size} 个来源：${[...pickSources].join(",")}`);
+  assert.ok(
+    pickSources.size >= Math.min(3, eligibleMustSources.size),
+    `本周必读覆盖 ${pickSources.size}/${eligibleMustSources.size} 个候选来源：${[...pickSources].join(",")}`,
+  );
+  assert.equal(
+    raw.picks.length,
+    expectedPickCount,
+    `最近 7 期有 ${eligibleMustCandidates.length} 条去重必读候选，按同源至多 2 条应选 ${expectedPickCount} 条`,
+  );
+  for (const [source, count] of pickSourceCounts) assert.ok(count <= 2, `${source} 超过 2 条`);
   for (const topic of raw.topics) {
     for (const entry of topic.latest) assert.ok(entry.id?.startsWith("http"), `${entry.u} 缺 canonical id`);
   }
