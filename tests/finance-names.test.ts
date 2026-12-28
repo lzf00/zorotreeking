@@ -98,6 +98,38 @@ test("部署流程在跑测试前就地回填（生成端是服务器上的独�
   assert.match(deploy, /已在构建前回填/, "回填过要留注解，否则没人知道生成端落后了");
 });
 
+test("历史 Top Gainers 保留中文名和代码，新未知代码仍降级且二次回填幂等", () => {
+  const got = python<{ first: string; firstCount: number; second: string; secondCount: number }>(`
+import sys, json
+sys.path.insert(0, 'scripts/wind')
+from backfill_en_names import fix_markdown
+rows = [
+  '铭利达 \`301268.SZ\`', 'ST南都 \`300068.SZ\`', '嘉戎技术 \`301148.SZ\`', '瑞晟智能 \`688215.SH\`', '海达股份 \`300320.SZ\`',
+  'N优邦 \`301639.SZ\`', '绿控传动 \`301655.SZ\`', '中创环保 \`300056.SZ\`', '家联科技 \`301193.SZ\`', '兴齐眼药 \`300573.SZ\`',
+  '舜宇精工 \`920906.SZ\`', '南模生物 \`688265.SH\`', '翔楼新材 \`301160.SZ\`', '恒工精密 \`301261.SZ\`', '斯菱智驱 \`301550.SZ\`',
+  'N羲禾 \`688815.SH\`', '科恒股份 \`300340.SZ\`', '*ST开元 \`300338.SZ\`', '九菱科技 \`920505.SZ\`', '三川智慧 \`300066.SZ\`',
+  '*ST赛为 \`300044.SZ\`', '远信工业 \`301053.SZ\`', '长进光子 \`688635.SH\`', '善水科技 \`301190.SZ\`', '众捷股份 \`301560.SZ\`',
+]
+lines = [f'| {i + 1} | {cell} | 1.0 | **+20.00%** |' for i, cell in enumerate(rows)]
+lines.append('| 99 | 新未知公司 \`399999.SZ\` | 1.0 | **+20.00%** |')
+first, first_count = fix_markdown(chr(10).join(lines))
+second, second_count = fix_markdown(first)
+print(json.dumps({'first': first, 'firstCount': first_count, 'second': second, 'secondCount': second_count}, ensure_ascii=False))
+`);
+  for (const cell of [
+    "铭利达", "ST南都", "嘉戎技术", "瑞晟智能", "海达股份",
+    "N优邦", "绿控传动", "中创环保", "家联科技", "兴齐眼药",
+    "舜宇精工", "南模生物", "翔楼新材", "恒工精密", "斯菱智驱",
+    "N羲禾", "科恒股份", "*ST开元", "九菱科技", "三川智慧",
+    "*ST赛为", "远信工业", "长进光子", "善水科技", "众捷股份",
+  ]) assert.match(got.first, new RegExp(cell.replace("*", "\\*")), `必须保留 ${cell} 和代码`);
+  assert.doesNotMatch(got.first, /新未知公司/, "新出现的未知股票仍只保留代码");
+  assert.match(got.first, /`399999\.SZ`/);
+  assert.equal(got.firstCount, 1, "只允许新的未知代码单元格被降级");
+  assert.equal(got.secondCount, 0, "历史 25 格恢复后不能再次被回填修改");
+  assert.equal(got.second, got.first);
+});
+
 test("回填不会误伤正文和代码列", () => {
   const got = python<{ cells: number; text: string }>(`
 import sys, json

@@ -17,6 +17,15 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from finance_names import SECTOR_EN, STOCK_EN  # noqa: E402
 
 NAMES = {**SECTOR_EN, **STOCK_EN}
+# 这五期历史 Top Gainers 允许保留中文名 + 代码，不能把“没有官方英文名”
+# 误处理成批量删名。白名单匹配完整单元格，未来出现的新股票仍按代码降级。
+HISTORICAL_TOP_GAINER_CELLS = {
+    "铭利达 `301268.SZ`", "ST南都 `300068.SZ`", "嘉戎技术 `301148.SZ`", "瑞晟智能 `688215.SH`", "海达股份 `300320.SZ`",
+    "N优邦 `301639.SZ`", "绿控传动 `301655.SZ`", "中创环保 `300056.SZ`", "家联科技 `301193.SZ`", "兴齐眼药 `300573.SZ`",
+    "舜宇精工 `920906.SZ`", "南模生物 `688265.SH`", "翔楼新材 `301160.SZ`", "恒工精密 `301261.SZ`", "斯菱智驱 `301550.SZ`",
+    "N羲禾 `688815.SH`", "科恒股份 `300340.SZ`", "*ST开元 `300338.SZ`", "九菱科技 `920505.SZ`", "三川智慧 `300066.SZ`",
+    "*ST赛为 `300044.SZ`", "远信工业 `301053.SZ`", "长进光子 `688635.SH`", "善水科技 `301190.SZ`", "众捷股份 `301560.SZ`",
+}
 CJK = re.compile(r"[\u4e00-\u9fff]")
 EMOJI = re.compile(r"^[🔴🟢⚪⚫🚀💥💰📈🌡️💼🔥🇭🇰\s]+")
 
@@ -28,6 +37,8 @@ def fix_cell(cell: str) -> str:
     # 去掉行内代码（`300528.SZ`）后再比对
     code = re.findall(r"`[^`]*`", body)
     bare = re.sub(r"`[^`]*`", "", body).strip()
+    if body in HISTORICAL_TOP_GAINER_CELLS:
+        return cell
     if not bare or not CJK.search(bare):
         return cell
     en = NAMES.get(bare)
