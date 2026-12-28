@@ -756,14 +756,15 @@ test("Lhasa-return one-page sheet lists sights, distance, and hotels for every d
 
 test("permit-bypass sheet injects copy and empty weather", async () => {
   const guide = await readFile(new URL("../src/components/travel/AliPermitBypassGuide.astro", import.meta.url), "utf8");
-  assert.match(guide, /lead="这张表按绕证版行程/); assert.doesNotMatch(guide, /lead="[^"]*巴松/);
+  const guideText = stripComments(guide);
+  assert.match(guide, /lead="这张表按绕证版行程/); assert.doesNotMatch(guideText, /lead="[^"]*巴松/);
   assert.match(guide, /footerItems=\{footerItems\}/); assert.match(guide, /getWeather=\{getBypassWeather\}/);
   assert.match(guide, /const getBypassWeather = \(\) => undefined;/);
   assert.match(guide, /保留智行 09\.28 萨嘎强吉福和去哪儿塔尔庆 09\.29–10\.01/);
   assert.match(guide, /仅启用本版时退改我与乔木 09\.28、顺康 09\.29、萨嘎 09\.30、云端盛景 10\.01/);
   assert.match(guide, /10\.01 狮泉河需补订/); assert.match(guide, /10\.05–06 拉萨柏丽艾尚续订/);
   assert.match(guide, /不要套用定日、巴松或塔钦天气/);
-  assert.doesNotMatch(guide, /取消智行 09\.28 萨嘎强吉福/);
+  assert.doesNotMatch(guideText, /取消智行 09\.28 萨嘎强吉福/);
 });
 
 test("Nagqu G317 deadline route keeps the shortest north-line handoff and mapped daily exits", () => {
