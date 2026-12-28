@@ -226,6 +226,7 @@ test("构建产物 ai-index.json 与内容对得上（防止忘了重新生成�
     assert.ok(!urls.has(pick.u), `picks 里重复了 ${pick.u}`);
     urls.add(pick.u);
     assert.equal(pick.band, "must", `${pick.u} 不是必读，不能拿来补来源`);
+    assert.ok(candidatesById.has(pick.id), `${pick.u} 的 canonical id ${pick.id} 不在最近 7 期去重必读候选里`);
     assert.ok(eligibleMustSources.has(pick.s), `${pick.u} 的来源 ${pick.s} 不在最近 7 期必读候选里`);
     pickSources.add(pick.s);
     pickSourceCounts.set(pick.s, (pickSourceCounts.get(pick.s) ?? 0) + 1);
