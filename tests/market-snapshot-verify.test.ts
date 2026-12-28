@@ -15,6 +15,8 @@ import { verifySnapshot } from "../scripts/verify-us-market-snapshot.mjs";
 
 const read = (path: string) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 
+const quote = (symbol: string) => ({ symbol, price: 6910.1, quote_ts: 1_795_208_400 });
+
 const good = () => ({
   ok: true,
   stale: false,
@@ -24,7 +26,14 @@ const good = () => ({
     cpi: { reference: "2026-09", actual: 3.7 },
     core_cpi: { reference: "2026-09", actual: 2.6 },
   },
-  market: { quote_ts: 1_795_208_400, requested: 23, succeeded: 23, indices: [{ price: 6910.1 }] },
+  market: {
+    quote_ts: 1_795_208_400,
+    requested: 23,
+    succeeded: 23,
+    indices: [quote("SPX")],
+    sectors: [quote("XLK")],
+    companies: [quote("AAPL")],
+  },
 });
 
 test("完整快照可以发布（仓里这份也要过）", async () => {
@@ -49,6 +58,46 @@ test("partial 或行情 stale 的快照也不能发布", () => {
     { ...good(), market: { ...good().market, stale: true } },
   ]) {
     assert.equal(verifySnapshot(data).ok, false, JSON.stringify(data));
+  }
+});
+
+test("market.quote_ts 必须是有限正数", () => {
+  for (const value of [undefined, null, 0, -1, Number.NaN, Number.POSITIVE_INFINITY, "1795208400"]) {
+    const data = good() as any;
+    data.market.quote_ts = value;
+    const result = verifySnapshot(data);
+    assert.equal(result.ok, false, `market.quote_ts 不应接受 ${String(value)}`);
+    assert.match(result.problems.join(), /market\.quote_ts/);
+  }
+});
+
+test("三组行情逐行校验：有效行中混入损坏行也拒绝", () => {
+  const damagedRows: [string, any][] = [
+    ["非对象", null],
+    ["空 symbol", { ...quote("BAD"), symbol: " " }],
+    ["零 price", { ...quote("BAD"), price: 0 }],
+    ["负 price", { ...quote("BAD"), price: -1 }],
+    ["无限 price", { ...quote("BAD"), price: Number.POSITIVE_INFINITY }],
+    ["零 quote_ts", { ...quote("BAD"), quote_ts: 0 }],
+    ["负 quote_ts", { ...quote("BAD"), quote_ts: -1 }],
+    ["缺 quote_ts", { symbol: "BAD", price: 1 }],
+  ];
+  for (const group of ["indices", "sectors", "companies"] as const) {
+    for (const [reason, row] of damagedRows) {
+      const data = good();
+      (data.market[group] as any[]).push(row);
+      assert.equal(verifySnapshot(data).ok, false, `${group} 不应混入${reason}的行`);
+    }
+  }
+});
+
+test("indices / sectors / companies 缺任何一个数组都拒绝", () => {
+  for (const group of ["indices", "sectors", "companies"] as const) {
+    const data = good() as any;
+    delete data.market[group];
+    const result = verifySnapshot(data);
+    assert.equal(result.ok, false, `缺少 ${group} 数组不应通过`);
+    assert.match(result.problems.join(), new RegExp(`market\\.${group}`));
   }
 });
 

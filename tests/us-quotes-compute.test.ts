@@ -57,6 +57,22 @@ test("buildMarketBlocks：抓不到的标的保留旧值并计入 partial，不�
   assert.equal(blocks.quote_ts, 1_800_000_001, "取最新的一条行情时间");
 });
 
+test("buildMarketBlocks：没有任何上游 quote_ts 时保留 null，不用 now 伪造", () => {
+  const previous = {
+    indices: [{ symbol: "SPX", name: "标普 500", price: 6900, change: null, change_pct: null }],
+    sectors: [],
+    companies: [],
+  };
+  const blocks = buildMarketBlocks(previous, {
+    indices: { SPX: { data: { f43: 691_039, f59: 2, f169: 0, f170: 0, f86: null } } },
+  }, { now: 1_800_000_100 });
+
+  assert.equal(blocks.succeeded, 1);
+  assert.equal(blocks.indices[0].price, 6910.39, "其余报价计算保持不变");
+  assert.equal(blocks.indices[0].quote_ts, null);
+  assert.equal(blocks.quote_ts, null, "聚合时间只能来自真实上游行情");
+});
+
 // ── 第 1216 轮：上游缺字段时不能把涨跌幅写成 0 ───────────────────────────
 
 test("parseQuote：f169/f170 缺失时用前收推算，推不出就给 null（绝不伪装成 0.00%）", () => {

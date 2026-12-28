@@ -116,7 +116,7 @@ export function buildMarketBlocks(previous, rawByGroup, { now }) {
     .flat()
     .map((row) => row.quote_ts)
     .filter((ts) => Number.isFinite(ts) && ts > 0);
-  const quoteTs = quoteTimestamps.length > 0 ? Math.max(...quoteTimestamps) : now;
+  const quoteTs = quoteTimestamps.length > 0 ? Math.max(...quoteTimestamps) : null;
   return {
     indices: blocks.indices,
     sectors: blocks.sectors,

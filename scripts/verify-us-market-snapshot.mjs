@@ -45,11 +45,24 @@ export function verifySnapshot(data) {
   } else {
     if (market.partial === true) problems.push("行情数据被标记为 partial");
     if (market.stale === true) problems.push("行情数据被标记为 stale");
-    if (!Number.isFinite(market.quote_ts)) problems.push("market.quote_ts 缺失");
-    if (!Array.isArray(market.indices) || market.indices.length === 0) problems.push("market.indices 为空");
-    else {
-      const quotes = market.indices.filter((row) => Number.isFinite(row?.price));
-      if (quotes.length === 0) problems.push("market.indices 里没有一条带 price");
+    if (!Number.isFinite(market.quote_ts) || market.quote_ts <= 0) problems.push("market.quote_ts 必须是有限正数");
+    for (const group of ["indices", "sectors", "companies"]) {
+      const rows = market[group];
+      if (!Array.isArray(rows)) {
+        problems.push(`market.${group} 不是数组`);
+        continue;
+      }
+      if (group === "indices" && rows.length === 0) problems.push("market.indices 为空");
+      rows.forEach((row, index) => {
+        const path = `market.${group}[${index}]`;
+        if (!row || typeof row !== "object" || Array.isArray(row)) {
+          problems.push(`${path} 不是对象`);
+          return;
+        }
+        if (typeof row.symbol !== "string" || row.symbol.trim().length === 0) problems.push(`${path}.symbol 必须是非空字符串`);
+        if (!Number.isFinite(row.price) || row.price <= 0) problems.push(`${path}.price 必须是有限正数`);
+        if (!Number.isFinite(row.quote_ts) || row.quote_ts <= 0) problems.push(`${path}.quote_ts 必须是有限正数`);
+      });
     }
     if (Number.isFinite(market.requested) && Number.isFinite(market.succeeded) && market.succeeded < 1)
       problems.push(`market.succeeded 为 ${market.succeeded}（一条都没抓到）`);
