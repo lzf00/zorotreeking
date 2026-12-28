@@ -1,62 +1,45 @@
 ---
 import { pathWithLang, getLangFromUrl } from "@/i18n/ui";
+import { availableAiSectionItems } from "@/lib/ai-section-items";
 
 const lang = getLangFromUrl(Astro.url);
 const path = Astro.url.pathname.replace(/^\/en(?=\/)/, "").replace(/\/$/, "") || "/";
-const items = [
-  ["精选", "Featured", "/ai", (p: string) => p === "/ai"],
-  ["全部 AI 动态", "All AI updates", "/ai/all", (p: string) => p.startsWith("/ai/all")],
-  ["AI 日报", "Daily", "/ai/digest", (p: string) => p.startsWith("/ai/digest")],
-  ["主题", "Topics", "/ai/topics", (p: string) => p.startsWith("/ai/topics") || p.startsWith("/ai/topic/") || p.startsWith("/ai/entity/")],
-  ["收藏", "Starred", "/ai/starred", (p: string) => p.startsWith("/ai/starred")],
-] as const;
+const sectionItems = availableAiSectionItems();
+const contentItems = sectionItems.filter((item) => item.group === "content");
+const toolItems = sectionItems.filter((item) => item.group === "tools");
 ---
 
 <nav aria-label={lang === "zh" ? "AI 学习板块" : "AI learning section"} class="ai-section-nav">
   <strong>{lang === "zh" ? "内容" : "Content"}</strong>
   <ul>
-    {items.map(([zh, en, href, active]) => (
+    {contentItems.map(({ labelZh, labelEn, href, active }) => (
       <li>
         <a
           href={pathWithLang(href, lang)}
           aria-current={active(path) ? "page" : undefined}
           class:list={[active(path) ? "is-active" : undefined]}
         >
-          {lang === "zh" ? zh : en}
+          {lang === "zh" ? labelZh : labelEn}
         </a>
       </li>
     ))}
   </ul>
   <strong>{lang === "zh" ? "工具与说明" : "Tools & notes"}</strong>
   <ul>
-    <li>
-      <a
-        href={pathWithLang("/ai/agent", lang)}
-        aria-current={path.startsWith("/ai/agent") ? "page" : undefined}
-        class:list={[path.startsWith("/ai/agent") ? "is-active" : undefined]}
-      >
-        {lang === "zh" ? "Agent 接入" : "Agent access"}
-      </a>
-    </li>
-    <li>
-      <a
-        href={pathWithLang("/ai/about", lang)}
-        aria-current={path.startsWith("/ai/about") ? "page" : undefined}
-        class:list={[path.startsWith("/ai/about") ? "is-active" : undefined]}
-      >
-        {lang === "zh" ? "关于" : "About"}
-      </a>
-    </li>
-    <li><a href="/changelog/">{lang === "zh" ? "全站更新日志（中文）" : "Sitewide changelog (Chinese)"}</a></li>
-    <li>
-      <a
-        href={pathWithLang("/ai/more", lang)}
-        aria-current={path.startsWith("/ai/more") ? "page" : undefined}
-        class:list={[path.startsWith("/ai/more") ? "is-active" : undefined]}
-      >
-        {lang === "zh" ? "更多" : "More"}
-      </a>
-    </li>
+    {toolItems.map(({ id, labelZh, labelEn, href, active }) => (
+      <>
+        <li>
+          <a
+            href={pathWithLang(href, lang)}
+            aria-current={active(path) ? "page" : undefined}
+            class:list={[active(path) ? "is-active" : undefined]}
+          >
+            {lang === "zh" ? labelZh : labelEn}
+          </a>
+        </li>
+        {id === "about" && <li><a href="/changelog/">{lang === "zh" ? "全站更新日志（中文）" : "Sitewide changelog (Chinese)"}</a></li>}
+      </>
+    ))}
   </ul>
 </nav>
 

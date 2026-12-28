@@ -1,0 +1,175 @@
+---
+import { aiOffers } from "@/lib/ai-section-items";
+import { needsReview } from "@/lib/ai-resource-schema";
+import type { Lang } from "@/i18n/ui";
+
+type Props = { lang: Lang };
+const { lang } = Astro.props;
+const buildDate = new Date().toISOString().slice(0, 10);
+const txt = (zh: string, en: string) => lang === "zh" ? zh : en;
+---
+
+<section class="ai-free-resources" aria-labelledby="ai-free-heading">
+  <div class="ai-resource-intro">
+    <h2 id="ai-free-heading">{txt("官方免费目录", "Official free directory")}</h2>
+    <p>{txt("只收录可追溯至官方文档的额度与限制；核验日期不是服务结束日。", "Only allowances and limits traceable to official documentation are listed; a verification date is not an end date.")}</p>
+  </div>
+  <div class="ai-offer-grid">
+    {aiOffers.map((offer) => (
+      <article class="ai-offer-card">
+        <div class="ai-offer-heading">
+          <div>
+            <p class="ai-provider">{offer.provider}</p>
+            <h3>{offer.title[lang]}</h3>
+          </div>
+          {needsReview(offer.verifiedAt, buildDate) && (
+            <span class="ai-review-badge">{txt("需要复核", "Needs review")}</span>
+          )}
+        </div>
+        <p class="ai-offer-summary">{offer.summary[lang]}</p>
+        <ul class="ai-condition-list">
+          {offer.conditions[lang].map((condition) => <li>{condition}</li>)}
+        </ul>
+        <div class="ai-offer-meta">
+          <p>
+            {txt("核验日期", "Verified")}：<time datetime={offer.verifiedAt}>{offer.verifiedAt}</time>
+          </p>
+          <p>
+            {txt("结束日", "Ends")}：{offer.expiresAt
+              ? <time datetime={offer.expiresAt}>{offer.expiresAt}</time>
+              : txt("未公布固定结束日", "No fixed end date published")}
+          </p>
+        </div>
+        <a class="ai-official-link" href={offer.officialUrl} target="_blank" rel="noopener noreferrer">
+          {txt("查看官方说明", "Read official documentation")}<span aria-hidden="true"> ↗</span>
+        </a>
+      </article>
+    ))}
+  </div>
+</section>
+
+<style>
+  .ai-free-resources {
+    max-width: 72rem;
+    margin: 0 auto;
+    padding: 2rem 1.25rem 0;
+  }
+
+  .ai-resource-intro {
+    max-width: 44rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .ai-resource-intro h2 {
+    font-family: "Instrument Serif", "Instrument Serif Fallback", ui-serif, Georgia, "Songti SC", "STSong", serif;
+    font-size: 1.5rem;
+  }
+
+  .ai-resource-intro p {
+    margin-top: 0.5rem;
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    line-height: 1.7;
+  }
+
+  .ai-offer-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: 1rem;
+    margin-top: 1.25rem;
+  }
+
+  .ai-offer-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 1.25rem;
+    border: 1px solid var(--border);
+    border-top: 3px solid rgb(var(--section-ai-rgb));
+    border-radius: 0.75rem;
+    background: var(--bg-soft);
+  }
+
+  .ai-offer-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .ai-provider {
+    color: rgb(var(--section-ai-rgb));
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .ai-offer-heading h3 {
+    margin-top: 0.25rem;
+    font-size: 1.05rem;
+    line-height: 1.4;
+  }
+
+  .ai-review-badge {
+    flex: none;
+    padding: 0.2rem 0.45rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--text-secondary);
+    font-size: 0.7rem;
+  }
+
+  .ai-offer-summary {
+    margin-top: 1rem;
+    color: var(--text);
+    font-size: 0.9rem;
+    line-height: 1.7;
+  }
+
+  .ai-condition-list {
+    margin: 0.85rem 0 0;
+    padding-left: 1.1rem;
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    line-height: 1.65;
+  }
+
+  .ai-condition-list li + li {
+    margin-top: 0.45rem;
+  }
+
+  .ai-offer-meta {
+    margin-top: 1rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border);
+    color: var(--text-tertiary);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.68rem;
+    line-height: 1.7;
+  }
+
+  .ai-official-link {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    min-height: 44px;
+    margin-top: auto;
+    padding-top: 0.75rem;
+    color: rgb(var(--section-ai-rgb));
+    font-size: 0.8rem;
+    font-weight: 650;
+    text-decoration: none;
+  }
+
+  .ai-official-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .ai-official-link:focus-visible {
+    outline: 2px solid rgb(var(--section-ai-rgb));
+    outline-offset: 3px;
+  }
+</style>

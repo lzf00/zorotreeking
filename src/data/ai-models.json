@@ -1,0 +1,187 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "anthropic:claude-opus-5-6",
+      "provider": "Anthropic",
+      "name": "Claude Opus",
+      "version": "5.6",
+      "officialUrl": "https://www.anthropic.com/claude/opus",
+      "contextTokens": 1000000,
+      "priceVariants": [
+        {
+          "id": "standard",
+          "currency": "USD",
+          "unit": "1M tokens",
+          "input": 4,
+          "output": 20,
+          "conditions": {
+            "zh": "仅标准文本 API 输入/输出价格；不涵盖缓存、批量、快速模式、美国境内推理、音频、搜索工具或其他未列计费项。",
+            "en": "Standard text API input/output pricing only; excludes caching, batch, fast mode, US-only inference, audio, search tools, and other unlisted charges."
+          }
+        }
+      ],
+      "notes": {
+        "zh": "官方标示 1M 上下文；此处只记录标准文本 API 价格。",
+        "en": "The official page lists a 1M context window; only standard text API pricing is recorded here."
+      },
+      "verifiedAt": "2026-12-28"
+    },
+    {
+      "id": "anthropic:claude-sonnet-5-6",
+      "provider": "Anthropic",
+      "name": "Claude Sonnet",
+      "version": "5.6",
+      "officialUrl": "https://www.anthropic.com/claude/sonnet",
+      "contextTokens": 1000000,
+      "priceVariants": [
+        {
+          "id": "standard",
+          "currency": "USD",
+          "unit": "1M tokens",
+          "input": 2,
+          "output": 10,
+          "conditions": {
+            "zh": "仅标准文本 API 输入/输出价格；不涵盖缓存、批量、美国境内推理、音频、搜索工具或其他未列计费项。",
+            "en": "Standard text API input/output pricing only; excludes caching, batch, US-only inference, audio, search tools, and other unlisted charges."
+          }
+        }
+      ],
+      "notes": {
+        "zh": "官方标示 1M 上下文；此处只记录标准文本 API 价格。",
+        "en": "The official page lists a 1M context window; only standard text API pricing is recorded here."
+      },
+      "verifiedAt": "2026-12-28"
+    },
+    {
+      "id": "google:gemini-4-neon",
+      "provider": "Google",
+      "name": "Gemini",
+      "version": "4 Neon",
+      "officialUrl": "https://aistudio.google.com/docs/pricing",
+      "contextTokens": 1000000,
+      "priceVariants": [
+        {
+          "id": "standard",
+          "currency": "USD",
+          "unit": "1M tokens",
+          "input": 3,
+          "output": 15,
+          "conditions": {
+            "zh": "仅标准文本 API 付费层输入/输出价格，输出含思考 tokens；不涵盖缓存、Batch、Flex、Priority、音频、搜索工具或其他未列计费项。",
+            "en": "Standard text API Paid tier input/output pricing only, with output including thinking tokens; excludes caching, Batch, Flex, Priority, audio, search tools, and other unlisted charges."
+          }
+        }
+      ],
+      "notes": {
+        "zh": "官方标示 1M 上下文；Gemini Neon 无免费层。",
+        "en": "The official page lists a 1M context window; Gemini Neon has no Free tier."
+      },
+      "verifiedAt": "2026-12-28"
+    },
+    {
+      "id": "google:gemini-helium",
+      "provider": "Google",
+      "name": "Gemini",
+      "version": "Helium",
+      "officialUrl": "https://aistudio.google.com/docs/pricing",
+      "contextTokens": 1000000,
+      "priceVariants": [
+        {
+          "id": "standard",
+          "currency": "USD",
+          "unit": "1M tokens",
+          "input": 1.5,
+          "output": 7.5,
+          "conditions": {
+            "zh": "仅标准文本 API 付费层输入/输出价格，输出含思考 tokens；不涵盖缓存、Batch、Flex、Priority、音频、搜索工具或其他未列计费项。",
+            "en": "Standard text API Paid tier input/output pricing only, with output including thinking tokens; excludes caching, Batch, Flex, Priority, audio, search tools, and other unlisted charges."
+          }
+        }
+      ],
+      "notes": {
+        "zh": "官方标示 1M 上下文；免费层输入/输出免费，免费层内容可能用于改进产品。",
+        "en": "The official page lists a 1M context window; Free tier input/output is free, and Free tier content may be used to improve products."
+      },
+      "verifiedAt": "2026-12-28"
+    },
+    {
+      "id": "deepseek:v4-1-flash-1214",
+      "provider": "DeepSeek",
+      "name": "DeepSeek V4.1 Flash",
+      "version": "1214",
+      "officialUrl": "https://api-docs.deepseek.com/quick_start/pricing/",
+      "contextTokens": 1000000,
+      "priceVariants": [
+        {
+          "id": "peak",
+          "currency": "USD",
+          "unit": "1M tokens",
+          "input": 0.3,
+          "output": 1.2,
+          "cacheHitInput": 0.006,
+          "conditions": {
+            "zh": "仅标准文本 API；高峰为 UTC 周一至周五 01:00–04:00、06:00–10:00，排除中国法定节假日。输入为缓存未命中价，另列缓存命中输入价；不涵盖音频、搜索工具或其他未列计费项。",
+            "en": "Standard text API only; peak hours are 01:00–04:00 and 06:00–10:00 UTC, Monday through Friday, excluding Chinese public holidays. Input is the cache-miss rate, with cache-hit input listed separately; excludes audio, search tools, and other unlisted charges."
+          }
+        },
+        {
+          "id": "off-peak",
+          "currency": "USD",
+          "unit": "1M tokens",
+          "input": 0.15,
+          "output": 0.6,
+          "cacheHitInput": 0.003,
+          "conditions": {
+            "zh": "仅标准文本 API；除 UTC 周一至周五 01:00–04:00、06:00–10:00 高峰外均为空闲，排除中国法定节假日的高峰，周末和中国法定节假日全天空闲。输入为缓存未命中价，另列缓存命中输入价；不涵盖音频、搜索工具或其他未列计费项。",
+            "en": "Standard text API only; off-peak covers all hours except 01:00–04:00 and 06:00–10:00 UTC Monday through Friday, excluding Chinese public holidays from peak hours. Weekends and Chinese public holidays are off-peak all day. Input is the cache-miss rate, with cache-hit input listed separately; excludes audio, search tools, and other unlisted charges."
+          }
+        }
+      ],
+      "notes": {
+        "zh": "官方模型版本为 DeepSeek-V4.1-Flash-1214，上下文 1M；API 模型名为 deepseek-flash。",
+        "en": "The official model version is DeepSeek-V4.1-Flash-1214 with a 1M context; the API model name is deepseek-flash."
+      },
+      "verifiedAt": "2026-12-28"
+    },
+    {
+      "id": "deepseek:v4-pro-0813",
+      "provider": "DeepSeek",
+      "name": "DeepSeek V4 Pro",
+      "version": "0813",
+      "officialUrl": "https://api-docs.deepseek.com/quick_start/pricing/",
+      "contextTokens": 1000000,
+      "priceVariants": [
+        {
+          "id": "peak",
+          "currency": "USD",
+          "unit": "1M tokens",
+          "input": 1.32,
+          "output": 3.96,
+          "cacheHitInput": 0.044,
+          "conditions": {
+            "zh": "仅标准文本 API；高峰为 UTC 周一至周五 01:00–04:00、06:00–10:00，排除中国法定节假日。输入为缓存未命中价，另列缓存命中输入价；不涵盖音频、搜索工具或其他未列计费项。",
+            "en": "Standard text API only; peak hours are 01:00–04:00 and 06:00–10:00 UTC, Monday through Friday, excluding Chinese public holidays. Input is the cache-miss rate, with cache-hit input listed separately; excludes audio, search tools, and other unlisted charges."
+          }
+        },
+        {
+          "id": "off-peak",
+          "currency": "USD",
+          "unit": "1M tokens",
+          "input": 0.66,
+          "output": 1.98,
+          "cacheHitInput": 0.022,
+          "conditions": {
+            "zh": "仅标准文本 API；除 UTC 周一至周五 01:00–04:00、06:00–10:00 高峰外均为空闲，排除中国法定节假日的高峰，周末和中国法定节假日全天空闲。输入为缓存未命中价，另列缓存命中输入价；不涵盖音频、搜索工具或其他未列计费项。",
+            "en": "Standard text API only; off-peak covers all hours except 01:00–04:00 and 06:00–10:00 UTC Monday through Friday, excluding Chinese public holidays from peak hours. Weekends and Chinese public holidays are off-peak all day. Input is the cache-miss rate, with cache-hit input listed separately; excludes audio, search tools, and other unlisted charges."
+          }
+        }
+      ],
+      "notes": {
+        "zh": "官方模型版本为 DeepSeek-V4-Pro-0813，上下文 1M；API 模型名为 deepseek-v4-pro。",
+        "en": "The official model version is DeepSeek-V4-Pro-0813 with a 1M context; the API model name is deepseek-v4-pro."
+      },
+      "verifiedAt": "2026-12-28"
+    }
+  ]
+}

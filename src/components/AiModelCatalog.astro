@@ -1,0 +1,292 @@
+---
+import { aiModels } from "@/lib/ai-section-items";
+import { needsReview } from "@/lib/ai-resource-schema";
+import type { Lang } from "@/i18n/ui";
+
+type Props = { lang: Lang };
+const { lang } = Astro.props;
+const buildDate = new Date().toISOString().slice(0, 10);
+const txt = (zh: string, en: string) => lang === "zh" ? zh : en;
+const money = new Intl.NumberFormat(lang === "zh" ? "zh-CN" : "en-US", {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 3,
+});
+const variantLabel = (id: string) => {
+  if (id === "peak") return txt("高峰", "Peak");
+  if (id === "off-peak") return txt("空闲", "Off-peak");
+  return txt("标准", "Standard");
+};
+---
+
+<section class="ai-model-catalog" aria-labelledby="ai-model-pricing-heading">
+  <div class="ai-model-intro">
+    <h2 id="ai-model-pricing-heading">{txt("标准文本 API 价格", "Standard text API pricing")}</h2>
+    <p>{txt("单位为每 1M tokens 的 USD 价格。每个变体只适用于其条件，未列计费项不应据此推算。", "Prices are in USD per 1M tokens. Each variant applies only under its stated conditions; unlisted charges must not be inferred.")}</p>
+  </div>
+  <div class="ai-model-list">
+    {aiModels.map((model) => (
+      <article class="ai-model-card">
+        <header class="ai-model-header">
+          <div>
+            <p class="ai-model-provider">{model.provider}</p>
+            <h3>{model.name} <span>{model.version}</span></h3>
+          </div>
+          <div class="ai-model-context">
+            <span>{txt("上下文", "Context")}</span>
+            <strong>{model.contextTokens?.toLocaleString("en-US") ?? "—"} tokens</strong>
+          </div>
+        </header>
+        <p class="ai-model-notes">{model.notes[lang]}</p>
+        {needsReview(model.verifiedAt, buildDate) && (
+          <p class="ai-model-review" role="status">{txt("需要复核", "Needs review")}</p>
+        )}
+        <div
+          class="ai-price-table-wrap"
+          tabindex="0"
+          role="region"
+          aria-label={txt(`${model.name} ${model.version} 价格表`, `${model.name} ${model.version} pricing table`)}
+        >
+          <table>
+            <caption>{txt("价格变体", "Price variants")} · USD / 1M tokens</caption>
+            <thead>
+              <tr>
+                <th scope="col">{txt("变体", "Variant")}</th>
+                <th scope="col">{txt("输入", "Input")}</th>
+                <th scope="col">{txt("输出", "Output")}</th>
+                <th scope="col">{txt("缓存命中输入", "Cache-hit input")}</th>
+                <th scope="col">{txt("适用条件", "Conditions")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {model.priceVariants.map((price) => (
+                <tr>
+                  <th scope="row">{variantLabel(price.id)}</th>
+                  <td>{money.format(price.input)}</td>
+                  <td>{money.format(price.output)}</td>
+                  <td>{price.cacheHitInput === undefined ? "—" : money.format(price.cacheHitInput)}</td>
+                  <td>{price.conditions[lang]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <footer class="ai-model-footer">
+          <p>{txt("核验日期", "Verified")}：<time datetime={model.verifiedAt}>{model.verifiedAt}</time></p>
+          <a href={model.officialUrl} target="_blank" rel="noopener noreferrer">
+            {txt("官方模型与价格", "Official model and pricing")}<span aria-hidden="true"> ↗</span>
+          </a>
+        </footer>
+      </article>
+    ))}
+  </div>
+</section>
+
+<style>
+  .ai-model-catalog {
+    max-width: 72rem;
+    margin: 0 auto;
+    padding: 2rem 1.25rem 0;
+  }
+
+  .ai-model-intro {
+    max-width: 48rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .ai-model-intro h2 {
+    font-family: "Instrument Serif", "Instrument Serif Fallback", ui-serif, Georgia, "Songti SC", "STSong", serif;
+    font-size: 1.5rem;
+  }
+
+  .ai-model-intro p,
+  .ai-model-notes {
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+    line-height: 1.7;
+  }
+
+  .ai-model-intro p {
+    margin-top: 0.5rem;
+  }
+
+  .ai-model-list {
+    display: grid;
+    gap: 1.25rem;
+    margin-top: 1.25rem;
+  }
+
+  .ai-model-card {
+    min-width: 0;
+    padding: 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    background: var(--bg-soft);
+  }
+
+  .ai-model-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .ai-model-provider {
+    color: rgb(var(--section-ai-rgb));
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .ai-model-header h3 {
+    margin-top: 0.25rem;
+    font-family: "Instrument Serif", "Instrument Serif Fallback", ui-serif, Georgia, "Songti SC", "STSong", serif;
+    font-size: 1.35rem;
+    line-height: 1.3;
+  }
+
+  .ai-model-header h3 span {
+    color: var(--text-secondary);
+    font-weight: 500;
+  }
+
+  .ai-model-context {
+    flex: none;
+    text-align: right;
+  }
+
+  .ai-model-context span,
+  .ai-model-context strong {
+    display: block;
+  }
+
+  .ai-model-context span {
+    color: var(--text-tertiary);
+    font-size: 0.68rem;
+  }
+
+  .ai-model-context strong {
+    margin-top: 0.25rem;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.75rem;
+  }
+
+  .ai-model-notes {
+    margin-top: 0.75rem;
+  }
+
+  .ai-model-review {
+    display: inline-block;
+    margin-top: 0.75rem;
+    padding: 0.2rem 0.45rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--text-secondary);
+    font-size: 0.7rem;
+  }
+
+  .ai-price-table-wrap {
+    max-width: 100%;
+    margin-top: 1rem;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 0.55rem;
+    background: var(--bg);
+    scrollbar-gutter: stable;
+  }
+
+  .ai-price-table-wrap:focus-visible {
+    outline: 2px solid rgb(var(--section-ai-rgb));
+    outline-offset: 3px;
+  }
+
+  table {
+    width: 100%;
+    min-width: 52rem;
+    border-collapse: collapse;
+    font-size: 0.76rem;
+    line-height: 1.6;
+  }
+
+  caption {
+    padding: 0.65rem 0.75rem;
+    color: var(--text-tertiary);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.66rem;
+    text-align: left;
+  }
+
+  th,
+  td {
+    padding: 0.7rem 0.75rem;
+    border-top: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  thead th {
+    color: var(--text-tertiary);
+    font-size: 0.68rem;
+    font-weight: 550;
+  }
+
+  tbody th,
+  td:nth-child(2),
+  td:nth-child(3),
+  td:nth-child(4) {
+    font-family: "JetBrains Mono", monospace;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  td:last-child {
+    min-width: 25rem;
+    color: var(--text-secondary);
+  }
+
+  .ai-model-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    margin-top: 0.75rem;
+    color: var(--text-tertiary);
+    font-size: 0.7rem;
+  }
+
+  .ai-model-footer p {
+    font-family: "JetBrains Mono", monospace;
+  }
+
+  .ai-model-footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: rgb(var(--section-ai-rgb));
+    font-weight: 650;
+    text-decoration: none;
+  }
+
+  .ai-model-footer a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .ai-model-footer a:focus-visible {
+    outline: 2px solid rgb(var(--section-ai-rgb));
+    outline-offset: 3px;
+  }
+
+  @media (max-width: 540px) {
+    .ai-model-header {
+      flex-direction: column;
+    }
+
+    .ai-model-context {
+      text-align: left;
+    }
+  }
+</style>

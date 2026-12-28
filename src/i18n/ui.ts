@@ -1,4 +1,9 @@
 import { getAllAiItems } from "@/lib/ai-archive";
+import {
+  aiResourceAvailability,
+  resourceForPath,
+  type ResourceAvailability,
+} from "@/lib/ai-section-items";
 import { pageCount } from "@/lib/pagination";
 
 const languages = { zh: "中文", en: "English" } as const;
@@ -155,12 +160,17 @@ const TRANSLATED_STATIC_PATHS = new Set([
  * Returns whether this route has a real counterpart in the other language.
  * Chinese-only utilities should not send visitors to a generated 404 page.
  */
-export function hasAlternateLanguagePath(pathname: string): boolean {
+export function hasAlternateLanguagePath(
+  pathname: string,
+  availability: ResourceAvailability = aiResourceAvailability,
+): boolean {
   const normalized = pathname
     .replace(/^\/(zh|en)(\/|$)/, "/")
     .replace(/\/+/g, "/")
     .replace(/\/$/, "") || "/";
 
+  const resource = resourceForPath(normalized);
+  if (resource) return availability[resource];
   if (TRANSLATED_STATIC_PATHS.has(normalized)) return true;
   const aiAllPage = /^\/ai\/all\/([1-9]\d*)$/.exec(normalized);
   if (aiAllPage) {

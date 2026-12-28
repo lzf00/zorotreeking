@@ -1,3 +1,10 @@
+import {
+  AI_RESOURCE_META,
+  aiResourceAvailability,
+  type ResourceAvailability,
+  type ResourceKey,
+} from "@/lib/ai-section-items";
+
 const ZH_STATIC_PATHS = [
   "/",
   "/about",
@@ -61,9 +68,17 @@ const EN_STATIC_PATHS = [
   "/contact",
 ] as const;
 
-export function getStaticSitemapPaths(): string[] {
-  return [
+export function getStaticSitemapPaths(
+  availability: ResourceAvailability = aiResourceAvailability,
+): string[] {
+  const paths: string[] = [
     ...ZH_STATIC_PATHS,
     ...EN_STATIC_PATHS.map((path) => path === "/" ? "/en/" : `/en${path}`),
   ];
+  for (const key of Object.keys(AI_RESOURCE_META) as ResourceKey[]) {
+    if (availability[key]) {
+      paths.push(AI_RESOURCE_META[key].zh, AI_RESOURCE_META[key].en);
+    }
+  }
+  return [...new Set(paths)];
 }

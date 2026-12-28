@@ -16,13 +16,17 @@ test("BaseLayout 只在 AI 路由挂载共享外壳", async () => {
 });
 
 test("板块导航分组、当前页状态和交互目标可访问", async () => {
-  const nav = await read("src/components/AiSectionNav.astro");
+  const [nav, registry] = await Promise.all([
+    read("src/components/AiSectionNav.astro"),
+    read("src/lib/ai-section-items.ts"),
+  ]);
   assert.match(nav, /Astro\.url\.pathname/);
   assert.match(nav, /aria-current=\{active\(path\) \? "page" : undefined\}/);
   assert.equal((nav.match(/<strong>/g) ?? []).length, 2);
-  for (const label of ["精选", "全部 AI 动态", "AI 日报", "主题", "收藏", "Agent 接入", "关于", "更新日志", "更多"]) {
-    assert.ok(nav.includes(label), `导航缺少 ${label}`);
+  for (const label of ["精选", "全部 AI 动态", "AI 日报", "主题", "收藏", "Agent 接入", "关于", "更多"]) {
+    assert.ok(registry.includes(label), `导航注册表缺少 ${label}`);
   }
+  assert.ok(nav.includes("更新日志"), "独立中文更新日志链接缺失");
   assert.match(nav, /\.ai-section-nav a\s*\{[^}]*min-height:\s*44px/s);
   assert.match(nav, /:focus-visible/);
   assert.match(nav, /@media \(prefers-reduced-motion: reduce\)/);

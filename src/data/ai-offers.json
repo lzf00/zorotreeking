@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "cloudflare-workers-ai",
+      "provider": "Cloudflare",
+      "title": { "zh": "Workers AI 每日免费额度", "en": "Workers AI daily free allocation" },
+      "summary": {
+        "zh": "每天提供 10,000 Neurons 免费额度，00:00 UTC 重置。",
+        "en": "10,000 Neurons per day at no charge, resetting at 00:00 UTC."
+      },
+      "conditions": {
+        "zh": [
+          "超过每日 10,000 Neurons 免费额度后，需要 Workers Paid；付费计划仍包含相同的每日免费额度。",
+          "部分模型要求 Workers Paid 或预付 AI Gateway credits，免费额度不代表所有模型都可用。"
+        ],
+        "en": [
+          "Usage above the 10,000 free Neurons per day requires Workers Paid; the Paid plan includes the same daily free allocation.",
+          "Some models require Workers Paid or prepaid AI Gateway credits, so the free allocation does not make every model available."
+        ]
+      },
+      "officialUrl": "https://developers.cloudflare.com/workers-ai/platform/pricing/",
+      "verifiedAt": "2026-12-28"
+    },
+    {
+      "id": "openrouter-free-models",
+      "provider": "OpenRouter",
+      "title": { "zh": ":free 模型变体", "en": ":free model variants" },
+      "summary": {
+        "zh": "仅限 ID 以 :free 结尾的模型变体，20 RPM；每日额度按累计购买 credits 分档。",
+        "en": "Only model IDs ending in :free, limited to 20 RPM with daily tiers based on all-time credits purchased."
+      },
+      "conditions": {
+        "zh": [
+          "累计购买少于 10 credits 时每日 50 次；累计购买至少 10 credits 时每日 1000 次。",
+          "日计数按 UTC 日期计算；免限账号、端点和 BYOK 请求可能不适用该上限，以账号当前规则及官方 API 返回为准。"
+        ],
+        "en": [
+          "Fewer than 10 credits purchased all time allows 50 requests per day; at least 10 credits allows 1000 requests per day.",
+          "Daily counters use UTC days. Exempt accounts, endpoints, and BYOK requests may not be capped; follow current account rules and official API responses."
+        ]
+      },
+      "officialUrl": "https://openrouter.ai/docs/api_reference/limits",
+      "verifiedAt": "2026-12-28"
+    },
+    {
+      "id": "gemini-free-tier",
+      "provider": "Google Gemini API",
+      "title": { "zh": "Gemini API 免费层", "en": "Gemini API Free tier" },
+      "summary": {
+        "zh": "仅部分模型提供免费输入和输出，具体 RPM、TPM、RPD 等限额随模型与项目而变。",
+        "en": "Only selected models include free input and output; RPM, TPM, RPD, and other limits vary by model and project."
+      },
+      "conditions": {
+        "zh": [
+          "免费层内容可能用于改进产品；付费层内容不用于改进产品。",
+          "RPD 按太平洋时间午夜重置；并非所有模型都有免费层，实际可用额度以官方价格页和 AI Studio 为准。"
+        ],
+        "en": [
+          "Content in the Free tier may be used to improve products; content in the Paid tier is not used for that purpose.",
+          "RPD resets at midnight Pacific time. Not every model has a Free tier; check the official pricing page and AI Studio for current limits."
+        ]
+      },
+      "officialUrl": "https://aistudio.google.com/docs/pricing",
+      "verifiedAt": "2026-12-28"
+    }
+  ]
+}

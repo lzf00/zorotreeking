@@ -1,22 +1,12 @@
 ---
 import AiSectionNav from "@/components/AiSectionNav.astro";
 import { getLangFromUrl } from "@/i18n/ui";
+import { currentAiSectionItem } from "@/lib/ai-section-items";
 
 const lang = getLangFromUrl(Astro.url);
-const path = Astro.url.pathname.replace(/^\/en(?=\/)/, "").replace(/\/$/, "") || "/";
-const currentItems = [
-  ["精选", "Featured", (p: string) => p === "/ai"],
-  ["全部 AI 动态", "All AI updates", (p: string) => p.startsWith("/ai/all")],
-  ["AI 日报", "Daily", (p: string) => p.startsWith("/ai/digest")],
-  ["主题", "Topics", (p: string) => p.startsWith("/ai/topics") || p.startsWith("/ai/topic/") || p.startsWith("/ai/entity/")],
-  ["收藏", "Starred", (p: string) => p.startsWith("/ai/starred")],
-  ["Agent 接入", "Agent access", (p: string) => p.startsWith("/ai/agent")],
-  ["关于", "About", (p: string) => p.startsWith("/ai/about")],
-  ["更多", "More", (p: string) => p.startsWith("/ai/more")],
-] as const;
-const currentItem = currentItems.find(([, , active]) => active(path));
+const currentItem = currentAiSectionItem(Astro.url.pathname);
 const currentLabel = currentItem
-  ? (lang === "zh" ? currentItem[0] : currentItem[1])
+  ? (lang === "zh" ? currentItem.labelZh : currentItem.labelEn)
   : (lang === "zh" ? "板块导航" : "Section navigation");
 const sectionLabel = lang === "zh" ? "AI 学习" : "AI Learning";
 const summaryLabel = `${sectionLabel} · ${currentLabel}`;
