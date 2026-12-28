@@ -161,6 +161,7 @@ SECTOR_EN = {
     "银行Financials": "Financials",
     "其它行业": "Other Industries", "发电设备": "Power Generation Equipment", "摩托车": "Motorcycles",
     "玻璃行业": "Glass",
+    "供水供气": "Water & Gas Utilities",
 }
 
 # 个股：只收有公开通行英文名的
