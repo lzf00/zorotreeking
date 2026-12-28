@@ -3140,6 +3140,35 @@ def _load_us_macro_fallback() -> Optional[Dict[str, Any]]:
         return None
 
 
+def _load_us_quote_fallback() -> Optional[Dict[str, Any]]:
+    """Load the last persisted US quote snapshot without inventing coverage."""
+    path = (os.getenv("US_MACRO_FALLBACK_PATH") or "").strip()
+    if not path:
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "us-market-latest.json")
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            payload = json.load(handle)
+        market = payload.get("market") if isinstance(payload, dict) else None
+        if not isinstance(market, dict) or market.get("source") != "eastmoney_delayed":
+            return None
+        groups = ("indices", "sectors", "companies")
+        if not all(isinstance(market.get(group), list) for group in groups):
+            return None
+        quote_ts = _finite_number(market.get("quote_ts"))
+        if quote_ts is None or quote_ts <= 0:
+            return None
+        for group in groups:
+            for item in market[group]:
+                if not isinstance(item, dict):
+                    continue
+                price = _finite_number(item.get("price"))
+                if price is not None and price > 0:
+                    return dict(market)
+        return None
+    except (OSError, TypeError, ValueError):
+        return None
+
+
 def _get_us_macro_snapshot() -> Dict[str, Any]:
     now = time.time()
     cached = _market_cache.get("us_macro")
@@ -3177,16 +3206,19 @@ def _get_us_macro_snapshot() -> Dict[str, Any]:
         return result
     except Exception as exc:
         last_good = _market_cache.get("us_macro_last_good")
-        if last_good:
-            stale = dict(last_good[1])
-            stale.update({"stale": True, "error": str(exc)})
-            return stale
         fallback = _load_us_macro_fallback()
-        if fallback:
-            fallback.update({"stale": True, "error": str(exc)})
-            _market_cache["us_macro"] = (now, fallback)
-            return fallback
-        raise
+        candidates = [candidate for candidate in (last_good[1] if last_good else None, fallback) if candidate]
+        if not candidates:
+            raise
+
+        def content_version(snapshot: Dict[str, Any]) -> float:
+            # fetched_at versions the macro content; verified_at is only a fetch health heartbeat.
+            return _finite_number(snapshot.get("fetched_at")) or 0.0
+
+        stale = dict(max(candidates, key=content_version))
+        stale.update({"stale": True, "error": str(exc)})
+        _market_cache["us_macro"] = (now, stale)
+        return stale
 
 
 def _get_us_quote_snapshot() -> Dict[str, Any]:
@@ -3209,11 +3241,21 @@ def _get_us_quote_snapshot() -> Dict[str, Any]:
         return result
     except Exception as exc:
         last_good = _market_cache.get("us_quotes_last_good")
-        if last_good:
-            stale = dict(last_good[1])
-            stale.update({"stale": True, "error": str(exc)})
-            return stale
-        raise
+        fallback = _load_us_quote_fallback()
+        candidates = [candidate for candidate in (last_good[1] if last_good else None, fallback) if candidate]
+        if not candidates:
+            raise
+
+        def quote_version(snapshot: Dict[str, Any]) -> Tuple[float, float]:
+            return (
+                _finite_number(snapshot.get("quote_ts")) or 0.0,
+                _finite_number(snapshot.get("fetched_at")) or 0.0,
+            )
+
+        stale = dict(max(candidates, key=quote_version))
+        stale.update({"stale": True, "error": str(exc)})
+        _market_cache["us_quotes"] = (now, stale)
+        return stale
 
 
 @app.get("/api/market/us")
