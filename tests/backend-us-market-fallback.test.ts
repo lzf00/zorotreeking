@@ -20,7 +20,7 @@ test("后端异常分支实际接线到宏观与行情文件 loader", () => {
   const probe = [
     "import ast, json, sys",
     "tree = ast.parse(open(sys.argv[1], encoding='utf-8').read(), filename=sys.argv[1])",
-    "names = {'_get_us_macro_snapshot', '_get_us_quote_snapshot'}",
+    "names = {'_get_us_macro_snapshot', '_get_us_quote_snapshot', '_load_us_quote_fallback'}",
     "calls = {}",
     "for node in tree.body:",
     "    if isinstance(node, ast.FunctionDef) and node.name in names:",
@@ -32,4 +32,7 @@ test("后端异常分支实际接线到宏观与行情文件 loader", () => {
   const calls = JSON.parse(result.stdout);
   assert.ok(calls._get_us_macro_snapshot.includes("_load_us_macro_fallback"));
   assert.ok(calls._get_us_quote_snapshot.includes("_load_us_quote_fallback"));
+  assert.ok(calls._get_us_macro_snapshot.includes("_timestamp_seconds"));
+  assert.ok(calls._get_us_quote_snapshot.includes("_timestamp_seconds"));
+  assert.ok(calls._load_us_quote_fallback.includes("_timestamp_seconds"));
 });

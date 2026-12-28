@@ -2032,6 +2032,14 @@ def _finite_number(value: Any) -> Optional[float]:
     return number
 
 
+def _timestamp_seconds(value: Any) -> Optional[float]:
+    """Normalize historical second/millisecond timestamps before comparing them."""
+    number = _finite_number(value)
+    if number is None:
+        return None
+    return number / 1000 if number > 1e11 else number
+
+
 def _build_us_quote_snapshot(
     rows: Dict[str, Dict[str, Any]],
     pools: Dict[str, List[Tuple[str, str]]],
@@ -3154,17 +3162,23 @@ def _load_us_quote_fallback() -> Optional[Dict[str, Any]]:
         groups = ("indices", "sectors", "companies")
         if not all(isinstance(market.get(group), list) for group in groups):
             return None
-        quote_ts = _finite_number(market.get("quote_ts"))
+        quote_ts = _timestamp_seconds(market.get("quote_ts"))
         if quote_ts is None or quote_ts <= 0:
             return None
+        row_count = 0
         for group in groups:
             for item in market[group]:
                 if not isinstance(item, dict):
-                    continue
+                    return None
+                symbol = item.get("symbol")
+                if not isinstance(symbol, str) or not symbol.strip():
+                    return None
                 price = _finite_number(item.get("price"))
-                if price is not None and price > 0:
-                    return dict(market)
-        return None
+                item_quote_ts = _timestamp_seconds(item.get("quote_ts"))
+                if price is None or price <= 0 or item_quote_ts is None or item_quote_ts <= 0:
+                    return None
+                row_count += 1
+        return dict(market) if row_count else None
     except (OSError, TypeError, ValueError):
         return None
 
@@ -3213,7 +3227,7 @@ def _get_us_macro_snapshot() -> Dict[str, Any]:
 
         def content_version(snapshot: Dict[str, Any]) -> float:
             # fetched_at versions the macro content; verified_at is only a fetch health heartbeat.
-            return _finite_number(snapshot.get("fetched_at")) or 0.0
+            return _timestamp_seconds(snapshot.get("fetched_at")) or 0.0
 
         stale = dict(max(candidates, key=content_version))
         stale.update({"stale": True, "error": str(exc)})
@@ -3248,8 +3262,8 @@ def _get_us_quote_snapshot() -> Dict[str, Any]:
 
         def quote_version(snapshot: Dict[str, Any]) -> Tuple[float, float]:
             return (
-                _finite_number(snapshot.get("quote_ts")) or 0.0,
-                _finite_number(snapshot.get("fetched_at")) or 0.0,
+                _timestamp_seconds(snapshot.get("quote_ts")) or 0.0,
+                _timestamp_seconds(snapshot.get("fetched_at")) or 0.0,
             )
 
         stale = dict(max(candidates, key=quote_version))

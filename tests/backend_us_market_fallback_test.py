@@ -16,6 +16,7 @@ BACKEND = Path(__file__).resolve().parents[1] / "ops" / "ai-agent" / "deepseek_c
 NOW = 5_000
 TARGET_FUNCTIONS = {
     "_finite_number",
+    "_timestamp_seconds",
     "_load_us_macro_fallback",
     "_load_us_quote_fallback",
     "_get_us_macro_snapshot",
@@ -209,6 +210,17 @@ class BackendFallbackTest(unittest.TestCase):
         self.assertEqual(self.cache["us_quotes"], (NOW, result))
         self.assertIs(self.cache["us_quotes_last_good"][1], memory)
 
+    def test_quote_normalizes_milliseconds_before_comparing_candidates(self):
+        memory = quote(1_800_000_000, 1_800_000_000, price=18)
+        disk = quote(1_700_000_000_000, 1_700_000_000_000, price=17)
+        result, _ = self.exercise_quote(
+            memory=memory,
+            disk=disk,
+            upstream_error=RuntimeError("quote upstream down"),
+        )
+
+        self.assertEqual(result["indices"][0]["price"], 18)
+
     def test_quote_equal_quote_ts_uses_fetched_at_as_tiebreaker(self):
         memory = quote(3_000, 2_000, price=30)
         disk = quote(3_000, 2_100, price=21)
@@ -257,6 +269,17 @@ class BackendFallbackTest(unittest.TestCase):
         self.assertEqual(result["fetched_at"], 300)
         self.assertIs(self.cache["us_macro_last_good"][1], memory)
 
+    def test_macro_normalizes_milliseconds_before_comparing_content_versions(self):
+        memory = macro(1_800_000_000, "2026-11")
+        disk = macro(1_700_000_000_000, "2026-10")
+        result, _ = self.exercise_macro(
+            memory=memory,
+            disk=disk,
+            upstream_error=RuntimeError("BLS 403"),
+        )
+
+        self.assertEqual(result["cpi"]["reference"], "2026-11")
+
     def test_macro_live_success_does_not_read_fallback_file(self):
         result, calls = self.exercise_macro(live=macro(1, "2026-04"), disk=AssertionError("unused"))
 
@@ -275,8 +298,14 @@ class BackendFallbackTest(unittest.TestCase):
             os.environ["US_MACRO_FALLBACK_PATH"] = str(path)
             self.addCleanup(os.environ.pop, "US_MACRO_FALLBACK_PATH", None)
             valid = quote(4_000, 3_900)
+            valid["sectors"] = [{"symbol": "XLK", "price": 50, "quote_ts": 4_000}]
+            valid["companies"] = [{"symbol": "AAPL", "price": 200, "quote_ts": 4_000}]
             path.write_text(json.dumps({"market": valid}), encoding="utf-8")
             self.assertEqual(self.backend["_load_us_quote_fallback"](), valid)
+
+            milliseconds = quote(1_700_000_000_000, 1_700_000_000_000)
+            path.write_text(json.dumps({"market": milliseconds}), encoding="utf-8")
+            self.assertIsNotNone(self.backend["_load_us_quote_fallback"]())
 
             invalid_snapshots = [
                 {"market": {**valid, "source": "unknown"}},
@@ -284,11 +313,30 @@ class BackendFallbackTest(unittest.TestCase):
                 {"market": {**valid, "indices": {}, "sectors": [], "companies": []}},
                 {"market": {**valid, "quote_ts": 0}},
                 {"market": {**valid, "indices": [{"price": None}], "sectors": [], "companies": []}},
+                {"market": {**valid, "indices": [], "sectors": [], "companies": []}},
             ]
             for payload in invalid_snapshots:
                 with self.subTest(payload=payload):
                     path.write_text(json.dumps(payload), encoding="utf-8")
                     self.assertIsNone(self.backend["_load_us_quote_fallback"]())
+
+            invalid_rows = [
+                ("indices", 0, {**valid["indices"][0], "symbol": "  "}),
+                ("indices", 0, {key: value for key, value in valid["indices"][0].items() if key != "quote_ts"}),
+                ("sectors", 0, "not an object"),
+                ("sectors", 0, {**valid["sectors"][0], "price": 0}),
+                ("companies", 0, {**valid["companies"][0], "price": float("inf")}),
+                ("companies", 0, {**valid["companies"][0], "quote_ts": -1}),
+            ]
+            for group, index, invalid_row in invalid_rows:
+                with self.subTest(group=group, invalid_row=invalid_row):
+                    payload = copy.deepcopy(valid)
+                    payload[group][index] = invalid_row
+                    path.write_text(json.dumps({"market": payload}), encoding="utf-8")
+                    self.assertIsNone(
+                        self.backend["_load_us_quote_fallback"](),
+                        "one valid row must not hide a corrupt row elsewhere in the snapshot",
+                    )
 
             path.write_text("{bad json", encoding="utf-8")
             self.assertIsNone(self.backend["_load_us_quote_fallback"]())
