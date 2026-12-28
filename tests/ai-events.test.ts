@@ -152,6 +152,39 @@ test("同一 canonical 来源跨期重复收录只产生一个事件并保留首
   assert.ok(result.events[0].sources.every((source) => source.discoveredAt === "2026-12-07"));
 });
 
+test("A/B 跨期重复后新增 C 不产生同 ID 的拆分事件", () => {
+  const initial = eventPair("grow", "2026-12-20");
+  const repeated = eventPair("grow", "2026-12-21");
+  const c = item("grow-c", "OpenAI grow sharedgrow gammagrow", "c-grow.example.com", "2026-12-21");
+  const first = buildAiEvents(initial).events[0];
+  const result = buildAiEvents([...initial, ...repeated, c]);
+  assert.equal(result.events.length, 1);
+  assert.equal(result.events[0].id, first.id);
+  assert.equal(result.events[0].publisherCount, 3);
+  assert.equal(result.events[0].sources.length, 3);
+  assert.equal(new Set(result.events[0].sources.map((source) => source.canonicalId)).size, 3);
+  assert.equal(result.events[0].lastSeen, "2026-12-21");
+});
+
+test("A/B 成组后仅 A 再收录也推进 lastSeen 并更新 A 代表记录", () => {
+  const initial = eventPair("solo-repeat", "2026-12-20");
+  const repeatedA = { ...initial[0], d: "2026-12-24", score: initial[0].score - 1 };
+  const first = buildAiEvents(initial).events[0];
+  const result = buildAiEvents([...initial, repeatedA]);
+  assert.equal(result.events.length, 1);
+  assert.equal(result.events[0].id, first.id);
+  assert.equal(result.events[0].firstSeen, "2026-12-20");
+  assert.equal(result.events[0].lastSeen, "2026-12-24");
+  assert.equal(
+    result.events[0].sources.find((source) => source.canonicalId === initial[0].id)?.discoveredAt,
+    "2026-12-24",
+  );
+  assert.equal(
+    result.events[0].sources.find((source) => source.canonicalId === initial[1].id)?.discoveredAt,
+    "2026-12-20",
+  );
+});
+
 test("代表条目固定按分数、收录日期、canonical ID 决胜", () => {
   const inputs = [
     item("a", "OpenAI launches Voyager coding atlas", "a.example.com", "2026-12-20"),
@@ -281,6 +314,13 @@ test("生成 JSON 通过统一 availability 发布，空事件仍拒绝构建", 
   for (const event of aiEvents) {
     assert.equal(new Set(event.sources.map((source) => source.canonicalId)).size, event.sources.length);
   }
+  const jointStatement = aiEvents.find((event) => event.id === "evt-819f28e69b8a");
+  assert.ok(jointStatement, "联合声明事件必须保留");
+  assert.equal(jointStatement.firstSeen, "2026-12-06");
+  assert.equal(jointStatement.lastSeen, "2026-12-17");
+  const anthropicSource = jointStatement.sources.find((source) => source.publisher === "anthropic.com");
+  assert.ok(anthropicSource);
+  assert.equal(anthropicSource.discoveredAt, "2026-12-17");
   if (aiEvents.length === 0) {
     assert.throws(() => section.assertAiResource("events"), /AI resource unavailable: events/);
   } else {

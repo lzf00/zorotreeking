@@ -47,6 +47,8 @@ export type AiEventsDocument = {
   events: AiEvent[];
 };
 
+type ObservedEventItem = RawEventItem & { observedDates: string[] };
+
 const NON_LATIN = /[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af\u0400-\u04ff\u0600-\u06ff\u0900-\u097f]/u;
 const STOP_WORDS = new Set("the a an and or of to in on for with from by is are was were be been being this that these those it its as at into over after before new latest how what why can could will would should ai openai chatgpt gpt gemini google deepmind claude anthropic deepseek model models llm agent agents".split(" "));
 const DAY_MS = 86_400_000;
@@ -100,6 +102,20 @@ function compareRepresentative(a: RawEventItem, b: RawEventItem): number {
     || compareText(a.url, b.url);
 }
 
+function compareObservationRepresentative(a: RawEventItem, b: RawEventItem): number {
+  return compareText(b.discoveredAt, a.discoveredAt)
+    || b.score - a.score
+    || compareText(a.canonicalId, b.canonicalId)
+    || compareText(a.publisher, b.publisher)
+    || compareText(a.url, b.url);
+}
+
+function compareObserved(a: ObservedEventItem, b: ObservedEventItem): number {
+  return compareText(a.observedDates[0], b.observedDates[0])
+    || compareText(a.canonicalId, b.canonicalId)
+    || compareText(a.publisher, b.publisher);
+}
+
 function dayNumber(date: string): number {
   return Date.parse(`${date}T00:00:00Z`) / DAY_MS;
 }
@@ -109,10 +125,12 @@ function meaningfulTokens(title: string): Set<string> {
   return new Set(words.filter((word) => !STOP_WORDS.has(word)));
 }
 
-function pairSimilarity(a: RawEventItem, b: RawEventItem): number | null {
+function pairSimilarity(a: ObservedEventItem, b: ObservedEventItem): number | null {
   if (a.canonicalId === b.canonicalId || a.publisher === b.publisher) return null;
   if (!a.entities.some((entity) => b.entities.includes(entity))) return null;
-  if (Math.abs(dayNumber(a.discoveredAt) - dayNumber(b.discoveredAt)) > 3) return null;
+  const withinWindow = a.observedDates.some((aDate) =>
+    b.observedDates.some((bDate) => Math.abs(dayNumber(aDate) - dayNumber(bDate)) <= 3));
+  if (!withinWindow) return null;
   if (a.comparisonLanguage !== "en" || b.comparisonLanguage !== "en") return null;
   if (a.comparisonKind !== "original" && b.comparisonKind !== "original") return null;
 
@@ -129,7 +147,7 @@ function isRawEventItem(item: IndexItem | RawEventItem): item is RawEventItem {
   return "canonicalId" in item && "url" in item;
 }
 
-function hasPossibleMirror(members: RawEventItem[]): boolean {
+function hasPossibleMirror(members: ObservedEventItem[]): boolean {
   for (let left = 0; left < members.length; left += 1) {
     for (let right = left + 1; right < members.length; right += 1) {
       const similarity = pairSimilarity(members[left], members[right]);
@@ -150,25 +168,24 @@ function toSource(item: RawEventItem): AiEventSource {
   };
 }
 
-/** 同一 canonical 来源集合的跨期记录是重复观测，不是新的独立来源。 */
-function mergeRepeatedGroups(groups: RawEventItem[][]): RawEventItem[][] {
-  const bySources = new Map<string, RawEventItem[]>();
-  for (const group of groups) {
-    const signature = JSON.stringify([...new Set(group.map((member) => member.canonicalId))].sort(compareText));
-    const existing = bySources.get(signature);
-    if (existing) existing.push(...group);
-    else bySources.set(signature, [...group]);
+/** 每个 canonical 只产生一个观测项；代表记录用于比较与展示，日期用于保留全部观测。 */
+function mergeObservations(items: RawEventItem[]): ObservedEventItem[] {
+  const byCanonicalId = new Map<string, { representative: RawEventItem; observedDates: Set<string> }>();
+  for (const item of items) {
+    const existing = byCanonicalId.get(item.canonicalId);
+    if (!existing) {
+      byCanonicalId.set(item.canonicalId, { representative: item, observedDates: new Set([item.discoveredAt]) });
+      continue;
+    }
+    existing.observedDates.add(item.discoveredAt);
+    if (compareObservationRepresentative(item, existing.representative) < 0) existing.representative = item;
   }
-  return [...bySources.values()];
-}
-
-function latestCanonicalMembers(members: RawEventItem[]): RawEventItem[] {
-  const byCanonicalId = new Map<string, RawEventItem>();
-  for (const member of members) {
-    const existing = byCanonicalId.get(member.canonicalId);
-    if (!existing || compareRepresentative(member, existing) < 0) byCanonicalId.set(member.canonicalId, member);
-  }
-  return [...byCanonicalId.values()].sort(compareRepresentative);
+  return [...byCanonicalId.values()]
+    .map(({ representative, observedDates }) => ({
+      ...representative,
+      observedDates: [...observedDates].sort(compareText),
+    }))
+    .sort(compareObserved);
 }
 
 export function buildAiEvents(items: readonly (IndexItem | RawEventItem)[]): AiEventsDocument {
@@ -177,25 +194,28 @@ export function buildAiEvents(items: readonly (IndexItem | RawEventItem)[]): AiE
     (latest, item) => item.discoveredAt > latest ? item.discoveredAt : latest,
     "",
   );
+  const observedItems = mergeObservations(rawItems);
 
-  const groups: RawEventItem[][] = [];
-  for (const item of rawItems) {
+  const groups: ObservedEventItem[][] = [];
+  for (const item of observedItems) {
     const group = groups.find((members) =>
       members.length < MAX_GROUP_SIZE && members.every((member) => pairSimilarity(member, item) !== null));
     if (group) group.push(item);
     else groups.push([item]);
   }
 
-  const publishableGroups = groups
-    .filter((members) => new Set(members.map((member) => member.publisher)).size >= 2);
-  const events = mergeRepeatedGroups(publishableGroups)
+  const events = groups
+    .filter((members) => new Set(members.map((member) => member.publisher)).size >= 2)
     .map((members): AiEvent | null => {
-      const ordered = latestCanonicalMembers(members);
-      const seed = [...members].sort(compareRaw)[0];
+      const ordered = [...members].sort(compareRepresentative);
+      const seed = [...members].sort(compareObserved)[0];
       const representative = ordered[0];
-      const firstSeen = seed.discoveredAt;
+      const firstSeen = seed.observedDates[0];
       const lastSeen = members.reduce(
-        (latest, member) => member.discoveredAt > latest ? member.discoveredAt : latest,
+        (latest, member) => {
+          const memberLastSeen = member.observedDates.at(-1)!;
+          return memberLastSeen > latest ? memberLastSeen : latest;
+        },
         firstSeen,
       );
       const ageDays = Math.max(0, dayNumber(latestDiscoveredAt) - dayNumber(lastSeen));
