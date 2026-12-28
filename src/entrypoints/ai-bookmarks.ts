@@ -7,6 +7,7 @@ import {
   serializeBookmarks,
 } from "@/lib/ai-bookmark-transfer";
 import type { BookmarkImportResult } from "@/lib/ai-bookmark-transfer";
+import { siteDateString } from "@/lib/site-date";
 export { MAX_BOOKMARKS, normalizeBookmarks, toggleBookmark } from "@/lib/ai-bookmark-store";
 export type { Bookmark } from "@/lib/ai-bookmark-store";
 
@@ -228,7 +229,7 @@ export function mountAiBookmarks(): void {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `zoro-ai-bookmarks-${new Date().toISOString().slice(0, 10)}.json`;
+    link.download = `zoro-ai-bookmarks-${siteDateString(new Date())}.json`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 0);
   });
