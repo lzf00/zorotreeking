@@ -22,7 +22,7 @@ test("四个静态页面在 frontmatter 断言资源可构建并复用 BaseLayou
   }
 });
 
-test("免费目录展示官方条件与复核状态，不渲染规则倒计时", async () => {
+test("免费目录保留官方条件，并为公开 daily 规则提供 SSR 空节点", async () => {
   const source = await read("src/components/AiFreeResources.astro");
   for (const token of ["provider", "summary", "conditions", "officialUrl", "verifiedAt", "expiresAt", "needsReview"]) {
     assert.ok(source.includes(token), `免费目录缺少 ${token}`);
@@ -31,7 +31,21 @@ test("免费目录展示官方条件与复核状态，不渲染规则倒计时",
   assert.match(source, /Needs review/);
   assert.match(source, /未公布固定结束日/);
   assert.match(source, /No fixed end date published/);
-  assert.doesNotMatch(stripComments(source), /ai-limit-rules|data-countdown|nextReset|setInterval|requestAnimationFrame/);
+  assert.match(source, /<section class="ai-limit-rules" aria-labelledby="ai-limit-rules-heading">/);
+  assert.match(source, /aiLimitRules\.map/);
+  assert.match(source, /canRunDailyRule\(rule, activeOfferIds, buildDate\)/);
+  assert.match(source, /needsReview\(rule\.verifiedAt, buildDate\)/);
+  assert.match(
+    source,
+    /<time data-reset-rule data-time-zone=\{rule\.timeZone\} data-hour=\{rule\.hour\} data-minute=\{rule\.minute\}><\/time>/,
+    "SSR 必须输出带公开 dataset 的空 time 节点",
+  );
+  assert.match(
+    source,
+    /:\s*\(\s*<p>\{rule\.guidance\[lang\]\}<\/p>\s*\)/s,
+    "account/OpenAI 分支只能显示官方 guidance，不能生成个人倒计时",
+  );
+  assert.doesNotMatch(stripComments(source), /data-countdown|nextReset|setInterval|requestAnimationFrame|localStorage/);
 });
 
 test("模型目录只做资料价格，表格可键盘聚焦且有可访问名称", async () => {

@@ -1,11 +1,13 @@
 ---
-import { aiOffers } from "@/lib/ai-section-items";
+import { canRunDailyRule } from "@/entrypoints/ai-limit-rules";
+import { aiLimitRules, aiOffers } from "@/lib/ai-section-items";
 import { needsReview } from "@/lib/ai-resource-schema";
 import type { Lang } from "@/i18n/ui";
 
 type Props = { lang: Lang };
 const { lang } = Astro.props;
 const buildDate = new Date().toISOString().slice(0, 10);
+const activeOfferIds = new Set(aiOffers.map((offer) => offer.id));
 const txt = (zh: string, en: string) => lang === "zh" ? zh : en;
 ---
 
@@ -48,8 +50,50 @@ const txt = (zh: string, en: string) => lang === "zh" ? zh : en;
   </div>
 </section>
 
+<section class="ai-limit-rules" aria-labelledby="ai-limit-rules-heading">
+  <div class="ai-resource-intro">
+    <h2 id="ai-limit-rules-heading">{txt("公开额度重置规则", "Published allowance reset rules")}</h2>
+    <p>{txt("只根据官方公开规则计算下一次固定重置；账号型说明不生成倒计时。", "Only published fixed rules are used to calculate the next reset; account-based guidance never produces a countdown.")}</p>
+  </div>
+  <div class="ai-offer-grid">
+    {aiLimitRules.map((rule) => (
+      <article class="ai-offer-card ai-limit-rule-card">
+        <div class="ai-offer-heading">
+          <h3>{rule.provider}</h3>
+          {needsReview(rule.verifiedAt, buildDate) && (
+            <span class="ai-review-badge">{txt("需要复核", "Needs review")}</span>
+          )}
+        </div>
+        {rule.type === "daily" ? (
+          <>
+            <p class="ai-limit-rule-copy">
+              {txt("公开规则", "Published rule")}：{String(rule.hour).padStart(2, "0")}:{String(rule.minute).padStart(2, "0")} {rule.timeZone}
+            </p>
+            {canRunDailyRule(rule, activeOfferIds, buildDate) && (
+              <p class="ai-limit-rule-copy">
+                {txt("下一次重置", "Next reset")}：<time data-reset-rule data-time-zone={rule.timeZone} data-hour={rule.hour} data-minute={rule.minute}></time>
+              </p>
+            )}
+          </>
+        ) : (
+          <p>{rule.guidance[lang]}</p>
+        )}
+        <a class="ai-official-link" href={rule.officialUrl} target="_blank" rel="noopener noreferrer">
+          {txt("查看官方说明", "Read official documentation")}<span aria-hidden="true"> ↗</span>
+        </a>
+      </article>
+    ))}
+  </div>
+</section>
+
+<script>
+  import { mountAiLimitRules } from "@/entrypoints/ai-limit-rules";
+  mountAiLimitRules();
+</script>
+
 <style>
-  .ai-free-resources {
+  .ai-free-resources,
+  .ai-limit-rules {
     max-width: 72rem;
     margin: 0 auto;
     padding: 2rem 1.25rem 0;
@@ -171,5 +215,19 @@ const txt = (zh: string, en: string) => lang === "zh" ? zh : en;
   .ai-official-link:focus-visible {
     outline: 2px solid rgb(var(--section-ai-rgb));
     outline-offset: 3px;
+  }
+
+  .ai-limit-rule-copy,
+  .ai-limit-rule-card > p {
+    margin-top: 1rem;
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+    line-height: 1.7;
+  }
+
+  .ai-limit-rule-copy time {
+    color: var(--text);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.78rem;
   }
 </style>
