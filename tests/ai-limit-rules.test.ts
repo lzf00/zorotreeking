@@ -8,7 +8,7 @@ import {
   nextDailyReset,
   type DailyRule,
 } from "../src/entrypoints/ai-limit-rules";
-import type { LimitRule } from "../src/lib/ai-resource-schema";
+import type { LimitRule, Offer } from "../src/lib/ai-resource-schema";
 
 const utc = { timeZone: "UTC", hour: 0, minute: 0 } as const;
 const pacific = { timeZone: "America/Los_Angeles", hour: 0, minute: 0 } as const;
@@ -83,27 +83,70 @@ test("只有未过期 Offer 关联且 30 天内的 daily 规则允许运行", ()
   assert.equal(canRunDailyRule(account, new Set(["offer"]), "2026-12-28"), false);
 });
 
-test("mount 用注入时间写绝对 ISO，跳过非法节点且模块幂等", () => {
-  const validUtc = {
-    dataset: { timeZone: "UTC", hour: "0", minute: "0" },
-    dateTime: "",
-    textContent: null,
+test("有效期边界取核验 30 天与 Offer 实际过期时刻的较早者", async () => {
+  const { dailyRuleValidUntil } = await import("../src/entrypoints/ai-limit-rules");
+  const rule: Extract<LimitRule, { type: "daily" }> = {
+    id: "daily",
+    type: "daily",
+    offerId: "offer",
+    provider: "Provider",
+    timeZone: "UTC",
+    hour: 0,
+    minute: 0,
+    officialUrl: "https://example.com/rules",
+    verifiedAt: "2026-12-01",
   };
-  const validPacific = {
-    dataset: { timeZone: "America/Los_Angeles", hour: "0", minute: "0" },
-    dateTime: "",
-    textContent: null,
+  const offer: Offer = {
+    id: "offer",
+    provider: "Provider",
+    title: { zh: "额度", en: "Offer" },
+    summary: { zh: "说明", en: "Summary" },
+    conditions: { zh: ["条件"], en: ["Condition"] },
+    officialUrl: "https://example.com/offer",
+    verifiedAt: "2026-12-28",
   };
-  const invalid = {
-    dataset: { timeZone: "Mars/Olympus", hour: "0", minute: "0" },
+  assert.equal(dailyRuleValidUntil(rule, [offer]), Date.parse("2026-12-31T00:00:00Z"));
+  assert.equal(
+    dailyRuleValidUntil(rule, [{ ...offer, expiresAt: "2026-12-28" }]),
+    Date.parse("2026-12-29T00:00:00Z"),
+  );
+  assert.equal(
+    dailyRuleValidUntil(rule, [{ ...offer, expiresAt: "2026-12-28", expiresAtTimeZone: "America/Los_Angeles" }]),
+    Date.parse("2026-12-29T08:00:00Z"),
+  );
+});
+
+function fakeTime(dataset: Record<string, string>) {
+  const element = {
+    dataset: { resetRule: "", ...dataset },
     dateTime: "",
-    textContent: null,
+    textContent: null as string | null,
+    removeAttribute(name: string) {
+      if (name === "data-reset-rule") delete element.dataset.resetRule;
+    },
   };
-  const elements = [validUtc, validPacific, invalid];
+  return element;
+}
+
+test("mount 在浏览器过期后显示复核，有效对照仍计算且模块幂等", () => {
+  const validUntil = String(Date.parse("2027-01-01T00:00:00Z"));
+  const validUtc = fakeTime({ timeZone: "UTC", hour: "0", minute: "0", validUntil });
+  const validPacific = fakeTime({ timeZone: "America/Los_Angeles", hour: "0", minute: "0", validUntil });
+  const expired = fakeTime({
+    timeZone: "UTC",
+    hour: "0",
+    minute: "0",
+    validUntil: String(Date.parse("2026-12-28T00:00:00Z")),
+  });
+  const missingValidUntil = fakeTime({ timeZone: "UTC", hour: "0", minute: "0" });
+  const malformedValidUntil = fakeTime({ timeZone: "UTC", hour: "0", minute: "0", validUntil: "invalid" });
+  const invalid = fakeTime({ timeZone: "Mars/Olympus", hour: "0", minute: "0", validUntil });
+  const elements = [validUtc, validPacific, expired, missingValidUntil, malformedValidUntil, invalid];
   const originalDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
   Object.defineProperty(globalThis, "document", {
     configurable: true,
     value: {
+      documentElement: { lang: "zh-CN" },
       querySelectorAll(selector: string) {
         assert.equal(selector, "time[data-reset-rule]");
         return elements;
@@ -120,14 +163,20 @@ test("mount 用注入时间写绝对 ISO，跳过非法节点且模块幂等", (
     assert.equal(validUtc.textContent, validUtc.dateTime);
     assert.equal(validPacific.dateTime, "2026-12-28T08:00:00.000Z");
     assert.equal(validPacific.textContent, validPacific.dateTime);
-    assert.equal(invalid.dateTime, "");
-    assert.equal(invalid.textContent, null);
+    assert.equal(validUtc.dataset.resetRule, "");
+    assert.equal(validPacific.dataset.resetRule, "");
+    for (const stale of [expired, missingValidUntil, malformedValidUntil, invalid]) {
+      assert.equal("resetRule" in stale.dataset, false, "过期或非法节点必须移除 data-reset-rule");
+      assert.equal(stale.dateTime, "");
+      assert.equal(stale.textContent, "需要复核");
+    }
     assert.equal(nowCalls, 1);
 
     mountAiLimitRules(() => {
       throw new Error("重复 mount 不应再次读取时间");
     });
     assert.equal(validUtc.textContent, "2026-12-29T00:00:00.000Z");
+    assert.equal(expired.textContent, "需要复核");
     assert.equal(nowCalls, 1);
   } finally {
     if (originalDocument) Object.defineProperty(globalThis, "document", originalDocument);

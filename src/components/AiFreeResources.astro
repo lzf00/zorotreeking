@@ -1,5 +1,5 @@
 ---
-import { canRunDailyRule } from "@/entrypoints/ai-limit-rules";
+import { canRunDailyRule, dailyRuleValidUntil } from "@/entrypoints/ai-limit-rules";
 import { aiLimitRules, aiOffers } from "@/lib/ai-section-items";
 import { needsReview } from "@/lib/ai-resource-schema";
 import type { Lang } from "@/i18n/ui";
@@ -71,7 +71,7 @@ const txt = (zh: string, en: string) => lang === "zh" ? zh : en;
             </p>
             {canRunDailyRule(rule, activeOfferIds, buildDate) && (
               <p class="ai-limit-rule-copy">
-                {txt("下一次重置", "Next reset")}：<time data-reset-rule data-time-zone={rule.timeZone} data-hour={rule.hour} data-minute={rule.minute}></time>
+                {txt("下一次重置", "Next reset")}：<time data-reset-rule data-time-zone={rule.timeZone} data-hour={rule.hour} data-minute={rule.minute} data-valid-until={dailyRuleValidUntil(rule, aiOffers)}></time>
               </p>
             )}
           </>

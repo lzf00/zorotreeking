@@ -37,7 +37,7 @@ test("免费目录保留官方条件，并为公开 daily 规则提供 SSR 空�
   assert.match(source, /needsReview\(rule\.verifiedAt, buildDate\)/);
   assert.match(
     source,
-    /<time data-reset-rule data-time-zone=\{rule\.timeZone\} data-hour=\{rule\.hour\} data-minute=\{rule\.minute\}><\/time>/,
+    /<time data-reset-rule data-time-zone=\{rule\.timeZone\} data-hour=\{rule\.hour\} data-minute=\{rule\.minute\} data-valid-until=\{dailyRuleValidUntil\(rule, aiOffers\)\}><\/time>/,
     "SSR 必须输出带公开 dataset 的空 time 节点",
   );
   assert.match(

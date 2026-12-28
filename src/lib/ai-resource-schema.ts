@@ -212,15 +212,17 @@ export function parseOffers(value: unknown, buildDate = today()): Offer[] {
   return items;
 }
 
+export function offerExpiryMs(offer: Offer): number {
+  if (!offer.expiresAt) return Number.POSITIVE_INFINITY;
+  const timeZone = offer.expiresAtTimeZone ?? "UTC";
+  const startOfExpiryDay = zonedMidnight(offer.expiresAt, timeZone);
+  return nextDailyReset(startOfExpiryDay, timeZone).getTime();
+}
+
 export function currentOffers(offers: Offer[], value: Date | string = new Date()): Offer[] {
   const now = value instanceof Date ? value : new Date(value);
   if (!Number.isFinite(now.getTime())) throw new Error("Invalid AI resource at currentOffers.instant");
-  return offers.filter((offer) => {
-    if (!offer.expiresAt) return true;
-    const timeZone = offer.expiresAtTimeZone ?? "UTC";
-    const startOfExpiryDay = zonedMidnight(offer.expiresAt, timeZone);
-    return now.getTime() < nextDailyReset(startOfExpiryDay, timeZone).getTime();
-  });
+  return offers.filter((offer) => now.getTime() < offerExpiryMs(offer));
 }
 
 export function parseLimitRules(value: unknown, offers: Offer[] = [], buildDate = today()): LimitRule[] {

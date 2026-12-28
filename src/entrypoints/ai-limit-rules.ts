@@ -1,5 +1,5 @@
-import { needsReview } from "../lib/ai-resource-schema";
-import type { LimitRule } from "../lib/ai-resource-schema";
+import { needsReview, offerExpiryMs } from "../lib/ai-resource-schema";
+import type { LimitRule, Offer } from "../lib/ai-resource-schema";
 import { nextDailyReset as nextZonedDailyReset } from "../lib/zoned-time";
 
 export type DailyRule = Pick<Extract<LimitRule, { type: "daily" }>, "timeZone" | "hour" | "minute">;
@@ -14,6 +14,16 @@ export function canRunDailyRule(
   return rule.type === "daily" &&
     !needsReview(rule.verifiedAt, buildDate) &&
     (rule.offerId === undefined || activeOfferIds.has(rule.offerId));
+}
+
+export function dailyRuleValidUntil(
+  rule: Extract<LimitRule, { type: "daily" }>,
+  offers: readonly Offer[],
+): number {
+  const verifiedUntil = Date.parse(`${rule.verifiedAt}T00:00:00Z`) + 30 * 86_400_000;
+  if (!rule.offerId) return verifiedUntil;
+  const offer = offers.find((candidate) => candidate.id === rule.offerId);
+  return offer ? Math.min(verifiedUntil, offerExpiryMs(offer)) : Number.NaN;
 }
 
 export function nextDailyReset(rule: DailyRule, nowMs: number): number {
@@ -32,6 +42,18 @@ export function mountAiLimitRules(now: () => number = () => Date.now()): void {
 
   const nowMs = now();
   for (const element of document.querySelectorAll<HTMLTimeElement>("time[data-reset-rule]")) {
+    const showNeedsReview = () => {
+      element.removeAttribute("data-reset-rule");
+      element.dateTime = "";
+      element.textContent = document.documentElement.lang.toLowerCase().startsWith("en")
+        ? "Needs review"
+        : "需要复核";
+    };
+    const validUntil = Number(element.dataset.validUntil);
+    if (!Number.isFinite(nowMs) || !Number.isFinite(validUntil) || nowMs >= validUntil) {
+      showNeedsReview();
+      continue;
+    }
     try {
       const rule = {
         timeZone: element.dataset.timeZone,
@@ -42,7 +64,7 @@ export function mountAiLimitRules(now: () => number = () => Date.now()): void {
       element.dateTime = iso;
       element.textContent = iso;
     } catch {
-      // Invalid public markup remains an empty, non-misleading time node.
+      showNeedsReview();
     }
   }
 }
