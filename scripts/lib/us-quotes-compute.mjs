@@ -89,9 +89,9 @@ const groupSpec = {
 /**
  * @param {Record<string, {symbol: string, name: string}[]>} previous 现有 JSON 的三组条目（保留中文名与顺序）
  * @param {Record<string, Record<string, any>>} rawByGroup 形如 { indices: { SPX: payload } }
- * @param {{ now: number }} options now = 秒级时间戳
+ * @param {{ now: number }} options 兼容旧调用；now 不再用于生成 quote_ts
  */
-export function buildMarketBlocks(previous, rawByGroup, { now }) {
+export function buildMarketBlocks(previous, rawByGroup, { now: _now }) {
   const blocks = {};
   let requested = 0;
   let succeeded = 0;
