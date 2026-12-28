@@ -2961,9 +2961,8 @@ async def market_sentiment():
             "ts": int(time.time()),
             "turnover": turnover,
         }
-        if breadth:
-            result["breadth"] = breadth
-        else:
+        result["breadth"] = breadth
+        if not breadth:
             result["partial"] = True
         _market_cache["sentiment"] = (time.time(), result)
         return result
