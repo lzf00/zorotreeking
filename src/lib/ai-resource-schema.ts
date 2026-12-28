@@ -1,4 +1,5 @@
 import { nextDailyReset, zonedMidnight } from "./zoned-time";
+import { siteDateString } from "./site-date";
 
 export type LocalizedText = { zh: string; en: string };
 export type ResourceKey = "models" | "free" | "events";
@@ -84,7 +85,7 @@ export type BenchmarkSet = {
 
 type JsonObject = Record<string, unknown>;
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => siteDateString(new Date());
 function fail(path: string, message: string): never {
   throw new Error(`Invalid AI resource at ${path}: ${message}`);
 }
@@ -140,7 +141,7 @@ function calendarDate(value: unknown, path: string): string {
   const date = text(value, path);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) fail(path, "expected YYYY-MM-DD");
   const timestamp = Date.parse(`${date}T00:00:00Z`);
-  if (!Number.isFinite(timestamp) || new Date(timestamp).toISOString().slice(0, 10) !== date) {
+  if (!Number.isFinite(timestamp) || siteDateString(new Date(timestamp)) !== date) {
     fail(path, "expected a real calendar date");
   }
   return date;

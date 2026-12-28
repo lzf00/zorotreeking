@@ -28,6 +28,7 @@ const productionFiles = [
   "src/lib/ai-resource-schema.ts",
   "src/lib/zoned-time.ts",
   "src/lib/ai-events.ts",
+  "src/lib/site-date.ts",
   "src/data/ai-offers.json",
   "src/data/ai-limit-rules.json",
   "src/data/ai-models.json",

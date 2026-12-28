@@ -1,3 +1,5 @@
+import { addIsoDays, siteDateString } from "./site-date";
+
 type ZonedParts = {
   year: number;
   month: number;
@@ -58,7 +60,7 @@ function instant(value: Date | string): Date {
 function calendarTimestamp(date: string): number {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error(`Invalid calendar date: ${date}`);
   const timestamp = Date.parse(`${date}T00:00:00Z`);
-  if (!Number.isFinite(timestamp) || new Date(timestamp).toISOString().slice(0, 10) !== date) {
+  if (!Number.isFinite(timestamp) || siteDateString(new Date(timestamp)) !== date) {
     throw new Error(`Invalid calendar date: ${date}`);
   }
   return timestamp;
@@ -101,6 +103,6 @@ export function nextDailyReset(value: Date | string, timeZone: string): Date {
   const localDate = `${parts.year}-${String(parts.month).padStart(2, "0")}-${String(parts.day).padStart(2, "0")}`;
   const midnight = zonedMidnight(localDate, timeZone);
   if (midnight.getTime() > now.getTime()) return midnight;
-  const nextDate = new Date(calendarTimestamp(localDate) + 86_400_000).toISOString().slice(0, 10);
+  const nextDate = addIsoDays(localDate, 1);
   return zonedMidnight(nextDate, timeZone);
 }

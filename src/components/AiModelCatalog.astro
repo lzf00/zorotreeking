@@ -2,11 +2,12 @@
 import AiModelBenchmarks from "@/components/AiModelBenchmarks.astro";
 import { aiModels } from "@/lib/ai-section-items";
 import { needsReview } from "@/lib/ai-resource-schema";
+import { siteDateString } from "@/lib/site-date";
 import type { Lang } from "@/i18n/ui";
 
 type Props = { lang: Lang };
 const { lang } = Astro.props;
-const buildDate = new Date().toISOString().slice(0, 10);
+const buildDate = siteDateString(new Date());
 const txt = (zh: string, en: string) => lang === "zh" ? zh : en;
 const money = new Intl.NumberFormat(lang === "zh" ? "zh-CN" : "en-US", {
   style: "currency",

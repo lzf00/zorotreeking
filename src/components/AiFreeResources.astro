@@ -2,11 +2,12 @@
 import { canRunDailyRule, dailyRuleValidUntil } from "@/entrypoints/ai-limit-rules";
 import { aiLimitRules, aiOffers } from "@/lib/ai-section-items";
 import { needsReview } from "@/lib/ai-resource-schema";
+import { siteDateString } from "@/lib/site-date";
 import type { Lang } from "@/i18n/ui";
 
 type Props = { lang: Lang };
 const { lang } = Astro.props;
-const buildDate = new Date().toISOString().slice(0, 10);
+const buildDate = siteDateString(new Date());
 const activeOfferIds = new Set(aiOffers.map((offer) => offer.id));
 const txt = (zh: string, en: string) => lang === "zh" ? zh : en;
 ---
