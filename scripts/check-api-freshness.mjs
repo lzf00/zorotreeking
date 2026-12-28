@@ -32,7 +32,16 @@ const DAY = 86_400_000;
  * 注意不要用顶层的 `ts`：那是**这次响应**的时间，缓存命中时永远是"刚刚"。
  */
 export const PROBES = [
-  { path: "/api/market/us", label: "美股宏观（BLS）", at: (d) => (d?.macro?.fetched_at ?? NaN) * 1000, maxAgeDays: 7 },
+  {
+    path: "/api/market/us",
+    label: "美股宏观（BLS）",
+    at: (d) => {
+      const macro = d?.macro;
+      const macroVerifiedAt = macro?.verified_at ?? macro?.fetched_at;
+      return (macroVerifiedAt ?? NaN) * 1000;
+    },
+    maxAgeDays: 7,
+  },
   { path: "/api/market/us", label: "美股行情", at: (d) => (d?.market?.quote_ts ?? NaN) * 1000, maxAgeDays: 5 },
   { path: "/api/market/indices", label: "A 股指数", at: (d) => (d?.ts ?? NaN) * 1000, maxAgeDays: 5 },
   { path: "/api/market/etf", label: "ETF 基准日", at: (d) => Date.parse(`${d?.baseline_date ?? ""}T15:00:00+08:00`), maxAgeDays: 5 },

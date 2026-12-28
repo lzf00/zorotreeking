@@ -33,6 +33,14 @@ test("101 天前的宏观块必须判旧（线上真实形态）", () => {
   assert.equal(rows[0].stale, true);
 });
 
+test("BLS 快照年龄优先读 verified_at，旧快照回退 fetched_at", async () => {
+  const { SNAPSHOTS } = await import("../scripts/check-market-data-age.mjs");
+  const probe = SNAPSHOTS.find((snap) => snap.label === "美国宏观（BLS）");
+  assert.ok(probe);
+  assert.equal(probe.at({ macro: { fetched_at: 100, verified_at: 200 } }), 200_000);
+  assert.equal(probe.at({ macro: { fetched_at: 100 } }), 100_000);
+});
+
 test("阈值可调：3 天阈值下 5 天的快照算旧", () => {
   const rows = ageRows([{ file: "a.json", label: "A 股", at: at("2026-11-16T16:30:00+08:00") }], { now: NOW, maxAgeDays: 3 });
   assert.equal(rows[0].stale, true);

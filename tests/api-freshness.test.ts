@@ -45,6 +45,13 @@ test("探针读的是数据自己的时间，不是响应的 ts（缓存命中�
   assert.equal(row.stale, true);
 });
 
+test("BLS 探针优先 verified_at，并兼容只有 fetched_at 的旧快照", () => {
+  const us = PROBES.find((p) => p.label.includes("BLS"));
+  assert.ok(us);
+  assert.equal(us.at({ macro: { fetched_at: 100, verified_at: 200 } }), 200_000);
+  assert.equal(us.at({ macro: { fetched_at: 100 } }), 100_000);
+});
+
 test("ETF 探针用基准日（交易日 15:00 北京时间），不是抓取时间", () => {
   const etf = PROBES.find((p) => p.label.includes("ETF"));
   const ms = etf.at({ ts: NOW / 1000, baseline_date: "2026-11-20" });

@@ -166,6 +166,20 @@ const SAMPLE = {
   },
 } as unknown as UsMarketDashboardData;
 
+test("verified_at 不参与宏观块的新旧合并", () => {
+  const current = structuredClone(SAMPLE);
+  const incoming = structuredClone(SAMPLE);
+  current.macro!.fetched_at = 200;
+  current.macro!.verified_at = 100;
+  incoming.macro!.fetched_at = 100;
+  incoming.macro!.verified_at = 999;
+  incoming.macro!.cpi.reference = "2026-10";
+  current.macro!.cpi.reference = "2026-11";
+
+  const merged = mergeUsMarketDashboardData(current, incoming);
+  assert.equal(merged.macro, current.macro);
+});
+
 test("构建时只写绝对日期：SSR 里不许出现「N 天前」或交易时段判断（第 235 轮）", () => {
   const html = renderUsMarketDashboard(SAMPLE, { nowMs: null });
   assert.match(html, /行情为 2026-08-11 的缓存快照/, "陈旧提示要带绝对日期");

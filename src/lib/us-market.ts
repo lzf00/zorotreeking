@@ -37,6 +37,7 @@ export type UsMacroData = {
   source: "bls";
   source_url: string;
   fetched_at?: number;
+  verified_at?: number;
   stale?: boolean;
   error?: string;
   cpi: UsMacroMetric;

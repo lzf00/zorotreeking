@@ -13,6 +13,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { BLS_SERIES, computeUsMacro } from "./lib/us-macro-compute.mjs";
+import { withMacroVerification } from "./lib/us-macro-refresh.mjs";
 import { writeUsMarketWatch } from "./lib/us-market-watch.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -63,16 +64,10 @@ async function fetchBls() {
   }
 }
 
-function sameMacro(a, b) {
-  if (!a || !b) return false;
-  const keys = ["cpi", "core_cpi", "payroll", "unemployment"];
-  return keys.every((key) => a[key]?.reference === b[key]?.reference && a[key]?.actual === b[key]?.actual)
-    && a.consensus?.updated_at === b.consensus?.updated_at;
-}
-
 async function main() {
   const dryRun = process.argv.includes("--dry-run");
   const current = JSON.parse(readFileSync(DATA_FILE, "utf8"));
+  const nowSeconds = Math.floor(Date.now() / 1000);
   // 旧数据里的 expected 只在参考期完全相同时才沿用（否则新月份的"预期"是假的）
   const carryExpected = {
     cpi: current.macro?.cpi,
@@ -84,20 +79,22 @@ async function main() {
   };
 
   const raw = await fetchBls();
-  const result = computeUsMacro(raw, { fetchedAt: Math.floor(Date.now() / 1000), carryExpected });
+  const result = computeUsMacro(raw, { fetchedAt: nowSeconds, carryExpected });
   if (!result.ok) {
     console.error(`✗ 宏观块没更新：${result.error}`);
     process.exit(1);
   }
 
-  if (sameMacro(current.macro, result.macro)) {
-    console.log(`= 宏观块没有变化（CPI ${result.macro.cpi.reference} / 非农 ${result.macro.payroll.reference}）`);
+  const verifiedMacro = withMacroVerification(current.macro, result.macro, nowSeconds);
+  if (!verifiedMacro) {
+    console.log(`= 宏观内容未变且未到 72 小时核验写入间隔（CPI ${result.macro.cpi.reference}）`);
     return;
   }
+  result.macro = verifiedMacro;
 
   const next = {
     ...current,
-    ts: result.macro.fetched_at,
+    ts: verifiedMacro.fetched_at,
     // 行情块还是旧的，整体仍然是"部分陈旧"：顶层 stale 跟随行情块，宏观块自己标记已刷新
     stale: current.market?.stale ?? true,
     macro: result.macro,

@@ -7,7 +7,7 @@
  * 这和内容停更是同一类静默故障，所以也给它一个可断言的阈值。
  *
  * 判据只看文件自己的时间字段（不联网）：
- *   us-market-latest.json   → market.quote_ts / macro.fetched_at（秒）/ macro.consensus.updated_at（ISO）
+ *   us-market-latest.json   → market.quote_ts / macro.verified_at（秒，旧快照回退 fetched_at）/ macro.consensus.updated_at（ISO）
  *   wind-market-latest.json → asOf（ISO）
  *   wind-hk-market-latest.json → asOf（ISO）
  *
@@ -43,7 +43,15 @@ export const SNAPSHOTS = [
   { file: "wind-market-latest.json", label: "A 股快照", at: (d) => Date.parse(d?.asOf ?? "") },
   { file: "wind-hk-market-latest.json", label: "港股快照", at: (d) => Date.parse(d?.asOf ?? "") },
   { file: "us-market-latest.json", label: "美股行情兜底快照", at: (d) => (d?.market?.quote_ts ?? NaN) * 1000 },
-  { file: "us-market-latest.json", label: "美国宏观（BLS）", at: (d) => (d?.macro?.fetched_at ?? NaN) * 1000 },
+  {
+    file: "us-market-latest.json",
+    label: "美国宏观（BLS）",
+    at: (d) => {
+      const macro = d?.macro;
+      const macroVerifiedAt = macro?.verified_at ?? macro?.fetched_at;
+      return (macroVerifiedAt ?? NaN) * 1000;
+    },
+  },
   {
     file: "us-market-latest.json",
     label: "美国宏观一致预期",
