@@ -66,7 +66,7 @@
 
 ### 3.4 BLS 官方快照
 
-现有生成器调用官方 `https://api.bls.gov/publicAPI/v1/timeseries/data/`，包含 CPI、核心 CPI、失业率和非农。当前数据参考期为 2026-11，但 `macro.fetched_at` 停留在 2026-12-11；月度数据同值时脚本不推进成功抓取时间，导致告警。
+现有生成器调用官方 `https://api.bls.gov/publicAPI/v1/timeseries/data/`，包含 CPI、核心 CPI、失业率和非农。当前数据参考期为 2026-11，但 `macro.fetched_at` 停留在 2026-12-11；月度数据同值时脚本不推进成功抓取时间，导致告警。2026-12-28 只读 dry-run 已成功访问官方接口并确认参考期仍为 2026-11，说明“同值但核验成功”是需要解决的真实情况。
 
 采用两部分修复：
 
@@ -144,7 +144,7 @@ type ResetRule =
 
 - Cloudflare Workers AI：官方价格页写明每日 10,000 Neurons 免费额度，00:00 UTC 重置；部分模型要求付费方式，需要作为条件展示。
 - OpenRouter：官方 limits 文档说明 `:free` 模型的每分钟/每日限制及按累计充值区分的每日上限，UTC 日界重置；页面不把较高上限写成所有账号都有。
-- Gemini API：官方 rate-limit 文档说明免费层限制随模型而变，RPD 按太平洋时间午夜重置。只有取得可核验的官方正文后才发布具体数值，否则只链接官方规则或不收录。
+- Gemini API：官方 rate-limit 正文说明免费层限制随模型而变，RPD 按太平洋时间午夜重置。2026-12-28 已在 AI Studio 官方文档核实：免费层提供部分模型的免费输入/输出 token，且免费层内容可能用于改进产品；这些条件必须与额度一起展示，不能只写“免费”。
 
 GitHub Models 已于 2026-07-30 退役，不列入目录。
 
@@ -176,7 +176,16 @@ type ModelFact = {
 - 价格只写官方明确给出的值和单位；上下文未核实就省略，不能从二手文章补齐。
 - DeepSeek 的高峰/空闲价格分开展示，不用一个数值掩盖计费条件。
 - 首版至少 4 条已核验模型记录才发布页面；少于 4 条时不创建空壳路由。
-- 当前可直接核验的官方来源包括 Anthropic Opus/Sonnet 页面和 DeepSeek Models & Pricing；其他提供商只有通过同样的官方核验才加入。
+- 2026-12-28 已核验、可组成首版的 6 条记录如下；实现时仍逐项保存官方 URL 与 `verifiedAt`，不把下表当成免复核的永久价格：
+
+| 模型 | 上下文 | 官方标准价格（每 1M tokens，USD） | 条件 |
+|---|---:|---:|---|
+| Claude Opus 5.6 | 1M | 输入 4 / 输出 20 | Anthropic 官方 Opus 页面 |
+| Claude Sonnet 5.6 | 1M | 输入 2 / 输出 10 | Anthropic 官方 Sonnet 页面 |
+| Gemini 4 Neon | 1M | 输入 3 / 输出 15 | AI Studio 官方价格页；无免费层 |
+| Gemini Helium | 1M | 输入 1.5 / 输出 7.5 | AI Studio 官方价格页；免费层输入/输出免费，内容可能用于改进产品 |
+| DeepSeek V4.1 Flash 1214 | 1M | 高峰输入 0.3 / 输出 1.2 | 空闲价格减半，缓存命中另列 |
+| DeepSeek V4 Pro 0813 | 1M | 高峰输入 1.32 / 输出 3.96 | 空闲价格减半，缓存命中另列 |
 
 ### 5.4 `src/data/ai-benchmarks.json`
 
@@ -271,6 +280,7 @@ type ModelFact = {
 - Cloudflare Workers AI Pricing：https://developers.cloudflare.com/workers-ai/platform/pricing/
 - OpenRouter API Credit & Rate Limits：https://openrouter.ai/docs/api_reference/limits
 - Gemini API Rate Limits：https://ai.google.dev/gemini-api/docs/rate-limits
+- Gemini API Pricing（当前官方正文）：https://aistudio.google.com/docs/pricing
 - OpenAI Shared Usage Limits：https://help.openai.com/en/articles/20001625-understanding-chatgpt-and-codex-shared-usage-limits
 - Anthropic Opus：https://www.anthropic.com/claude/opus
 - Anthropic Opus 5.6 / Sonnet 5.6：https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6
