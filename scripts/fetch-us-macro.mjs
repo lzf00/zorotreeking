@@ -13,7 +13,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { BLS_SERIES, computeUsMacro } from "./lib/us-macro-compute.mjs";
-import { withMacroVerification } from "./lib/us-macro-refresh.mjs";
+import { nextSnapshotTs, withMacroVerification } from "./lib/us-macro-refresh.mjs";
 import { writeUsMarketWatch } from "./lib/us-market-watch.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -94,7 +94,7 @@ async function main() {
 
   const next = {
     ...current,
-    ts: verifiedMacro.fetched_at,
+    ts: nextSnapshotTs(current.ts, verifiedMacro.fetched_at),
     // 行情块还是旧的，整体仍然是"部分陈旧"：顶层 stale 跟随行情块，宏观块自己标记已刷新
     stale: current.market?.stale ?? true,
     macro: result.macro,

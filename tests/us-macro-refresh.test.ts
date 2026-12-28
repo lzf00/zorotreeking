@@ -55,6 +55,21 @@ test("完整宏观 payload 的修订会同时更新内容版本与成功核验�
   }
 });
 
+test("整份快照 ts 不随宏观心跳倒退，仅随较新的内容版本推进", async () => {
+  const { nextSnapshotTs } = await import("../scripts/lib/us-macro-refresh.mjs");
+  assert.equal(typeof nextSnapshotTs, "function");
+
+  const heartbeat = withMacroVerification(macro, { ...macro, fetched_at: 200 }, 100 + 72 * 3600);
+  assert.equal(heartbeat.fetched_at, 100, "心跳不能改变宏观内容版本");
+  assert.equal(nextSnapshotTs(500, heartbeat.fetched_at), 500, "心跳必须保留 current.ts");
+
+  const revised = structuredClone(macro);
+  revised.cpi.previous = 3.4;
+  const changed = withMacroVerification(macro, revised, 600);
+  assert.equal(nextSnapshotTs(500, changed.fetched_at), 600, "较新内容版本可以推进 current.ts");
+  assert.equal(nextSnapshotTs(700, changed.fetched_at), 700, "内容刷新也不能让整份快照时间倒退");
+});
+
 test("稳定比较忽略对象键顺序，但不忽略未列名的内容字段", () => {
   const reordered = {
     consensus: macro.consensus,

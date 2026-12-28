@@ -30,3 +30,7 @@ export function withMacroVerification(current, incoming, nowSeconds) {
   if (now - previous < 72 * 3600) return null;
   return { ...incoming, fetched_at: current.fetched_at, verified_at: now };
 }
+
+export function nextSnapshotTs(currentTs, macroFetchedAt) {
+  return Math.max(Number(currentTs ?? 0), Number(macroFetchedAt ?? 0));
+}
