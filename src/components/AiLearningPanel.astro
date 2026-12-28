@@ -66,13 +66,13 @@ const topicLabel = (slug: string) => {
   </div>
 </section>
 
-{/* 区二：本周必读（最近 7 期 · 每个来源内部前 10% · 同源最多 2 条） */}
+{/* 区二：近期必读（优先最近 7 期，候选来源不足 3 个时扩至 14 期；同源最多 2 条） */}
 {picks.length > 0 && (
   <section class="max-w-3xl lg:max-w-5xl mx-auto px-5 mt-16">
     <div class="flex items-baseline justify-between mb-4 pb-2 border-b border-[var(--border)]">
-      <h2 class="text-lg font-semibold tracking-tight">{txt("🏆 本周必读", "🏆 Must-read this week")}</h2>
+      <h2 class="text-lg font-semibold tracking-tight">{txt("🏆 近期必读", "🏆 Recent must-reads")}</h2>
       <span class="text-xs text-[var(--text-tertiary)] font-mono">
-        {txt("近 7 期 · 每个来源内部前 10% · 同源最多 2 条", "last 7 digests · top 10% within each source · max 2 per source")}
+        {txt("近 7–14 期 · 每个来源内部前 10% · 同源最多 2 条", "last 7–14 digests · top 10% within each source · max 2 per source")}
       </span>
     </div>
     <ol class="space-y-3">

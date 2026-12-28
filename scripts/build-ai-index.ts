@@ -38,6 +38,7 @@ const AI_DIR = path.join(ROOT, "src/content/ai");
 const OUT = path.join(ROOT, "src/data/ai-index.json");
 const ARCHIVE_OUT = path.join(ROOT, "src/data/ai-archive.json");
 const EVENTS_OUT = path.join(ROOT, "src/data/ai-events.json");
+const PICKS_FALLBACK_DIGEST_WINDOW = 14;
 
 export type IndexItem = {
   /** 跨精选、归档和收藏共用的 canonical 条目键 */
@@ -286,11 +287,18 @@ async function main(): Promise<void> {
     .slice(0, 8)
     .map(({ seenDates: _seenDates, ...rest }) => rest);
 
-  // 本周必读：只有「最近 7 期」且"两轴均分 ≥70"的才进，避免用老文章充数。
+  // 近期必读：优先「最近 7 期」。若其中必读候选不足 3 个来源，扩至 14 期，
+  // 解决稀疏周只覆盖 arxiv/qbitai 的结构性盲区；不放宽分数或同源上限。
+  const hasDiverseMustCandidates = (from: string) =>
+    new Set(all.filter((entry) => entry.d >= from && entry.band === "must").map((entry) => entry.s)).size >= 3;
+  const pickFrom = hasDiverseMustCandidates(weekFrom)
+    ? weekFrom
+    : latestDates.at(-PICKS_FALLBACK_DIGEST_WINDOW) ?? latestDates[0] ?? "";
+
   // 还要按 canonicalUrl 再合一次：跨期重复的同一篇论文会在 3 天里各出现一次
   // （见 repeats 的说明），留着就会出现"同一篇占满 3 个席位"。
   const byUrl = new Map<string, IndexItem>();
-  for (const item of all.filter((entry) => entry.d >= weekFrom && entry.band === "must")) {
+  for (const item of all.filter((entry) => entry.d >= pickFrom && entry.band === "must")) {
     const key = canonicalUrl(item.u);
     const existing = byUrl.get(key);
     if (!existing || item.score > existing.score || (item.score === existing.score && item.d > existing.d)) {
