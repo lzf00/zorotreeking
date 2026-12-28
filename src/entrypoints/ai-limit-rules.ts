@@ -20,7 +20,7 @@ export function dailyRuleValidUntil(
   rule: Extract<LimitRule, { type: "daily" }>,
   offers: readonly Offer[],
 ): number {
-  const verifiedUntil = Date.parse(`${rule.verifiedAt}T00:00:00Z`) + 30 * 86_400_000;
+  const verifiedUntil = Date.parse(`${rule.verifiedAt}T00:00:00Z`) + 31 * 86_400_000;
   if (!rule.offerId) return verifiedUntil;
   const offer = offers.find((candidate) => candidate.id === rule.offerId);
   return offer ? Math.min(verifiedUntil, offerExpiryMs(offer)) : Number.NaN;

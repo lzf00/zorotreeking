@@ -83,7 +83,7 @@ test("只有未过期 Offer 关联且 30 天内的 daily 规则允许运行", ()
   assert.equal(canRunDailyRule(account, new Set(["offer"]), "2026-12-28"), false);
 });
 
-test("有效期边界取核验 30 天与 Offer 实际过期时刻的较早者", async () => {
+test("有效期边界取核验第 31 天与 Offer 实际过期时刻的较早者", async () => {
   const { dailyRuleValidUntil } = await import("../src/entrypoints/ai-limit-rules");
   const rule: Extract<LimitRule, { type: "daily" }> = {
     id: "daily",
@@ -105,7 +105,7 @@ test("有效期边界取核验 30 天与 Offer 实际过期时刻的较早者", 
     officialUrl: "https://example.com/offer",
     verifiedAt: "2026-12-28",
   };
-  assert.equal(dailyRuleValidUntil(rule, [offer]), Date.parse("2026-12-31T00:00:00Z"));
+  assert.equal(dailyRuleValidUntil(rule, [offer]), Date.parse("2027-01-01T00:00:00Z"));
   assert.equal(
     dailyRuleValidUntil(rule, [{ ...offer, expiresAt: "2026-12-28" }]),
     Date.parse("2026-12-29T00:00:00Z"),
@@ -114,6 +114,29 @@ test("有效期边界取核验 30 天与 Offer 实际过期时刻的较早者", 
     dailyRuleValidUntil(rule, [{ ...offer, expiresAt: "2026-12-28", expiresAtTimeZone: "America/Los_Angeles" }]),
     Date.parse("2026-12-29T08:00:00Z"),
   );
+});
+
+test("第 30 天全天 SSR 与运行时均可运行，第 31 天 00:00 一致复核", async () => {
+  const { dailyRuleValidUntil } = await import("../src/entrypoints/ai-limit-rules");
+  const rule: Extract<LimitRule, { type: "daily" }> = {
+    id: "daily",
+    type: "daily",
+    provider: "Provider",
+    timeZone: "UTC",
+    hour: 0,
+    minute: 0,
+    officialUrl: "https://example.com/rules",
+    verifiedAt: "2026-11-28",
+  };
+  const validUntil = dailyRuleValidUntil(rule, []);
+  const day30 = Date.parse("2026-12-28T15:00:00Z");
+  const day31 = Date.parse("2026-12-29T00:00:00Z");
+  assert.equal(validUntil, day31);
+
+  assert.equal(day30 < validUntil, true, "第 30 天 15:00Z 运行时仍可运行");
+  assert.equal(canRunDailyRule(rule, new Set(), "2026-12-28"), true, "第 30 天 SSR 仍可运行");
+  assert.equal(day31 < validUntil, false, "第 31 天 00:00Z 运行时需要复核");
+  assert.equal(canRunDailyRule(rule, new Set(), "2026-12-29"), false, "第 31 天 SSR 需要复核");
 });
 
 function fakeTime(dataset: Record<string, string>) {
