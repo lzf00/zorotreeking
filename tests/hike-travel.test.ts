@@ -952,3 +952,14 @@ test("permit-bypass prose uses Gerze and keeps Dongco pass-through", async () =>
   assert.doesNotMatch(overview, /洞措乡乡镇住宿资料|nynct\.xizang\.gov\.cn\/xwzx\/xzsn\/202411\/t20241106_445729/);
   assert.match(aliPermitBypassRouteDays[8]?.supply ?? "", /洞措只做路况观察/); assert.ok(aliPermitBypassRouteDays[8]?.pointIds.includes("dongco"));
 });
+
+test("G317 summaries include Xiaojin without changing route data", async () => {
+  const meta = getTravelGuides("zh").find((x) => x.slug === "ali-central-loop-nagqu-g317-chengdu-2026"); assert.ok(meta);
+  assert.match(meta.description, /炉霍转 G227、G350，经道孚、丹巴、小金和汶川抄近成都/);
+  const d = meta.route.indexOf("丹巴"), x = meta.route.indexOf("小金"), w = meta.route.indexOf("汶川");
+  assert.ok(d >= 0 && x === d + 1 && w === x + 1);
+  const guide = await readFile(new URL("../src/components/travel/NagquG317Guide.astro", import.meta.url), "utf8");
+  assert.match(guide, /const route = .*"丹巴", "小金", "汶川".*;/);
+  assert.equal(nagquG317RoutePoints.find((p) => p.id === "xiaojin")?.shortName, "小金");
+  assert.ok(nagquG317DeadlineRouteDays[2]?.pointIds.includes("xiaojin"));
+});
