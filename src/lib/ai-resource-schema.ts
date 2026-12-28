@@ -1,4 +1,12 @@
+import { nextDailyReset, zonedMidnight } from "./zoned-time";
+
 export type LocalizedText = { zh: string; en: string };
+export type ResourceKey = "models" | "free" | "events";
+export type ResourceAvailability = Record<ResourceKey, boolean>;
+
+export function assertAiResource(key: ResourceKey, availability: ResourceAvailability): void {
+  if (!availability[key]) throw new Error(`AI resource unavailable: ${key}`);
+}
 
 export type Offer = {
   id: string;
@@ -204,9 +212,15 @@ export function parseOffers(value: unknown, buildDate = today()): Offer[] {
   return items;
 }
 
-export function currentOffers(offers: Offer[], buildDate = today()): Offer[] {
-  calendarDate(buildDate, "buildDate");
-  return offers.filter((offer) => !offer.expiresAt || offer.expiresAt >= buildDate);
+export function currentOffers(offers: Offer[], value: Date | string = new Date()): Offer[] {
+  const now = value instanceof Date ? value : new Date(value);
+  if (!Number.isFinite(now.getTime())) throw new Error("Invalid AI resource at currentOffers.instant");
+  return offers.filter((offer) => {
+    if (!offer.expiresAt) return true;
+    const timeZone = offer.expiresAtTimeZone ?? "UTC";
+    const startOfExpiryDay = zonedMidnight(offer.expiresAt, timeZone);
+    return now.getTime() < nextDailyReset(startOfExpiryDay, timeZone).getTime();
+  });
 }
 
 export function parseLimitRules(value: unknown, offers: Offer[] = [], buildDate = today()): LimitRule[] {

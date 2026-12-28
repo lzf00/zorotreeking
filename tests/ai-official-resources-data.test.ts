@@ -108,6 +108,14 @@ test("六个模型保留官方价格变体、1M 上下文和标准文本计费�
     for (const price of model.priceVariants) {
       assert.match(price.conditions.zh, /01:00–04:00.*06:00–10:00.*中国法定节假日/);
       assert.match(price.conditions.en, /01:00–04:00.*06:00–10:00.*Chinese public holidays/);
+      assert.ok(
+        price.conditions.zh.includes("其余时间为空闲，周末及中国法定节假日全天空闲"),
+        `${model.id}/${price.id} 中文条件不能只写高峰`,
+      );
+      assert.ok(
+        price.conditions.en.includes("All other hours are off-peak, including weekends and Chinese public holidays."),
+        `${model.id}/${price.id} English conditions must include the off-peak rule`,
+      );
     }
   }
 });

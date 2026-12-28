@@ -81,6 +81,16 @@ test("当前有效数据只发布 models 与 free，事件仍无入口", () => {
   assert.equal(currentAiSectionItem("/ai/events/"), undefined);
 });
 
+test("页面沿用的 assertAiResource 委托纯 schema 并保留默认 availability", async () => {
+  const schema = await import("../src/lib/ai-resource-schema");
+  assert.equal(typeof schema.assertAiResource, "function");
+  assert.throws(
+    () => schema.assertAiResource("models", { models: false, free: false, events: false }),
+    /AI resource unavailable: models/,
+  );
+  assert.doesNotThrow(() => assertAiResource("models"));
+});
+
 test("同一 availability 驱动 sitemap 与 hreflang，且不改变既有边界", () => {
   const paths = getStaticSitemapPaths();
   for (const path of ["/ai/models", "/en/ai/models", "/ai/free", "/en/ai/free"]) {

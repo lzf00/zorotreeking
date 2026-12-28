@@ -2,19 +2,21 @@ import offersDocument from "@/data/ai-offers.json";
 import limitRulesDocument from "@/data/ai-limit-rules.json";
 import modelsDocument from "@/data/ai-models.json";
 import {
+  assertAiResource as assertSchemaAiResource,
   currentOffers,
   parseLimitRules,
   parseModels,
   parseOffers,
+  type ResourceAvailability,
+  type ResourceKey,
 } from "@/lib/ai-resource-schema";
 
-export type ResourceKey = "models" | "free" | "events";
+export type { ResourceAvailability, ResourceKey } from "@/lib/ai-resource-schema";
 export type ResourceCounts = {
   models: unknown[];
   offers: unknown[];
   events: unknown[];
 };
-export type ResourceAvailability = Record<ResourceKey, boolean>;
 
 export const AI_RESOURCE_META = {
   models: { zh: "/ai/models", en: "/en/ai/models", labelZh: "模型", labelEn: "Models" },
@@ -55,7 +57,7 @@ export function assertAiResource(
   key: ResourceKey,
   availability: ResourceAvailability = aiResourceAvailability,
 ): void {
-  if (!availability[key]) throw new Error(`AI resource unavailable: ${key}`);
+  assertSchemaAiResource(key, availability);
 }
 
 export type AiSectionItem = {
