@@ -9,6 +9,7 @@ import {
   type DailyRule,
 } from "../src/entrypoints/ai-limit-rules";
 import type { LimitRule, Offer } from "../src/lib/ai-resource-schema";
+import { stripComments } from "./lib/source-text";
 
 const utc = { timeZone: "UTC", hour: 0, minute: 0 } as const;
 const pacific = { timeZone: "America/Los_Angeles", hour: 0, minute: 0 } as const;
@@ -210,5 +211,5 @@ test("mount 在浏览器过期后显示复核，有效对照仍计算且模块�
 test("公开运行时只读 dataset，不读账号存储也不注入 HTML", async () => {
   const source = await readFile(new URL("../src/entrypoints/ai-limit-rules.ts", import.meta.url), "utf8");
   assert.match(source, /querySelectorAll<HTMLTimeElement>\("time\[data-reset-rule\]"\)/);
-  assert.doesNotMatch(source, /localStorage|sessionStorage|fetch\(|XMLHttpRequest|innerHTML|setInterval|requestAnimationFrame/);
+  assert.doesNotMatch(stripComments(source), /localStorage|sessionStorage|fetch\(|XMLHttpRequest|innerHTML|setInterval|requestAnimationFrame/);
 });
