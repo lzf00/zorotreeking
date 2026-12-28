@@ -1,0 +1,16 @@
+---
+const { lang = "zh" } = Astro.props;
+const zh = lang === "zh";
+---
+<div class="ai-bookmark-transfer" aria-label={zh ? "收藏备份与迁移" : "Bookmark backup and transfer"}>
+  <button hidden type="button" data-bookmark-export class="ai-bookmark-transfer-button">{zh ? "导出 JSON" : "Export JSON"}</button>
+  <button hidden type="button" data-bookmark-import class="ai-bookmark-transfer-button">{zh ? "导入 JSON" : "Import JSON"}</button>
+  <input hidden data-bookmark-import-file type="file" accept=".json,application/json" tabindex="-1" />
+  <p data-bookmark-import-status role="status" aria-live="polite" class="ai-bookmark-import-status"></p>
+</div>
+<style>
+  .ai-bookmark-transfer { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1rem 0; }
+  .ai-bookmark-transfer-button { @apply min-h-11 rounded-md border border-[var(--border)] px-3 text-xs; }
+  .ai-bookmark-transfer-button[hidden] { display: none !important; }
+  .ai-bookmark-import-status { flex-basis: 100%; margin: 0; font-size: .875rem; color: var(--text-secondary); }
+</style>

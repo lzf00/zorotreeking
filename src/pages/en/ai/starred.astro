@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
+import AiBookmarkTransferControls from "@/components/AiBookmarkTransferControls.astro";
 ---
 
 <BaseLayout
@@ -25,6 +26,7 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
       <button data-bookmark-clear type="button" hidden class="min-h-11 px-3 text-sm text-[var(--text-secondary)] underline decoration-[var(--border)] hover:decoration-current">Clear all</button>
     </div>
     <p data-bookmark-empty hidden class="py-10 text-center text-sm text-[var(--text-secondary)]">No saved items yet. Pick a few from all AI updates to read later.</p>
+    <AiBookmarkTransferControls lang="en" />
     <ul data-bookmark-list class="divide-y divide-[var(--border)]"></ul>
 
     <noscript>

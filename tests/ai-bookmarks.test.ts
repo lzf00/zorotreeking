@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { build } from "esbuild";
 import { chromium, type Browser, type Page } from "playwright";
-import { ModuleKind, ScriptTarget, transpileModule } from "typescript";
 import { stripComments } from "./lib/source-text";
 import {
   MAX_BOOKMARKS,
@@ -23,20 +23,31 @@ const chromeCandidates = [
 const chromePath = chromeCandidates.find((path) => existsSync(path));
 const browserTestOptions = { skip: chromePath ? false : "需要本机 Chrome 或 Chromium" };
 
-async function openBookmarkPage(browser: Browser, body: string): Promise<Page> {
+let bookmarkBundle: Promise<string> | undefined;
+
+async function mountBookmarkScript(page: Page): Promise<void> {
+  bookmarkBundle ??= build({
+    entryPoints: ["src/entrypoints/ai-bookmarks.ts"],
+    bundle: true,
+    write: false,
+    format: "iife",
+    globalName: "AiBookmarks",
+    platform: "browser",
+    target: "es2022",
+  }).then((bundled) => bundled.outputFiles[0]!.text);
+  await page.addScriptTag({ content: await bookmarkBundle });
+  await page.evaluate("window.mountAiBookmarks = AiBookmarks.mountAiBookmarks");
+}
+
+async function openBookmarkPage(browser: Browser, body: string, lang = "zh-CN"): Promise<Page> {
   const page = await browser.newPage();
+  page.setDefaultTimeout(5000);
   await page.route("http://ai-bookmarks.test/", (route) => route.fulfill({
     contentType: "text/html",
-    body: `<!doctype html><html lang="zh-CN"><head><title>bookmark test</title></head><body>${body}</body></html>`,
+    body: `<!doctype html><html lang="${lang}"><head><title>bookmark test</title></head><body>${body}</body></html>`,
   }));
   await page.goto("http://ai-bookmarks.test/");
-  const source = await read("src/entrypoints/ai-bookmarks.ts");
-  const { outputText } = transpileModule(source, {
-    compilerOptions: { module: ModuleKind.CommonJS, target: ScriptTarget.ES2022 },
-  });
-  await page.addScriptTag({
-    content: `(() => { const exports = {}; ${outputText}; window.mountAiBookmarks = exports.mountAiBookmarks; })();`,
-  });
+  await mountBookmarkScript(page);
   return page;
 }
 
@@ -47,6 +58,32 @@ function bookmarkRow(id: string): string {
     <div><a href="${url}">Title ${id}</a><div><span class="ai-item-source">arxiv</span></div></div>
     <button type="button" data-ai-bookmark>收藏</button>
   </li>`;
+}
+
+function transferControls(lang: "zh" | "en" = "zh"): string {
+  const zh = lang === "zh";
+  return `<div class="ai-bookmark-transfer" aria-label="${zh ? "收藏备份与迁移" : "Bookmark backup and transfer"}">
+    <button hidden type="button" data-bookmark-export>${zh ? "导出 JSON" : "Export JSON"}</button>
+    <button hidden type="button" data-bookmark-import>${zh ? "导入 JSON" : "Import JSON"}</button>
+    <input hidden data-bookmark-import-file type="file" accept=".json,application/json" tabindex="-1" />
+    <p data-bookmark-import-status role="status" aria-live="polite"></p>
+  </div>`;
+}
+
+async function selectImportFile(page: Page, contents: string | Buffer, name = "bookmarks.json"): Promise<void> {
+  await page.locator("[data-bookmark-import-file]").setInputFiles({
+    name,
+    mimeType: "application/json",
+    buffer: Buffer.isBuffer(contents) ? contents : Buffer.from(contents),
+  });
+  await page.waitForFunction(() => {
+    const input = document.querySelector<HTMLInputElement>("[data-bookmark-import-file]");
+    return input?.value === "" && document.activeElement === document.querySelector("[data-bookmark-import]");
+  });
+}
+
+async function savedBookmarks(page: Page): Promise<Bookmark[]> {
+  return page.evaluate(() => JSON.parse(localStorage.getItem("zoro:ai-bookmarks:v1") ?? '{"items":[]}').items);
 }
 
 const item: Bookmark = {
@@ -324,6 +361,205 @@ test("重复挂载不会重复写入、切换状态或弹出清空确认", brows
       afterClear: { confirmCalls: 1, totalWrites: 2, storedItems: 0 },
     },
   );
+});
+
+test("双语备份控件默认隐藏，状态使用 live region 并插入两个收藏列表前", async () => {
+  const component = await read("src/components/AiBookmarkTransferControls.astro");
+  assert.match(component, /const \{ lang = "zh" \} = Astro\.props/);
+  assert.match(component, /<button hidden type="button" data-bookmark-export/);
+  assert.match(component, /<button hidden type="button" data-bookmark-import/);
+  assert.match(component, /<input hidden data-bookmark-import-file type="file" accept="\.json,application\/json" tabindex="-1"/);
+  assert.match(component, /data-bookmark-import-status role="status" aria-live="polite"/);
+  assert.match(component, /导出 JSON/);
+  assert.match(component, /Export JSON/);
+  assert.match(component, /\.ai-bookmark-transfer-button\[hidden\]\s*\{\s*display:\s*none\s*!important;?\s*\}/s);
+
+  for (const [path, lang] of [
+    ["src/pages/ai/starred.astro", "zh"],
+    ["src/pages/en/ai/starred.astro", "en"],
+  ] as const) {
+    const page = await read(path);
+    assert.match(page, /import AiBookmarkTransferControls from "@\/components\/AiBookmarkTransferControls\.astro"/);
+    assert.ok(page.includes(`<AiBookmarkTransferControls lang="${lang}" />`));
+    assert.ok(page.indexOf("<AiBookmarkTransferControls") < page.indexOf('data-bookmark-list class='));
+  }
+});
+
+test("真实 Chrome 导出 Blob 下载，空收藏禁用且内容可解析", browserTestOptions, async (t) => {
+  const browser = await chromium.launch({ executablePath: chromePath, headless: true });
+  t.after(() => browser.close());
+  const page = await openBookmarkPage(browser, `
+    ${transferControls()}
+    <p data-bookmark-storage-warning hidden role="status" aria-live="polite"></p>
+    <p data-bookmark-count></p><p data-bookmark-empty hidden></p>
+    <ul data-bookmark-list></ul><ul>${bookmarkRow("a")}</ul>
+  `);
+  assert.equal(await page.locator("[data-bookmark-export]").isHidden(), true);
+  assert.equal(await page.locator("[data-bookmark-import]").isHidden(), true);
+  await page.evaluate("window.mountAiBookmarks()");
+  assert.equal(await page.locator("[data-bookmark-export]").isVisible(), true);
+  assert.equal(await page.locator("[data-bookmark-export]").isDisabled(), true);
+  assert.equal(await page.locator("[data-bookmark-import]").isVisible(), true);
+
+  await page.click("[data-ai-bookmark]");
+  assert.equal(await page.locator("[data-bookmark-export]").isEnabled(), true);
+  const downloadPromise = page.waitForEvent("download");
+  await page.locator("[data-bookmark-export]").click();
+  const download = await downloadPromise;
+  assert.match(download.suggestedFilename(), /^zoro-ai-bookmarks-\d{4}-\d{2}-\d{2}\.json$/);
+  const exported = JSON.parse(await readFile((await download.path())!, "utf8"));
+  assert.equal(exported.version, 1);
+  assert.equal(exported.items.length, 1);
+  assert.equal(exported.items[0].id, "https://example.com/a");
+});
+
+test("真实 Chrome 导入重算 ID、严格合并、重复导入且刷新后保留", browserTestOptions, async (t) => {
+  const browser = await chromium.launch({ executablePath: chromePath, headless: true });
+  t.after(() => browser.close());
+  const page = await openBookmarkPage(browser, `
+    ${transferControls()}<p data-bookmark-count></p><p data-bookmark-empty hidden></p>
+    <ul data-bookmark-list></ul>
+  `);
+  await page.evaluate("window.mountAiBookmarks(); window.mountAiBookmarks();");
+  const legacy = {
+    ...item,
+    id: "ignored-by-import",
+    url: "https://www.example.com/a/?utm_source=file",
+  };
+  const backup = JSON.stringify({ version: 1, items: [legacy] });
+  await selectImportFile(page, backup);
+  assert.match(await page.locator("[data-bookmark-import-status]").textContent() ?? "", /新增 1/);
+  assert.equal((await savedBookmarks(page)).length, 1);
+  assert.equal((await savedBookmarks(page))[0]?.id, "https://example.com/a");
+
+  await selectImportFile(page, backup);
+  assert.match(await page.locator("[data-bookmark-import-status]").textContent() ?? "", /未变更 1/);
+  assert.equal((await savedBookmarks(page)).length, 1);
+
+  await selectImportFile(page, JSON.stringify({
+    version: 1,
+    items: [{ ...legacy, title: "newer", savedAt: "2027-01-01T00:00:00.000Z" }],
+  }));
+  assert.match(await page.locator("[data-bookmark-import-status]").textContent() ?? "", /更新 1/);
+  assert.equal((await savedBookmarks(page))[0]?.title, "newer");
+
+  await page.reload();
+  await mountBookmarkScript(page);
+  await page.evaluate("window.mountAiBookmarks()");
+  assert.match(await page.locator("[data-bookmark-list]").textContent() ?? "", /newer/);
+  assert.equal(await page.locator("[data-bookmark-remove]").count(), 1);
+});
+
+test("真实 Chrome 分类损坏、版本、超大、非法日期 URL 和读取失败且恢复焦点", browserTestOptions, async (t) => {
+  const browser = await chromium.launch({ executablePath: chromePath, headless: true });
+  t.after(() => browser.close());
+  const page = await openBookmarkPage(browser, `
+    ${transferControls()}<p data-bookmark-count></p><p data-bookmark-empty hidden></p>
+    <ul data-bookmark-list></ul>
+  `);
+  await page.evaluate("window.mountAiBookmarks()");
+  const status = page.locator("[data-bookmark-import-status]");
+  assert.equal(await status.getAttribute("role"), "status");
+  assert.equal(await status.getAttribute("aria-live"), "polite");
+
+  for (const [contents, pattern] of [
+    ["{bad", /损坏|格式/],
+    [JSON.stringify({ version: 2, items: [] }), /版本/],
+    [Buffer.alloc(512 * 1024 + 1, 32), /512 KiB/],
+    [JSON.stringify({ version: 1, items: [] }), /没有可导入的有效收藏/],
+    [JSON.stringify({ version: 1, items: [
+      { ...item, date: "2026-02-30" },
+      { ...item, url: "javascript:alert(1)" },
+    ] }), /无效 2/],
+  ] as const) {
+    await selectImportFile(page, contents);
+    assert.match(await status.textContent() ?? "", pattern);
+    assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute("data-bookmark-import")), true);
+    assert.equal(await page.locator("[data-bookmark-import-file]").inputValue(), "");
+  }
+  assert.equal((await savedBookmarks(page)).length, 0);
+
+  await page.evaluate(() => {
+    Object.assign(window, { originalBookmarkFileText: File.prototype.text });
+    File.prototype.text = () => Promise.reject(new Error("read blocked"));
+  });
+  await selectImportFile(page, JSON.stringify({ version: 1, items: [item] }));
+  assert.match(await status.textContent() ?? "", /无法读取/);
+  assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute("data-bookmark-import")), true);
+  await page.evaluate(() => {
+    File.prototype.text = (window as unknown as { originalBookmarkFileText: typeof File.prototype.text }).originalBookmarkFileText;
+  });
+});
+
+test("真实 Chrome 满 200 条仍更新已有 ID，并明确报告 capDropped", browserTestOptions, async (t) => {
+  const browser = await chromium.launch({ executablePath: chromePath, headless: true });
+  t.after(() => browser.close());
+  const page = await openBookmarkPage(browser, `
+    ${transferControls()}<p data-bookmark-count></p><p data-bookmark-empty hidden></p>
+    <ul data-bookmark-list></ul>
+  `);
+  const current = Array.from({ length: MAX_BOOKMARKS }, (_, index) => ({
+    ...item,
+    id: `https://example.com/${index}`,
+    url: `https://example.com/${index}`,
+    savedAt: new Date(index + 1).toISOString(),
+  }));
+  await page.evaluate((value) => localStorage.setItem("zoro:ai-bookmarks:v1", value), JSON.stringify({ version: 1, items: current }));
+  await page.evaluate("window.mountAiBookmarks()");
+  await selectImportFile(page, JSON.stringify({ version: 1, items: [
+    { ...item, id: "ignored", url: "https://example.com/0", savedAt: "2027-01-01T00:00:00.000Z" },
+    { ...item, id: "also-ignored", url: "https://example.com/new", savedAt: "2027-01-02T00:00:00.000Z" },
+  ] }));
+  const status = await page.locator("[data-bookmark-import-status]").textContent() ?? "";
+  assert.match(status, /更新 1/);
+  assert.match(status, /容量未保存 1/);
+  assert.match(status, /有合法条目未保存/);
+  const stored = await savedBookmarks(page);
+  assert.equal(stored.length, MAX_BOOKMARKS);
+  assert.ok(stored.some((entry) => entry.id === "https://example.com/199"));
+  assert.ok(!stored.some((entry) => entry.id === "https://example.com/new"));
+});
+
+test("真实 Chrome 导入 XSS 只进入文本节点，存储失败仍显示 sessionOnly", browserTestOptions, async (t) => {
+  const browser = await chromium.launch({ executablePath: chromePath, headless: true });
+  t.after(() => browser.close());
+  const page = await openBookmarkPage(browser, `
+    ${transferControls()}<p data-bookmark-storage-warning hidden role="status" aria-live="polite"></p>
+    <p data-bookmark-count></p><p data-bookmark-empty hidden></p><ul data-bookmark-list></ul>
+  `);
+  await page.evaluate(() => {
+    Object.assign(window, { bookmarkXss: 0 });
+    Storage.prototype.setItem = () => { throw new DOMException("blocked", "QuotaExceededError"); };
+  });
+  await page.evaluate("window.mountAiBookmarks()");
+  const payload = '<img src=x onerror="window.bookmarkXss=1">';
+  await selectImportFile(page, JSON.stringify({ version: 1, items: [{ ...item, title: payload }] }));
+  assert.match(await page.locator("[data-bookmark-import-status]").textContent() ?? "", /新增 1/);
+  assert.doesNotMatch(await page.locator("[data-bookmark-import-status]").textContent() ?? "", /已持久化/);
+  assert.match(await page.locator("[data-bookmark-storage-warning]").textContent() ?? "", /仅本次会话有效/);
+  assert.equal(await page.locator("[data-bookmark-list] img").count(), 0);
+  assert.match(await page.locator("[data-bookmark-list]").textContent() ?? "", /<img src=x/);
+  assert.equal(await page.evaluate(() => (window as unknown as { bookmarkXss: number }).bookmarkXss), 0);
+});
+
+test("真实 Chrome 英文导入控件与五类计数可用", browserTestOptions, async (t) => {
+  const browser = await chromium.launch({ executablePath: chromePath, headless: true });
+  t.after(() => browser.close());
+  const page = await openBookmarkPage(browser, `
+    ${transferControls("en")}<p data-bookmark-count></p><p data-bookmark-empty hidden></p>
+    <ul data-bookmark-list></ul>
+  `, "en-US");
+  await page.evaluate("window.mountAiBookmarks()");
+  assert.equal(await page.locator("[data-bookmark-export]").textContent(), "Export JSON");
+  assert.equal(await page.locator("[data-bookmark-import]").textContent(), "Import JSON");
+  await selectImportFile(page, JSON.stringify({ version: 1, items: [item] }));
+  const status = await page.locator("[data-bookmark-import-status]").textContent() ?? "";
+  assert.match(status, /1 added/);
+  assert.match(status, /0 updated/);
+  assert.match(status, /0 unchanged/);
+  assert.match(status, /0 invalid/);
+  assert.match(status, /0 not saved/);
+  assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute("data-bookmark-import")), true);
 });
 
 test("中英收藏页提供状态节点、no-JS 说明和全部动态入口", async () => {

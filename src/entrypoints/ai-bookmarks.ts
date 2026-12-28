@@ -1,76 +1,22 @@
-export type Bookmark = {
-  id: string;
-  title: string;
-  url: string;
-  source: string;
-  date: string;
-  savedAt: string;
-  topic?: string;
-};
+import { normalizeBookmarks, toggleBookmark } from "@/lib/ai-bookmark-store";
+import type { Bookmark } from "@/lib/ai-bookmark-store";
+import {
+  MAX_IMPORT_BYTES,
+  mergeImportedBookmarks,
+  parseBookmarkImport,
+  serializeBookmarks,
+} from "@/lib/ai-bookmark-transfer";
+import type { BookmarkImportResult } from "@/lib/ai-bookmark-transfer";
+export { MAX_BOOKMARKS, normalizeBookmarks, toggleBookmark } from "@/lib/ai-bookmark-store";
+export type { Bookmark } from "@/lib/ai-bookmark-store";
 
-export const MAX_BOOKMARKS = 200;
 const STORAGE_KEY = "zoro:ai-bookmarks:v1";
 let aiBookmarksMounted = false;
 type CommitContext = { type: "remove"; index: number } | { type: "clear" };
+type ImportSummary = { added: number; updated: number; unchanged: number; invalid: number; capDropped: number };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
-}
-
-function validHttpUrl(value: string): boolean {
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" || url.protocol === "http:";
-  } catch {
-    return false;
-  }
-}
-
-/** Validate untrusted storage, keep the newest copy of each id, and cap the list. */
-export function normalizeBookmarks(raw: unknown): Bookmark[] {
-  if (!isRecord(raw) || raw.version !== 1 || !Array.isArray(raw.items)) return [];
-
-  const valid: Bookmark[] = [];
-  for (const entry of raw.items) {
-    if (!isRecord(entry)) continue;
-    const id = typeof entry.id === "string" ? entry.id.trim() : "";
-    const title = typeof entry.title === "string" ? entry.title.trim() : "";
-    const url = typeof entry.url === "string" ? entry.url.trim() : "";
-    const source = typeof entry.source === "string" ? entry.source.trim() : "";
-    const date = typeof entry.date === "string" ? entry.date.trim() : "";
-    const savedAt = typeof entry.savedAt === "string" ? entry.savedAt.trim() : "";
-    const topic = typeof entry.topic === "string" ? entry.topic.trim() : "";
-    if (!id || !title || !url || !source || !date || !savedAt || !validHttpUrl(url)) continue;
-    const timestamp = Date.parse(savedAt);
-    if (!Number.isFinite(timestamp)) continue;
-
-    const bookmark: Bookmark = {
-      id,
-      title,
-      url,
-      source,
-      date,
-      savedAt: new Date(timestamp).toISOString(),
-    };
-    if (topic) bookmark.topic = topic;
-    valid.push(bookmark);
-  }
-
-  valid.sort((a, b) => b.savedAt.localeCompare(a.savedAt) || a.id.localeCompare(b.id));
-  const byId = new Map<string, Bookmark>();
-  for (const bookmark of valid) {
-    if (!byId.has(bookmark.id)) byId.set(bookmark.id, bookmark);
-  }
-  return [...byId.values()].slice(0, MAX_BOOKMARKS);
-}
-
-/** Toggle by canonical id without mutating the caller's array. */
-export function toggleBookmark(items: readonly Bookmark[], item: Bookmark): Bookmark[] {
-  const current = normalizeBookmarks({ version: 1, items });
-  if (current.some((entry) => entry.id === item.id)) {
-    return current.filter((entry) => entry.id !== item.id);
-  }
-  return normalizeBookmarks({ version: 1, items: [...current, item] });
 }
 
 /** Mount the shared AI-section enhancement. Storage failure never blocks reading. */
@@ -89,6 +35,12 @@ export function mountAiBookmarks(): void {
         clearConfirm: "确定清空当前浏览器里的全部收藏吗？此操作无法撤销。",
         corrupted: "部分收藏数据无法读取，已忽略损坏内容；其他收藏仍可使用。",
         sessionOnly: "浏览器存储不可用，收藏仅本次会话有效。",
+        imported: (counts: ImportSummary) => `导入完成：新增 ${counts.added}，更新 ${counts.updated}，未变更 ${counts.unchanged}，无效 ${counts.invalid}，容量未保存 ${counts.capDropped}。${counts.capDropped > 0 ? "有合法条目未保存：已达 200 条上限。" : ""}`,
+        importMalformed: "导入失败：JSON 已损坏或文件格式不正确。",
+        importWrongVersion: "导入失败：备份版本不受支持。",
+        importTooLarge: "导入失败：文件超过 512 KiB 上限。",
+        importEmpty: (invalid: number) => `导入失败：没有可导入的有效收藏；无效 ${invalid} 条。`,
+        importReadError: "导入失败：无法读取所选文件。",
       }
     : {
         save: "Save",
@@ -99,6 +51,12 @@ export function mountAiBookmarks(): void {
         clearConfirm: "Clear every bookmark saved in this browser? This cannot be undone.",
         corrupted: "Some saved data could not be read. Damaged entries were ignored; other bookmarks still work.",
         sessionOnly: "Browser storage is unavailable. Bookmarks are valid for this session only.",
+        imported: (counts: ImportSummary) => `Import complete: ${counts.added} added, ${counts.updated} updated, ${counts.unchanged} unchanged, ${counts.invalid} invalid, ${counts.capDropped} not saved (capacity).${counts.capDropped > 0 ? " Some valid items were not saved because the 200-item limit was reached." : ""}`,
+        importMalformed: "Import failed: the JSON is malformed or the file structure is invalid.",
+        importWrongVersion: "Import failed: this backup version is not supported.",
+        importTooLarge: "Import failed: the file exceeds the 512 KiB limit.",
+        importEmpty: (invalid: number) => `Import failed: no valid bookmarks to import; ${invalid} invalid.`,
+        importReadError: "Import failed: the selected file could not be read.",
       };
 
   let bookmarks: Bookmark[] = [];
@@ -129,6 +87,10 @@ export function mountAiBookmarks(): void {
   const clear = document.querySelector<HTMLButtonElement>("[data-bookmark-clear]");
   const allLink = document.querySelector<HTMLAnchorElement>("[data-bookmark-all]");
   const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-ai-bookmark]"));
+  const exportButton = document.querySelector<HTMLButtonElement>("[data-bookmark-export]");
+  const importButton = document.querySelector<HTMLButtonElement>("[data-bookmark-import]");
+  const fileInput = document.querySelector<HTMLInputElement>("[data-bookmark-import-file]");
+  const importStatus = document.querySelector<HTMLElement>("[data-bookmark-import-status]");
 
   const showWarning = () => {
     for (const outlet of document.querySelectorAll<HTMLElement>("[data-bookmark-storage-warning]")) {
@@ -148,6 +110,11 @@ export function mountAiBookmarks(): void {
   };
 
   const renderPage = () => {
+    if (exportButton) {
+      exportButton.hidden = false;
+      exportButton.disabled = bookmarks.length === 0;
+    }
+    if (importButton) importButton.hidden = false;
     if (!list) return;
     list.replaceChildren();
 
@@ -254,6 +221,76 @@ export function mountAiBookmarks(): void {
   clear?.addEventListener("click", () => {
     if (bookmarks.length > 0 && window.confirm(copy.clearConfirm)) commit([], { type: "clear" });
   });
+
+  exportButton?.addEventListener("click", () => {
+    if (bookmarks.length === 0) return;
+    const blob = new Blob([serializeBookmarks(bookmarks)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `zoro-ai-bookmarks-${new Date().toISOString().slice(0, 10)}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  });
+
+  const showImportError = (result: BookmarkImportResult) => {
+    if (!importStatus) return;
+    switch (result.status) {
+      case "malformed":
+        importStatus.textContent = copy.importMalformed;
+        break;
+      case "wrong-version":
+        importStatus.textContent = copy.importWrongVersion;
+        break;
+      case "too-large":
+        importStatus.textContent = copy.importTooLarge;
+        break;
+      case "empty":
+        importStatus.textContent = copy.importEmpty(result.invalidCount);
+        break;
+      case "read-error":
+        importStatus.textContent = copy.importReadError;
+        break;
+      case "ok":
+        break;
+    }
+  };
+
+  if (importButton && fileInput) {
+    importButton.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", async () => {
+      try {
+        const file = fileInput.files?.[0];
+        if (!file) return;
+        if (file.size > MAX_IMPORT_BYTES) {
+          showImportError(parseBookmarkImport("", file.size));
+          return;
+        }
+
+        let parsed: BookmarkImportResult;
+        try {
+          parsed = parseBookmarkImport(await file.text(), file.size);
+        } catch {
+          parsed = { status: "read-error", validItems: [], invalidCount: 0, reasons: [] };
+        }
+        if (parsed.status !== "ok") {
+          showImportError(parsed);
+          return;
+        }
+
+        const result = mergeImportedBookmarks(bookmarks, parsed.validItems);
+        commit(result.items);
+        if (importStatus) {
+          importStatus.textContent = copy.imported({ ...result.counts, invalid: parsed.invalidCount });
+        }
+      } catch {
+        if (importStatus) importStatus.textContent = copy.importReadError;
+      } finally {
+        fileInput.value = "";
+        importButton.focus();
+      }
+    });
+  }
 
   sync();
 }
