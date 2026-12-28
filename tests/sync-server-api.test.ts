@@ -66,7 +66,7 @@ test("安全网齐全：备份 → 上传 → 编译 → 重启 → 自检 → �
     [/api\/market\/indices/, "本机接口自检（后端真正活着的证据）"],
     [/verify-api-surface\.mjs/, "12 条接口面探针"],
     [/rollback|回滚/, "失败自动回滚"],
-    [/scp/, "上传/回滚都用 scp"],
+    [/scp/, "上传用 scp"],
   ];
   for (const [pattern, hint] of rails) {
     assert.match(text, pattern, `缺少${hint}：生产脚本不能只靠人记得`);
@@ -74,6 +74,27 @@ test("安全网齐全：备份 → 上传 → 编译 → 重启 → 自检 → �
   assert.match(text, /--check/, "要能只查漂移不改线上");
   assert.match(text, /--dry-run/, "要能先看再做");
   assert.match(text, /fileURLToPath\(import\.meta\.url\)/, "被测试 import 的脚本必须有 main guard");
+});
+
+test("回滚通过 SSH 在服务器内 cp 备份，不用 remote-to-local SCP", () => {
+  const start = text.indexOf("const rollback = async");
+  const end = text.indexOf('console.log("[2/5] 上传")', start);
+  assert.ok(start >= 0 && end > start, "要能定位完整回滚块");
+  const rollback = text.slice(start, end);
+
+  assert.match(
+    rollback,
+    /const restored = await run\("ssh", sshTarget\(args, \[`cp \$\{backup\} \$\{args\.remote\}`\]\)/,
+    "备份与目标都在服务器上，恢复必须走 SSH 服务器内 cp",
+  );
+  assert.doesNotMatch(
+    rollback,
+    /`\$\{args\.user\}@\$\{args\.host\}:\$\{backup\}`/,
+    "禁止把远端备份作为 SCP 源、把服务器目标误当本地路径",
+  );
+  const restored = rollback.indexOf("const restored = await run");
+  const restarted = rollback.indexOf("const restarted = await run");
+  assert.ok(restored >= 0 && restarted > restored, "文件恢复后沿用现有 restart");
 });
 
 test("仓库里登记了这两个命令（否则等于没写）", async () => {

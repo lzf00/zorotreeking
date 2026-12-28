@@ -166,7 +166,7 @@ async function main() {
 
   const rollback = async (why) => {
     console.error(`\n✗ ${why} —— 开始回滚`);
-    const restored = await run("scp", [...commonOptions(args), `${args.user}@${args.host}:${backup}`, args.remote], { capture: true });
+    const restored = await run("ssh", sshTarget(args, [`cp ${backup} ${args.remote}`]), { capture: true });
     const restarted = await run("ssh", sshTarget(args, [`systemctl restart ${SERVICE} && sleep 5 && systemctl is-active ${SERVICE}`]), { capture: true });
     console.error(`  回滚文件：${restored.code === 0 ? "完成" : `失败（${restored.stderr}）`}`);
     console.error(`  重启服务：${restarted.stdout || restarted.stderr}`);
