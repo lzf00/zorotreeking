@@ -78,7 +78,7 @@
 
 实现规则：
 
-1. `sameMacro` 比较完整宏观内容，包括 `reference`、`actual`、`consensus`、`previous`、`preliminary` 和 `trends`；只排除 `fetched_at`、`verified_at` 和派生的 `stale` 等运行字段。
+1. `sameMacro` 比较完整宏观内容，包括 `reference`、`actual`、`consensus`、`expected`、`previous`、`preliminary` 和 `trends`；只排除 `fetched_at`、`verified_at` 和派生的 `stale` 等运行字段。
 2. 完整内容变化时，同时更新 `fetched_at` 与 `verified_at`；趋势、前值或初值标记修订也算内容变化。
 3. 内容不变但官方抓取成功时，距上次 `verified_at` 满 72 小时才推进 `verified_at`；72 小时内重复运行不写文件。
 4. 官方抓取失败时不推进任何时间，不修改参考期或数值。
@@ -87,7 +87,7 @@
 
 测试必须覆盖：
 
-- API 参考期较新但 `fetched_at` 较早时，仍能正确赢得合并；
+- 参考期较新且 `fetched_at` 较晚的宏观块正常赢得合并，较大的 `verified_at` 不影响结果；
 - 仅趋势、前值或初值标记修订时，内容版本时间更新；
 - 同值成功核验推进 `verified_at`，但绝不改变合并优先级；
 - 72 小时内重复运行不写、失败不推进、旧快照回退兼容；
@@ -134,6 +134,8 @@ type BookmarkImportResult = {
 2. 新 ID 按 `savedAt` 降序加入剩余容量，记为 `added`。
 3. 容量不足时，仅把未加入的**新 ID**计为 `capDropped`，已有收藏全部保留；合法但未保存的条目不能算作导入成功或损坏数据。
 4. 结果分别报告 `added / updated / unchanged / invalid / capDropped`，有 `capDropped` 时明确显示“有合法条目未保存”。
+
+只有导入副本严格更新才替换并计为 `updated`；较旧副本、完全一致的副本，以及 `savedAt` 相同但其他字段不同的副本均保留现有记录并计为 `unchanged`。文件内同 canonical ID 先合并再计算这些计数；导入解析器不得提前截断到 200 条，否则无法准确计算 `capDropped`。
 
 导入后清空文件输入，允许再次选择同一文件；成功和失败路径都恢复焦点到导入按钮，并通过 live region 宣告结果。
 
@@ -302,6 +304,7 @@ type RawEventItem = {
   translatedTitle?: string;
   comparisonTitle: string;
   comparisonKind: "original" | "translation";
+  comparisonLanguage: "en" | "other";
   topic: string;
   entities: string[];
   score: number;
@@ -311,7 +314,9 @@ type RawEventItem = {
 
 - `publisher` 使用 URL hostname 小写并去掉开头 `www.`，不能依赖粗粒度 `s`。
 - `d` 只能作为 `discoveredAt`，不能冒充发布时间。
-- 无 CJK 的原文标题可标为 `comparisonKind: "original"`；中文原题匹配到的英文 `tEn` 标为 `translation`，不能统称“原始英文标题”。
+- `comparisonKind` 只表示标题来自原文还是译题，`comparisonLanguage` 单独判断能否按英文比较。英文检测必须排除 Han、假名、Hangul、Cyrillic、Arabic、Devanagari 等非拉丁文字，不能仅凭“无 CJK”判为英文。
+- 中文原题匹配到的英文 `tEn` 标为 `translation`，不能统称“原始英文标题”。
+- 只有 `comparisonLanguage === "en"` 的标题参与 token 相似度计算，且每对候选至少一方是英文 `original`，另一方可为英文原文或英文译题。
 - 每对候选至少一方使用 `original` 英文标题，另一方可为原文或译题；页面展示原题及可用译题。
 - canonical 去重前的不同 URL、不同出版方 provenance 必须保留，不能先被归档合并掉。
 
@@ -328,7 +333,7 @@ type RawEventItem = {
 
 代表标题按原始 score、较新收录日期、canonical `id` 字典序确定性选择。事件 ID 由最早条目的 canonical `id` 派生，后续新增较新成员时保持稳定。
 
-每条事件保存：稳定 ID、代表原题/译题、主题、实体、首次/最近收录日期、出版方数、来源链接和 `possibleMirror` 标记。相似度不低于 0.85 只能标为“标题高度相似，可能同步稿”，不能断言转载或独立求证。
+每条事件保存：稳定 ID、代表原题/译题、主题、实体、首次/最近收录日期、出版方数、来源链接和 `possibleMirror` 标记。事件 ID 只保证追加较新成员时稳定；30 天窗口淘汰最早成员或历史回填出现更早成员时允许重建 ID。`possibleMirror` 在任一来源对相似度不低于 0.85 时为 true，只能解释为“至少一对标题高度相似，可能同步稿”，不能断言转载或独立求证。
 
 ### 7.4 排序与降级
 
@@ -368,7 +373,7 @@ score = weight × publisherCount × exp(-ageDays / 7)
 
 新资源路径必须在通用 `/ai/<slug>` 规则前检查 availability，避免无页面时仍自动生成语言互链。
 
-静态页面在数据为空或非法时通过显式断言使构建失败；availability 同时隐藏所有入口。测试模拟空数据，验证 dist 不新增页面、侧栏无链接、移动标题无该项、sitemap 与 hreflang 均无对应 URL。不得只手工维护三套清单。
+静态页面在数据为空或非法时通过显式断言使构建失败；availability 同时隐藏所有入口。空数据测试只断言构建失败，以及侧栏无链接、移动标题无该项、sitemap 与 hreflang 均无对应 URL，不把失败构建当作正常 dist 验收；有效数据构建成功后再检查 dist 页面存在。不得只手工维护三套清单。
 
 ## 10. 性能、可访问性与品牌边界
 
