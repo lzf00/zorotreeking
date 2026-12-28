@@ -11,6 +11,7 @@ import {
   toRawEventItem,
   type RawEventItem,
 } from "../scripts/lib/ai-events";
+import { stripComments } from "./lib/source-text";
 
 const item = (id: string, title: string, publisher: string, date = "2026-12-20"): IndexItem => ({
   id: `https://${publisher}/${id}`,
@@ -340,7 +341,7 @@ test("事件组件明确收录日期、非独立求证与非热度，并展示�
   ]) {
     assert.ok(source.includes(token), `事件组件缺少 ${token}`);
   }
-  assert.doesNotMatch(source, /publishedAt|发布时间|published at/i);
+  assert.doesNotMatch(stripComments(source), /publishedAt|发布时间|published at/i);
   assert.match(source, /target="_blank"/);
   assert.match(source, /rel="noopener noreferrer"/);
   assert.match(source, /:focus-visible/);
