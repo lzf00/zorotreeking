@@ -198,6 +198,10 @@ const SECTOR_NAMES_EN: Record<string, string> = {
   "食品行业": "Food",
   "商业百货": "Department Stores",
   "开发区": "Development Zones",
+  "电力行业": "Utilities",
+  "供水供气": "Water & Gas Supply",
+  "发电设备": "Power Generation Equipment",
+  "陶瓷行业": "Ceramics",
 };
 
 /** 申万板块名 → 目标语言。英文页查不到译文时回落到中文原名。 */
