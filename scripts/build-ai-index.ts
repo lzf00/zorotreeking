@@ -31,11 +31,13 @@ import {
   sourceCuts,
 } from "./lib/ai-topics.ts";
 import { canonicalUrl, RECENT_DIGEST_WINDOW } from "./lib/digest-freshness.ts";
+import { buildAiEvents } from "./lib/ai-events.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const AI_DIR = path.join(ROOT, "src/content/ai");
 const OUT = path.join(ROOT, "src/data/ai-index.json");
 const ARCHIVE_OUT = path.join(ROOT, "src/data/ai-archive.json");
+const EVENTS_OUT = path.join(ROOT, "src/data/ai-events.json");
 
 export type IndexItem = {
   /** 跨精选、归档和收藏共用的 canonical 条目键 */
@@ -197,6 +199,8 @@ async function main(): Promise<void> {
   }
 
   const all = digests.flatMap((digest) => digest.items);
+  const eventsDocument = buildAiEvents(all);
+  await writeFile(EVENTS_OUT, `${JSON.stringify(eventsDocument, null, 2)}\n`, "utf8");
   const latestDates = digests.map((digest) => digest.date).sort();
   const weekFrom = latestDates.at(-RECENT_DIGEST_WINDOW) ?? latestDates[0] ?? "";
 
@@ -372,6 +376,7 @@ async function main(): Promise<void> {
   console.log(
     `[ai-index] 归档层 ${all.length} 条 → 话题线 ${Object.keys(entityItems).length} 条（≥${MIN_ENTITY_MENTIONS} 次才建页）`,
   );
+  console.log(`[ai-events] 最近 30 天保留 ${eventsDocument.meta.eventCount} 个多来源事件`);
   console.log(`[ai-index] 写入 ${path.relative(ROOT, OUT)} 与 ${path.relative(ROOT, ARCHIVE_OUT)}`);
   for (const topic of topics) console.log(`  ${topic.zh.padEnd(7)} ${String(topic.count).padStart(5)} 条，本周 +${topic.week}`);
 }

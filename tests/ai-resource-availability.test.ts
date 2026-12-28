@@ -66,19 +66,19 @@ test("空数据不发布入口，页面构建断言仍拒绝空资源", () => {
   );
 });
 
-test("当前有效数据只发布 models 与 free，事件仍无入口", () => {
-  assert.deepEqual(aiResourceAvailability, { models: true, free: true, events: false });
+test("当前有效数据发布 models、free 与 events 入口", () => {
+  assert.deepEqual(aiResourceAvailability, { models: true, free: true, events: true });
   assert.doesNotThrow(() => assertAiResource("models"));
   assert.doesNotThrow(() => assertAiResource("free"));
-  assert.throws(() => assertAiResource("events"), /AI resource unavailable: events/);
+  assert.doesNotThrow(() => assertAiResource("events"));
 
   const items = availableAiSectionItems();
   assert.equal(items.some((item) => item.resource === "models"), true);
   assert.equal(items.some((item) => item.resource === "free"), true);
-  assert.equal(items.some((item) => item.resource === "events"), false);
+  assert.equal(items.some((item) => item.resource === "events"), true);
   assert.equal(currentAiSectionItem("/en/ai/models/")?.labelEn, "Models");
   assert.equal(currentAiSectionItem("/ai/free/")?.labelZh, "免费额度");
-  assert.equal(currentAiSectionItem("/ai/events/"), undefined);
+  assert.equal(currentAiSectionItem("/ai/events/")?.labelZh, "多来源事件");
 });
 
 test("页面沿用的 assertAiResource 委托纯 schema 并保留默认 availability", async () => {
@@ -93,13 +93,11 @@ test("页面沿用的 assertAiResource 委托纯 schema 并保留默认 availabi
 
 test("同一 availability 驱动 sitemap 与 hreflang，且不改变既有边界", () => {
   const paths = getStaticSitemapPaths();
-  for (const path of ["/ai/models", "/en/ai/models", "/ai/free", "/en/ai/free"]) {
+  for (const path of [
+    "/ai/models", "/en/ai/models", "/ai/free", "/en/ai/free", "/ai/events", "/en/ai/events",
+  ]) {
     assert.ok(paths.includes(path), `sitemap 缺少 ${path}`);
     assert.equal(hasAlternateLanguagePath(path), true, `hreflang 缺少 ${path}`);
-  }
-  for (const path of ["/ai/events", "/en/ai/events"]) {
-    assert.equal(paths.includes(path), false);
-    assert.equal(hasAlternateLanguagePath(path), false);
   }
   assert.equal(new Set(paths).size, paths.length);
   assert.equal(hasAlternateLanguagePath("/ai/all/0"), false);

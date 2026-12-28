@@ -1,6 +1,7 @@
 import offersDocument from "@/data/ai-offers.json";
 import limitRulesDocument from "@/data/ai-limit-rules.json";
 import modelsDocument from "@/data/ai-models.json";
+import { aiEvents } from "@/lib/ai-events";
 import {
   assertAiResource as assertSchemaAiResource,
   currentOffers,
@@ -46,11 +47,12 @@ const parsedOffers = parseOffers(offersDocument);
 export const aiOffers = currentOffers(parsedOffers);
 export const aiModels = parseModels(modelsDocument);
 export const aiLimitRules = parseLimitRules(limitRulesDocument, parsedOffers);
+export { aiEvents } from "@/lib/ai-events";
 
 export const aiResourceAvailability = availabilityFor({
   models: aiModels,
   offers: aiOffers,
-  events: [],
+  events: aiEvents,
 });
 
 export function assertAiResource(

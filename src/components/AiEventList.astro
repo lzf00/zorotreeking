@@ -1,0 +1,270 @@
+---
+import { aiEvents } from "@/lib/ai-events";
+import type { Lang } from "@/i18n/ui";
+
+type Props = { lang: Lang };
+const { lang } = Astro.props;
+const txt = (zh: string, en: string) => lang === "zh" ? zh : en;
+---
+
+<section class="ai-events" aria-labelledby="ai-events-heading">
+  <div class="ai-events-intro">
+    <h2 id="ai-events-heading">{txt("保守归组结果", "Conservative grouping results")}</h2>
+    <p>{txt("事件按共享实体、72 小时窗口和标题相似度归组；所有日期均为日报收录日期。", "Events are grouped by shared entities, a 72-hour window, and title similarity; every date is a digest discovery date.")}</p>
+    <p class="ai-events-caveat">{txt("出版方数只统计不同 URL hostname；不是独立求证，也不是全网热度。", "Publisher count reflects distinct URL hostnames only; it is not independent verification or sitewide popularity.")}</p>
+  </div>
+
+  <div class="ai-event-list">
+    {aiEvents.map((event) => (
+      <article class="ai-event-card" aria-labelledby={`${event.id}-title`}>
+        <header class="ai-event-header">
+          <div>
+            <p class="ai-event-topic">{event.topic}</p>
+            <h3 id={`${event.id}-title`}>{event.originalTitle}</h3>
+            {event.translatedTitle && event.translatedTitle !== event.originalTitle && (
+              <p class="ai-event-translation">
+                <span>{txt("译题", "Translated title")}：</span>{event.translatedTitle}
+              </p>
+            )}
+          </div>
+          <span class="ai-publisher-count">{event.publisherCount} {txt("个出版方", "publishers")}</span>
+        </header>
+
+        <ul class="ai-event-entities" aria-label={txt("相关实体", "Related entities")}>
+          {event.entities.map((entity) => <li>{entity}</li>)}
+        </ul>
+
+        <dl class="ai-event-dates">
+          <div>
+            <dt>{txt("首次收录", "First discovered")}</dt>
+            <dd><time datetime={event.firstSeen}>{event.firstSeen}</time></dd>
+          </div>
+          <div>
+            <dt>{txt("最近收录", "Last discovered")}</dt>
+            <dd><time datetime={event.lastSeen}>{event.lastSeen}</time></dd>
+          </div>
+        </dl>
+
+        {event.possibleMirror && (
+          <p class="ai-mirror-note">{txt("标题高度相似，可能同步稿", "Highly similar titles; possibly syndicated")}</p>
+        )}
+
+        <h4>{txt("原始来源", "Original sources")}</h4>
+        <ol class="ai-event-sources">
+          {event.sources.slice(0, 6).map((source) => (
+            <li>
+              <a href={source.url} target="_blank" rel="noopener noreferrer">
+                <span class="ai-source-publisher">{source.publisher}</span>
+                <span>{source.originalTitle}</span>
+              </a>
+              {source.translatedTitle && source.translatedTitle !== source.originalTitle && (
+                <p class="ai-source-translation">{txt("译题", "Translated title")}：{source.translatedTitle}</p>
+              )}
+              <p class="ai-source-date">
+                {txt("收录日期", "Discovered")}：<time datetime={source.discoveredAt}>{source.discoveredAt}</time>
+              </p>
+            </li>
+          ))}
+        </ol>
+      </article>
+    ))}
+  </div>
+</section>
+
+<style>
+  .ai-events {
+    max-width: 72rem;
+    margin: 0 auto;
+    padding: 2rem 1.25rem 0;
+  }
+
+  .ai-events-intro {
+    max-width: 48rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .ai-events-intro h2 {
+    font-family: "Instrument Serif", "Instrument Serif Fallback", ui-serif, Georgia, "Songti SC", "STSong", serif;
+    font-size: 1.5rem;
+  }
+
+  .ai-events-intro p {
+    margin-top: 0.5rem;
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    line-height: 1.7;
+  }
+
+  .ai-events-intro .ai-events-caveat {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .ai-event-list {
+    display: grid;
+    gap: 1.25rem;
+    margin-top: 1.25rem;
+  }
+
+  .ai-event-card {
+    min-width: 0;
+    padding: 1.25rem;
+    border: 1px solid var(--border);
+    border-top: 3px solid rgb(var(--section-ai-rgb));
+    border-radius: 0.75rem;
+    background: var(--bg-soft);
+  }
+
+  .ai-event-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .ai-event-topic {
+    color: rgb(var(--section-ai-rgb));
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .ai-event-header h3 {
+    margin-top: 0.3rem;
+    font-size: 1.15rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  .ai-publisher-count {
+    flex: none;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--text-secondary);
+    font-size: 0.7rem;
+    white-space: nowrap;
+  }
+
+  .ai-event-translation,
+  .ai-source-translation {
+    margin-top: 0.5rem;
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+  }
+
+  .ai-event-translation span {
+    color: var(--text-tertiary);
+  }
+
+  .ai-event-entities {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0.85rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ai-event-entities li {
+    padding: 0.15rem 0.45rem;
+    border-radius: 0.3rem;
+    background: var(--bg);
+    color: var(--text-tertiary);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.66rem;
+  }
+
+  .ai-event-dates {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 2rem;
+    margin: 1rem 0 0;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .ai-event-dates dt {
+    color: var(--text-tertiary);
+    font-size: 0.68rem;
+  }
+
+  .ai-event-dates dd {
+    margin: 0.2rem 0 0;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.75rem;
+  }
+
+  .ai-mirror-note {
+    display: inline-block;
+    margin-top: 0.85rem;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 0.35rem;
+    color: var(--text-secondary);
+    font-size: 0.72rem;
+  }
+
+  .ai-event-card h4 {
+    margin-top: 1rem;
+    font-size: 0.78rem;
+  }
+
+  .ai-event-sources {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0.65rem 0 0;
+    padding-left: 1.25rem;
+  }
+
+  .ai-event-sources li {
+    min-width: 0;
+    padding-left: 0.2rem;
+  }
+
+  .ai-event-sources a {
+    display: inline-flex;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.6rem;
+    min-height: 44px;
+    color: var(--text);
+    font-size: 0.8rem;
+    line-height: 1.55;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .ai-source-publisher {
+    color: rgb(var(--section-ai-rgb));
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.7rem;
+  }
+
+  .ai-event-sources a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .ai-event-sources a:focus-visible {
+    outline: 2px solid rgb(var(--section-ai-rgb));
+    outline-offset: 3px;
+  }
+
+  .ai-source-date {
+    margin-top: 0.2rem;
+    color: var(--text-tertiary);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.66rem;
+  }
+
+  @media (max-width: 540px) {
+    .ai-event-header {
+      flex-direction: column;
+    }
+  }
+</style>
