@@ -1,0 +1,97 @@
+---
+lang: zh
+translationKey: digest-2026-12-29
+title: "AI 每日精选 · 2026-12-29"
+description: "8 篇论文 · 多源聚合 + AI 摘要"
+date: 2026-12-29
+tags: [digest, auto, hf-papers, qbitai]
+category: paper
+cover: "/photos/uploads/baokemeng/baokemeng-18.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · 30 秒看完今日</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Hugging Face发布5项AI前沿研究，覆盖气象校正、音频建模、多语言MoE、4D重建等方向</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">国内首家年销百万的造车新势力诞生，国产算力支撑三项低空技术成果在深圳发布</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">全球首个通用物理基础模型推出，仿真提速1000倍，打通设计仿真制造全链路闭环</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🚀 前沿研究</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧠 物理模型</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">💻 国产算力</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🛩️ 低空经济</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🚗 车企突破</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.40160" target="_blank" rel="noopener noreferrer">Product Error Networks: A Deep Learning Framework for Probabilistic Bias Correction of Radar Rainfall Errors across CONUS</a>
+
+*HF ★ 1 · Levi Harris, Danish Mansoor, Auroop Ganguly · [HF 镜像](https://huggingface.co/papers/2612.40160)*
+
+针对美国大陆网格化雷达降雨产品在覆盖缺口、山区偏差大，现有校正方法多为局地日尺度、无法满足逐小时概率校正需求的问题，该研究提出产品误差网络深度学习框架，对多雷达多传感器降雨产品实现小时到日尺度的全区域概率偏差校正。2025年测试显示其可使西部小时平均绝对误差降23.2%、概率评分提21.4%，还能输出高分辨率不确定性估计，实用价值大幅提升。
+
+<FeedbackButtons slug="item:arxiv-2612.40160" />
+
+## <a href="https://arxiv.org/abs/2612.38166" target="_blank" rel="noopener noreferrer">AF-JEV: Audio-Faithful JEV Models That Keep Listening as They Learn New Skills</a>
+
+*HF ★ 1 · Yang Liu, Yifeng Fan, Li Wan… · [HF 镜像](https://huggingface.co/papers/2612.38166)*
+
+针对JEV音频模型增量学习新技能时无回放会丧失原有音频感知能力的问题，本文提出AF-JEV模型，基于开源Muse Spark Open构建，采用韵律对比回放策略，优先选依赖重音的压力样本回放。该模型同文本重音配对任务提升5.2个点，53项任务优于多款同类基线，回放策略具备模型通用性，证明回放内容比总量更关键。
+
+<FeedbackButtons slug="item:arxiv-2612.38166" />
+
+## <a href="https://arxiv.org/abs/2612.27322" target="_blank" rel="noopener noreferrer">MinervaE: Training an Open-Source Multilingual MoE with Two Pivot Languages</a>
+
+*HF ★ 6 · Luca Moroni, Raffaele Pisano, Bruno Francesco Nocera… · [HF 镜像](https://huggingface.co/papers/2612.27322)*
+
+针对当前开源大模型普遍英语中心化、多语言训练策略研究受限的问题，团队推出开源多语言MoE模型MinervaE：总参数20B、单token激活3B，以英、意为双枢纽语，适配意语优化分词器，在24种欧洲语言的8.3T token上分三阶段预训练。该模型通用性能优异，意语语言文化基准达领先水平，全量训练资源开放，为双枢纽语多语言大模型训练提供可复现参考。
+
+<FeedbackButtons slug="item:arxiv-2612.27322" />
+
+## <a href="https://arxiv.org/abs/2612.40950" target="_blank" rel="noopener noreferrer">SIFT-4D: Learning Selective Transfer for Feed-forward 4D Reconstruction and Tracking in Real-world Videos</a>
+
+*HF ★ 0 · Xunzhi Zheng, Dan Xu · [HF 镜像](https://huggingface.co/papers/2612.40950)*
+
+针对前馈4D重建跟踪模型适配真实视频效果差、视觉基础模型伪标签噪声大、监督信号不均衡的问题，本文提出SIFT-4D强化学习选择性迁移框架：通过运动感知过滤、轻量策略动态调整真实数据训练权重，以验证奖励适配模型学习节奏。该方法较SOTA在真实视频跟踪任务上EPE最高降47.6%，动态位姿、静态3D重建性能也达领先水平。
+
+<FeedbackButtons slug="item:arxiv-2612.40950" />
+
+## <a href="https://arxiv.org/abs/2612.32646" target="_blank" rel="noopener noreferrer">Towards Everyday Egocentric Assistants: Benchmarking Memory Across Recurring Daily Experiences</a>
+
+*HF ★ 5 · Juhyun Park, Hyunjun Jang, Seungwon Lim… · [HF 镜像](https://huggingface.co/papers/2612.32646)*
+
+针对面向智能眼镜的第一人称助手记忆需求，现有基准无法适配重复日常的差异识别场景。本文提出可扩展框架EgoSandbox，可自动生成多日第一人称记录与对应问答对，据此构建含5类用户28天记录、千道测试题的基准EgoDays。测试显示现有最优记忆方法准确率仅43.4%，远低于给定证据帧时的77.7%，核心瓶颈为相似日期区分困难。
+
+<FeedbackButtons slug="item:arxiv-2612.32646" />
+
+# 量子位
+
+## <a href="https://www.qbitai.com/2026/12/519965.html" target="_blank" rel="noopener noreferrer">刚刚，中国第一家年销百万的新势力诞生了</a>
+
+*量子位*
+
+零跑2026年成为国内首家年销破百万的新势力车企，兑现了其十周年内部信的承诺。今年车市整体承压、价格战激烈，零跑销量同比增幅近68%，国内新能源销量仅次于比亚迪、吉利。除爆款平价车型A10外，B10、C10等构成核心销量基本盘，激光雷达车型占比远超行业平均，靠科技普惠路线跑出百万体量。
+
+<FeedbackButtons slug="item:qbitai-519965" />
+
+## <a href="https://www.qbitai.com/2026/12/519961.html" target="_blank" rel="noopener noreferrer">国产算力筑基低空经济：太初元碁助力三大低空技术成果在深发布</a>
+
+*量子位*
+
+12月27日深圳举办的低空经济技术发布会上，太初元碁联合两家机构发布三项核心成果：高算力效率低空安全航图、百米级精度城市微气象系统、可自然语言交互的飞行申报智能体，同步推出适配场景的国产智能算力方案。各方后续将推进成果落地，支撑低空经济从技术验证转向规模运营。
+
+<FeedbackButtons slug="item:qbitai-519961" />
+
+## <a href="https://www.qbitai.com/2026/12/519952.html" target="_blank" rel="noopener noreferrer">全球首个通用物理基础模型！仿真提速1000倍，打通设计、仿真、制造全闭环</a>
+
+*量子位*
+
+中国物原科技发布全球首个通用物理基础模型TensorAxiom，基于物理学第一性原理、超一亿份仿真样本预训练，覆盖12领域30项工业仿真任务，精度达工业级，速度最高为传统求解器的1000倍。其汽车气动优化效果优于OpenAI同口径成果，10项跨领域工程任务可20分钟内完成自动优化闭环，能大幅压缩工业研发试错周期。
+
+<FeedbackButtons slug="item:qbitai-519952" />
