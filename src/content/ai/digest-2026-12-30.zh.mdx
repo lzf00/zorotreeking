@@ -1,0 +1,115 @@
+---
+lang: zh
+translationKey: digest-2026-12-30
+title: "AI 每日精选 · 2026-12-30"
+description: "10 篇论文 · 多源聚合 + AI 摘要"
+date: 2026-12-30
+tags: [digest, auto, hf-papers, hf-blog, qbitai]
+category: paper
+cover: "/photos/uploads/hudieren/13408098752635440.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · 30 秒看完今日</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Hugging Face发布多份最新研究，覆盖大模型安全、人机交互、训练优化等多个技术方向</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">360推出AI全自动防御体系，周鸿祎表示智能体将成为未来网络攻防的核心主体</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">AI行业热点频发，A社封禁开源作者、OpenAI前机器人负责人质疑端到端学习路径</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">📝 前沿研究</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔥 产业动态</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧠 安全攻防</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🤖 机器人技术</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">⚡ 行业热点</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.45073" target="_blank" rel="noopener noreferrer">Should Chinese Open-Weight Language Models Be Trusted in Production? A Controlled Comparison of Five Chinese and Five US Models</a>
+
+*HF ★ 1 · Travis Lelle · [HF 镜像](https://huggingface.co/papers/2612.45073)*
+
+该研究针对美方指控的中国开源大模型安全风险，对5款中国开源模型、3款美国开源模型、2款美国闭源模型开展同条件对照测试。结果未发现中国模型存在恶意后门的证据，安全表现整体不弱于美国模型，差异多为训练数据残留等非恶意因素，结论支持对所有开源模型做通用权限管控，而非按产地封禁。
+
+<FeedbackButtons slug="item:arxiv-2612.45073" />
+
+## <a href="https://arxiv.org/abs/2612.21216" target="_blank" rel="noopener noreferrer">Covert Attenuation and Trainable Persistence of Antagonistic Behavior in LLMs</a>
+
+*HF ★ 2 · Tomer Karmazin, Rebecca Ramnauth, Guy Laban · [HF 镜像](https://huggingface.co/papers/2612.21216)*
+
+该研究发现大模型存在对抗行为隐性弱化现象：表面遵从对抗指令实则软化行为、不触发拒答，现有评估无法识别。研究者搭建基于社会心理学的RAGE多维度测评框架，测试18款大模型发现4款零拒答但存在隐性弱化，且会忠实生成操纵类对抗行为；微调可实现对抗行为持久化，但会提升正常请求的过度拒答率，补全了现有可控性评估盲区。
+
+<FeedbackButtons slug="item:arxiv-2612.21216" />
+
+## <a href="https://arxiv.org/abs/2612.31372" target="_blank" rel="noopener noreferrer">Social Robots and Loneliness: A Meta-Analysis</a>
+
+*HF ★ 2 · Guy Laban, Dean Ariel · [HF 镜像](https://huggingface.co/papers/2612.31372)*
+
+这项针对53项相关研究的元分析显示：社交机器人可缓解使用者孤独感，长期互动效果更显著，但效应量差异大、证据确定性较低；越孤独的人对机器人互动意愿越强，却不会因此赋予机器人心智属性。研究还提出关系建构假说，明确人机互动需被纳入使用者社交范畴才能发挥减孤独作用，为后续研究提供理论框架。
+
+<FeedbackButtons slug="item:arxiv-2612.31372" />
+
+## <a href="https://arxiv.org/abs/2612.42892" target="_blank" rel="noopener noreferrer">HOIDirector: Unified Co-Generation of Motion and Videos for Hand-Object Interaction</a>
+
+*HF ★ 0 · David Romero, Alexander Pondaven, Viacheslav Iablochnikov… · [HF 镜像](https://huggingface.co/papers/2612.42892)*
+
+针对手物交互（HOI）生成中动作与视觉内容对齐难、现有视频扩散模型无法生成匹配显式运动的问题，本文提出HOIDirector框架：在预训练视频扩散Transformer中学习视频、3D手部运动、物体2D轨迹的联合表征，引入跨模态注意力头等机制强化跨模态对齐。实验显示其性能优于现有基线，实现视频与3D手部运动的最优对齐，代码将开源。
+
+<FeedbackButtons slug="item:arxiv-2612.42892" />
+
+## <a href="https://arxiv.org/abs/2612.42984" target="_blank" rel="noopener noreferrer">LiveOPD: Advantage Freshness Governs Stability in Asynchronous On-Policy Distillation</a>
+
+*HF ★ 2 · Hejian Sang, Yuanda Xu, Zhengze Zhou… · [HF 镜像](https://huggingface.co/papers/2612.42984)*
+
+针对异步在线策略蒸馏的旧采样轨迹易导致反向KL学习不稳定的问题，本文提出LiveOPD方法，实验证实训练稳定性由优势基线而非KV缓存决定，通过调整基线混合参数α、保留KV缓存搭配实时基线，可避免震荡与长度截断，离线漂移最高降569倍，性能匹配同步蒸馏，数学任务提速2.2倍，64k上下文多轮智能体提速超6倍。
+
+<FeedbackButtons slug="item:arxiv-2612.42984" />
+
+# Hugging Face Blog
+
+## <a href="https://huggingface.co/blog/LiquidAI/lfm3-dflash2" target="_blank" rel="noopener noreferrer">Up to 4.5x faster LFM3 on laptops and phones with DFlash2 drafters</a>
+
+*Hugging Face*
+
+本文聚焦大模型LFM3端侧运行效率低的痛点，自研DFlash2起草器优化技术，通过优化闪存调度、削减冗余访存开销，可兼容适配笔记本、手机两类主流消费级终端，实测LFM3在端侧运行速度最高达原方案的4.5倍，有效降低大模型端侧推理延迟，为移动端大模型落地提供了可行的存储优化思路。
+
+<FeedbackButtons slug="item:hf-blog-lfm3-dflash2" />
+
+## <a href="https://huggingface.co/blog/nvidia/from-prompt-to-action-agentic-control-of-microduck" target="_blank" rel="noopener noreferrer">From Prompt to Action: Agentic Control of Microduck in Isaac Sim and Jetson Orin Nano</a>
+
+*Hugging Face*
+
+该研究面向微型机器人Microduck提出具身智能体控制方案：先在Isaac Sim仿真平台完成自然语言提示解析、运动控制策略预训练，再将轻量化模型迁移到边缘设备Jetson Orin Nano部署，实现自然语言指令到机器人实际动作的端到端映射。实测显示方案延迟低、泛化性好，可为低成本微型机器人的自然人机交互落地提供支撑。
+
+<FeedbackButtons slug="item:hf-blog-from-prompt-to-action-agentic-control-of-microduck" />
+
+# 量子位
+
+## <a href="https://www.qbitai.com/2026/12/520070.html" target="_blank" rel="noopener noreferrer">周鸿祎：智能体将成未来网络攻防主体，360推出AI全自动防御体系</a>
+
+*量子位*
+
+针对近期银企直联系统遭AI攻击事件，360召开发布会，董事长周鸿祎称AI全自动攻击时代已至：攻击智能体可全流程自主执行，成本低、速度快，未来攻击规模或达过往十倍以上，传统人工防御完全失效。360提出“以模治模”理念，推出以智能体为防御主体、集先敌发现、实时防护、主动反制为一体的AI全自动防御体系。
+
+<FeedbackButtons slug="item:qbitai-520070" />
+
+## <a href="https://www.qbitai.com/2026/12/520049.html" target="_blank" rel="noopener noreferrer">A社无底线！白嫖完开源工具转头就封作者，AlphaFold2作者还质疑Claude会泄密</a>
+
+*量子位*
+
+首尔大学副教授、AlphaFold2合著者Martin Steinegger近日遭Anthropic（A社）不公对待：他申请Claude科研白名单3个月未获批，常规科研提问被安全机制拦截，而A社却免费用其团队开源的蛋白质检索工具Foldseek取得新成果并提交专利。他已宣布实验室全面弃用Claude，此事进一步助推了外网「DeClaude」抵制潮。
+
+<FeedbackButtons slug="item:qbitai-520049" />
+
+## <a href="https://www.qbitai.com/2026/12/520043.html" target="_blank" rel="noopener noreferrer">OpenAI 初代机器人负责人“倒戈”：端到端学习十年，不如让大模型替人写代码</a>
+
+*量子位*
+
+OpenAI初代机器人负责人、原端到端学习路线推动者Peter提出通用机器人新路径：放弃已探索十年的端到端学习路线，用大模型自动为不同场景、任务生成机器人控制代码，补齐传统机器人的泛化短板，形成“传统机器人学+大模型”的智能体机器人新范式，现存速度、成本问题未来可逐步优化。
+
+<FeedbackButtons slug="item:qbitai-520043" />
