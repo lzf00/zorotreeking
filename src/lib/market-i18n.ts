@@ -215,6 +215,21 @@ const SECTOR_NAMES_EN: Record<string, string> = {
   "生物制药": "Biopharmaceuticals",
   "综合行业": "Conglomerates",
   "塑料制品": "Plastics",
+  "餐饮": "Restaurants",
+  "横向通用软件": "General-Purpose Software",
+  "其他计算机设备": "Other Computer Equipment",
+  "其他饰品": "Other Accessories",
+  "通信网络设备及器件": "Telecom Network Equipment",
+  "通信线缆及配套": "Telecom Cables",
+  "文字媒体": "Text Media",
+  "其他专业工程": "Other Professional Engineering",
+  "其他医疗服务": "Other Healthcare Services",
+  "金属制品": "Metal Products",
+  "游戏Ⅲ": "Gaming III",
+  "游戏Ⅱ": "Gaming II",
+  "膜材料": "Membrane Materials",
+  "调味发酵品Ⅲ": "Seasonings & Fermented Products III",
+  "调味发酵品Ⅱ": "Seasonings & Fermented Products II",
 };
 
 /** 申万板块名 → 目标语言。英文页查不到译文时回落到中文原名。 */

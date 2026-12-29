@@ -26,10 +26,26 @@ const REQUIRED = {
   "供水供气": "Water & Gas Utilities",
   "钢铁行业": "Steel",
   "商业百货": "Department Stores",
+  "餐饮": "Restaurants",
+  "横向通用软件": "General-Purpose Software",
+  "其他计算机设备": "Other Computer Equipment",
+  "其他饰品": "Other Accessories",
+  "通信网络设备及器件": "Telecom Network Equipment",
+  "通信线缆及配套": "Telecom Cables",
+  "文字媒体": "Text Media",
+  "其他专业工程": "Other Professional Engineering",
+  "其他医疗服务": "Other Healthcare Services",
+  "金属制品": "Metal Products",
+  "游戏Ⅲ": "Gaming III",
+  "游戏Ⅱ": "Gaming II",
+  "膜材料": "Membrane Materials",
+  "调味发酵品Ⅲ": "Seasonings & Fermented Products III",
+  "调味发酵品Ⅱ": "Seasonings & Fermented Products II",
 } as const;
 
-test("当前 33 个板块在 Python 与 TS 同步覆盖且领涨股策略不变", () => {
+test("当前 48 个板块在 Python 与 TS 同步覆盖且领涨股策略不变", () => {
   const names = Object.keys(REQUIRED);
+  assert.equal(names.length, 48, "REQUIRED 必须恰好覆盖原有 33 项和新增 15 项");
   const out = execFileSync("python3", ["-c", `import json, sys
 sys.path.insert(0, 'scripts/wind')
 import finance_names as f

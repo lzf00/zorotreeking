@@ -162,6 +162,17 @@ SECTOR_EN = {
     "其它行业": "Other Industries", "发电设备": "Power Generation Equipment", "摩托车": "Motorcycles",
     "玻璃行业": "Glass",
     "供水供气": "Water & Gas Utilities",
+    "餐饮": "Restaurants",
+    "横向通用软件": "General-Purpose Software",
+    "其他计算机设备": "Other Computer Equipment",
+    "其他饰品": "Other Accessories",
+    "其他专业工程": "Other Professional Engineering",
+    "其他医疗服务": "Other Healthcare Services",
+    "游戏Ⅲ": "Gaming III",
+    "游戏Ⅱ": "Gaming II",
+    "膜材料": "Membrane Materials",
+    "调味发酵品Ⅲ": "Seasonings & Fermented Products III",
+    "调味发酵品Ⅱ": "Seasonings & Fermented Products II",
 }
 
 # 个股：只收有公开通行英文名的
