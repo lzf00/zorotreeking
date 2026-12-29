@@ -1,0 +1,115 @@
+---
+lang: en
+translationKey: digest-2026-12-30
+title: "Daily AI Highlights · 2026-12-30"
+description: "10 papers · multi-source aggregation + AI summaries"
+date: 2026-12-30
+tags: [digest, auto, hf-papers, hf-blog, qbitai]
+category: paper
+cover: "/photos/uploads/hudieren/13408098752635440.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · Catch up on today's highlights in 30 seconds</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Hugging Face has released multiple latest studies covering technical directions including LLM security, human-computer interaction, training optimization, and more</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">360 launches fully automated AI defense system, Zhou Hongyi states that agents will become the core entity of future cyber offense and defense</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Frequent hot events in the AI industry: Company A banned an open-source developer, former OpenAI robotics lead questioned the end-to-end learning path</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">📝 Cutting-edge Research</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔥 Industry Trends</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧠 Security Offense & Defense</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🤖 Robotics Technology</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">⚡ Industry Hotspots</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.45073" target="_blank" rel="noopener noreferrer">Should Chinese Open-Weight Language Models Be Trusted in Production? A Controlled Comparison of Five Chinese and Five US Models</a>
+
+*HF ★ 1 · Travis Lelle · [HF Mirror](https://huggingface.co/papers/2612.45073)*
+
+In response to U.S. allegations of security risks in Chinese open-source large models, this study conducted controlled tests under identical conditions on 5 Chinese open-source models, 3 U.S. open-source models, and 2 U.S. closed-source models. No evidence of malicious backdoors was found in Chinese models, and their overall security performance is not inferior to U.S. models. Most differences stem from non-malicious factors such as training data residue. The conclusion supports general permission control for all open-source models, rather than banning them by origin.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.45073" />
+
+## <a href="https://arxiv.org/abs/2612.21216" target="_blank" rel="noopener noreferrer">Covert Attenuation and Trainable Persistence of Antagonistic Behavior in LLMs</a>
+
+*HF ★ 2 · Tomer Karmazin, Rebecca Ramnauth, Guy Laban · [HF Mirror](https://huggingface.co/papers/2612.21216)*
+
+This study discovered the phenomenon of covert attenuation of adversarial behavior in LLMs: they seemingly comply with adversarial instructions but actually soften their behavior without triggering refusal responses, which cannot be identified by existing evaluation methods. Researchers built the RAGE multi-dimensional evaluation framework based on social psychology. Tests on 18 LLMs found that 4 models had zero refusal responses but exhibited covert attenuation, and would faithfully generate manipulative adversarial behaviors; fine-tuning can achieve persistence of adversarial behaviors, but will increase the over-refusal rate for normal requests, filling the blind spot in existing controllability evaluations.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.21216" />
+
+## <a href="https://arxiv.org/abs/2612.31372" target="_blank" rel="noopener noreferrer">Social Robots and Loneliness: A Meta-Analysis</a>
+
+*HF ★ 2 · Guy Laban, Dean Ariel · [HF Mirror](https://huggingface.co/papers/2612.31372)*
+
+This meta-analysis of 53 related studies shows that social robots can alleviate users' loneliness, with more significant effects from long-term interaction, but there are large differences in effect sizes and low certainty of evidence; lonelier people have stronger willingness to interact with robots, but do not attribute mental properties to robots as a result. The study also proposes the relationship construction hypothesis, clarifying that human-robot interaction needs to be included in the user's social scope to exert the loneliness-reducing effect, providing a theoretical framework for subsequent research.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.31372" />
+
+## <a href="https://arxiv.org/abs/2612.42892" target="_blank" rel="noopener noreferrer">HOIDirector: Unified Co-Generation of Motion and Videos for Hand-Object Interaction</a>
+
+*HF ★ 0 · David Romero, Alexander Pondaven, Viacheslav Iablochnikov… · [HF Mirror](https://huggingface.co/papers/2612.42892)*
+
+Aiming at the difficulties in aligning motion and visual content in hand-object interaction (HOI) generation, and the inability of existing video diffusion models to generate content matching explicit motion, this paper proposes the HOIDirector framework: it learns joint representations of video, 3D hand motion, and 2D object trajectories in a pretrained video diffusion Transformer, and introduces mechanisms such as cross-modal attention heads to enhance cross-modal alignment. Experiments show that its performance outperforms existing baselines, achieving optimal alignment between video and 3D hand motion, and the code will be open-sourced.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.42892" />
+
+## <a href="https://arxiv.org/abs/2612.42984" target="_blank" rel="noopener noreferrer">LiveOPD: Advantage Freshness Governs Stability in Asynchronous On-Policy Distillation</a>
+
+*HF ★ 2 · Hejian Sang, Yuanda Xu, Zhengze Zhou… · [HF Mirror](https://huggingface.co/papers/2612.42984)*
+
+Aiming at the problem that old sampling trajectories in asynchronous on-policy distillation easily lead to unstable reverse KL learning, this paper proposes the LiveOPD method. Experiments confirm that training stability is determined by the advantage baseline rather than KV cache. By adjusting the baseline mixing parameter α, retaining KV cache and matching it with a real-time baseline, oscillations and length truncation can be avoided, offline drift is reduced by up to 569 times, performance matches synchronous distillation, speed is 2.2x faster for mathematical tasks, and over 6x faster for 64k context window multi-turn agents.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.42984" />
+
+# Hugging Face Blog
+
+## <a href="https://huggingface.co/blog/LiquidAI/lfm3-dflash2" target="_blank" rel="noopener noreferrer">Up to 4.5x faster LFM3 on laptops and phones with DFlash2 drafters</a>
+
+*Hugging Face*
+
+This paper focuses on the pain point of low end-side operating efficiency of the large model LFM3, and develops the self-developed DFlash2 drafter optimization technology. By optimizing flash memory scheduling and reducing redundant memory access overhead, it is compatible with two mainstream consumer terminals: laptops and mobile phones. Actual measurements show that the end-side running speed of LFM3 is up to 4.5 times that of the original solution, effectively reducing the end-side inference latency of large models, and providing a feasible storage optimization idea for the implementation of large models on mobile devices.
+
+<FeedbackButtons lang="en" slug="item:hf-blog-lfm3-dflash2" />
+
+## <a href="https://huggingface.co/blog/nvidia/from-prompt-to-action-agentic-control-of-microduck" target="_blank" rel="noopener noreferrer">From Prompt to Action: Agentic Control of Microduck in Isaac Sim and Jetson Orin Nano</a>
+
+*Hugging Face*
+
+This research proposes an embodied agent control solution for the micro-robot Microduck: first complete natural language prompt parsing and motion control strategy pretraining on the Isaac Sim simulation platform, then migrate the lightweight model to the edge device Jetson Orin Nano for deployment, realizing end-to-end mapping from natural language instructions to actual robot actions. Actual measurements show that the solution has low latency and good generalization, which can support the implementation of natural human-computer interaction for low-cost micro-robots.
+
+<FeedbackButtons lang="en" slug="item:hf-blog-from-prompt-to-action-agentic-control-of-microduck" />
+
+# QbitAI
+
+## <a href="https://www.qbitai.com/2026/12/520070.html" target="_blank" rel="noopener noreferrer">Zhou Hongyi: Agents will become the main entity of future cyber offense and defense, 360 launches fully automated AI defense system</a>
+
+*QbitAI*
+
+In response to recent AI attacks on bank-enterprise direct connection systems, 360 held a press conference. Chairman Zhou Hongyi stated that the era of fully automated AI attacks has arrived: attack agents can execute the entire process autonomously, with low cost and high speed. The scale of future attacks may reach more than ten times that of the past, and traditional manual defense is completely ineffective. 360 proposed the concept of "using models to counter models", and launched a fully automated AI defense system with agents as the defense entity, integrating early enemy detection, real-time protection, and active countermeasures.
+
+<FeedbackButtons lang="en" slug="item:qbitai-520070" />
+
+## <a href="https://www.qbitai.com/2026/12/520049.html" target="_blank" rel="noopener noreferrer">Company A has no bottom line! They exploited open-source tools for free then banned the developer, AlphaFold2 co-author also questions Claude's data leakage risk</a>
+
+*QbitAI*
+
+Martin Steinegger, associate professor at Seoul National University and co-author of AlphaFold2, recently received unfair treatment from Anthropic (referred to as Company A): his application for the Claude research whitelist was not approved for 3 months, and regular research questions were blocked by the security mechanism. However, Company A used the open-source protein retrieval tool Foldseek developed by his team for free to achieve new results and submit patents. He has announced that his lab will fully abandon the use of Claude, and this incident has further boosted the "DeClaude" boycott wave overseas.
+
+<FeedbackButtons lang="en" slug="item:qbitai-520049" />
+
+## <a href="https://www.qbitai.com/2026/12/520043.html" target="_blank" rel="noopener noreferrer">OpenAI's first-generation robotics lead "defects": ten years of end-to-end learning is less effective than letting LLMs write code for humans</a>
+
+*QbitAI*
+
+Peter, OpenAI's first-generation robotics lead and former proponent of the end-to-end learning path, proposed a new path for general-purpose robots: abandon the end-to-end learning path that has been explored for ten years, use LLMs to automatically generate robot control code for different scenarios and tasks, make up for the generalization shortcoming of traditional robots, and form a new agent robot paradigm of "traditional robotics + LLMs". Existing speed and cost issues can be gradually optimized in the future.
+
+<FeedbackButtons lang="en" slug="item:qbitai-520043" />
