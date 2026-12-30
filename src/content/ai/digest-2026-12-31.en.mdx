@@ -1,0 +1,107 @@
+---
+lang: en
+translationKey: digest-2026-12-31
+title: "Daily AI Highlights · 2026-12-31"
+description: "9 papers · Multi-source aggregation + AI summaries"
+date: 2026-12-31
+tags: [digest, auto, hf-papers, deepmind, qbitai]
+category: paper
+cover: "/photos/uploads/hudieren/13408537789923172.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · Catch up on today's content in 30 seconds</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Hugging Face releases cutting-edge AI research results across multiple fields including visual design, astronomical imaging, and LLM services</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">DeepMind launches a new technical solution that provides real-time security oversight capabilities for all types of running AI agents</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">China's domestic AI industry has achieved successive breakthroughs, with progress in domestic GPUs, consumer-grade humanoid robots and other areas attracting widespread attention</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧠 Cutting-edge Research</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔥 Industry Trends</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">⚡ Domestic Computing Power</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🤖 Humanoid Robots</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">💡 AI Security</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.43775" target="_blank" rel="noopener noreferrer">DesignX: Coding and Generation for Recommendation-Based Visual Design</a>
+
+*HF ★ 5 · Bin Xia, Jian Wang, Jiehui Huang… · [HF Mirror](https://huggingface.co/papers/2612.43775)*
+
+This paper addresses two major pain points of AI visual generation: it is difficult for non-professional users to produce professional-grade designs, and raster images are hard to convert into a unified editable format covering raster/vector/text. It proposes DesignX, a recommendation-based visual design agent: equipped with a large-scale template library, three types of specialized skills and preference memory to realize personalized professional design generation. It also builds a raster decomposition framework to output editable design elements, and releases a domain benchmark dataset to support subsequent research.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.43775" />
+
+## <a href="https://arxiv.org/abs/2612.45362" target="_blank" rel="noopener noreferrer">Astreon: Sensor-Agnostic Self-Supervised Learning for Multi-Band Astronomical Imaging</a>
+
+*HF ★ 3 · Arnesh Batra, Karthik Gaur, Paras Balani… · [HF Mirror](https://huggingface.co/papers/2612.45362)*
+
+To address the problems of large parameter differences in multi-band astronomical observations and the difficulty of cross-instrument representation migration for existing models based on fixed band assumptions, this paper proposes Astreon, a sensor-agnostic self-supervised framework: it independently encodes each band through a shared tokenizer associated with effective wavelengths, fuses representations via cross-band attention, and adapts to variable filter sets and band missing scenarios. Its two versions pre-trained on Rubin and Roman sky survey data improve the accuracy of downstream tasks such as galaxy classification by more than 12 percentage points compared to the baseline AION-1.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.45362" />
+
+## <a href="https://arxiv.org/abs/2612.45578" target="_blank" rel="noopener noreferrer">MapNavBench: Diagnosing Navigation with Vision-Language Models under Map-to-World Gaps</a>
+
+*HF ★ 2 · Muxin Zhou, Lechen Zhang, Dezhen Song · [HF Mirror](https://huggingface.co/papers/2612.45578)*
+
+To address the pain point of "map-to-real world gaps" when VLM-powered robots navigate using civilian maps, this paper proposes MapNavBench, a benchmark that can quantify this gap. It breaks down the gap into two gradient dimensions: map accuracy and scene time variation, and is paired with a unified tool call framework for testing. Over a thousand actual tests show that the current shortcoming of VLM navigation is map localization rather than path planning: when localization is known, the navigation success rate even with the lowest-precision maps can reach 98%, while outdated maps easily lead to detours.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.45578" />
+
+## <a href="https://arxiv.org/abs/2606.31093" target="_blank" rel="noopener noreferrer">Omni-Flow: A Decoupled Inference Framework for Compound Multimodal Models</a>
+
+*HF ★ 0 · Bin Xiao, Jingfu Dong, Changran Wang… · [HF Mirror](https://huggingface.co/papers/2606.31093)*
+
+To address the poor scheduling adaptability of existing multimodal inference frameworks caused by fixed pipelines and coupled state computation, the decoupled inference framework Omni-Flow is proposed. It splits into three independent planes: orchestration, data, and computation. Developers only need to provide declarative configuration to quickly adapt models. It is currently compatible with 20 open-source models, with throughput close to the native level. Compared with mainstream frameworks such as SGLang and vLLM, core indicators including inference speed, throughput, and video memory usage are optimized by 14% to 44%.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2606.31093" />
+
+## <a href="https://arxiv.org/abs/2612.46239" target="_blank" rel="noopener noreferrer">Cast: Locality-Aware Co-location for Efficient Multi-Agent LLM Serving</a>
+
+*HF ★ 9 · Seungjae Lim, Sukmin Cho, Sumin Lee… · [HF Mirror](https://huggingface.co/papers/2612.46239)*
+
+To address the performance degradation of multi-agent LLM services caused by low prefix KV reuse rate and unreasonable scheduling, this paper proposes the Cast scheduling framework: based on a cost model, it jointly predicts prefix retention, prefill requirements, etc., and performs locality-aware agent co-location grouping. It can be dynamically optimized during runtime while retaining reusable KV. Actual tests show that compared with the baseline Agentix, the average call latency is reduced by up to 44%, and the job completion time is reduced by up to 42%.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.46239" />
+
+# Google DeepMind
+
+## <a href="https://deepmind.google/blog/bringing-real-time-security-oversight-to-ai-agents/" target="_blank" rel="noopener noreferrer">Bringing real-time security oversight to AI agents</a>
+
+*Google DeepMind*
+
+This paper focuses on the real-time security control requirements for running AI agents, and carries out early evaluation work on the built-in security supervision agent developed by Google DeepMind. This type of supervision module can identify and block illegal high-risk operations in real time without interfering with the normal task execution of AI agents. The results obtained from this evaluation provide early reference for the subsequent optimization and implementation of general AI agent security supervision solutions.
+
+<FeedbackButtons lang="en" slug="item:deepmind-bringing-real-time-security-oversight-to-ai-agents" />
+
+# QbitAI
+
+## <a href="https://www.qbitai.com/2026/12/520243.html" target="_blank" rel="noopener noreferrer">This spatial camera broke into the Silicon Valley supply chain first, solving the data shortage!</a>
+
+*QbitAI*
+
+Currently, embodied intelligence and general large models generally face a shortage of real 3D data, and the industry is accelerating the collection of physical scene data. The SC1 spatial camera launched by RoboSense, a leading domestic LiDAR manufacturer, is small in size and low in power consumption. It can synchronously output high-precision aligned color, depth data and motion information. It has entered the supply chain of leading AI and humanoid robot manufacturers in Silicon Valley, effectively alleviating the pain point of 3D data shortage.
+
+<FeedbackButtons lang="en" slug="item:qbitai-520243" />
+
+## <a href="https://www.qbitai.com/2026/12/520127.html" target="_blank" rel="noopener noreferrer">Highlight moment for domestic GPUs: This wafer is 100% domestically produced!</a>
+
+*QbitAI*
+
+Moore Threads released the fully domestic GPU wafer "Lushan" at the MDC2026 Developer Conference. It took 3 years to work with domestic partners to realize the localization of the entire computing power chain from chip design to intelligent computing clusters. It launched more than 10 new products including the S6000, with the highest computing power 5 times higher than the previous generation, which can support the training of large models with 10 trillion parameters. JD.com has built a 10,000-card cluster, the number of MUSA developers has exceeded one million, and a domestic graphics card with 96GB of video memory for ordinary users has also been launched.
+
+<FeedbackButtons lang="en" slug="item:qbitai-520127" />
+
+## <a href="https://www.qbitai.com/2026/12/520116.html" target="_blank" rel="noopener noreferrer">YuanDian Robotics achieves world's first mass delivery of 5,000 consumer-grade humanoid robots, opens world's first consumer-grade humanoid robot mass production factory</a>
+
+*QbitAI*
+
+On December 29, YuanDian Robotics, a subsidiary of Enjoy Technology, realized the mass delivery of the world's first batch of 5,000 consumer-grade humanoid robots M1 in Suzhou, becoming the first enterprise in the same track to open the full link of its self-built mass production factory to the public. Relying on full-stack self-developed technology (over 70% of its patents are invention patents), it focuses on the physical AI entry point for home scenarios. This mass production and multi-robot collaboration demonstration verified the product's reliability, leading the industry's commercialization process.
+
+<FeedbackButtons lang="en" slug="item:qbitai-520116" />
