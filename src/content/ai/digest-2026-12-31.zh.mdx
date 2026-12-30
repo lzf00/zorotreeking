@@ -1,0 +1,107 @@
+---
+lang: zh
+translationKey: digest-2026-12-31
+title: "AI 每日精选 · 2026-12-31"
+description: "9 篇论文 · 多源聚合 + AI 摘要"
+date: 2026-12-31
+tags: [digest, auto, hf-papers, deepmind, qbitai]
+category: paper
+cover: "/photos/uploads/hudieren/13408537789923172.og.jpg"
+draft: false
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · 30 秒看完今日</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Hugging Face公开视觉设计、天文成像、LLM服务等多领域前沿AI技术研究成果</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">DeepMind推出新技术方案，可为各类运行中的AI代理提供实时安全监督能力</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">国内AI产业接连取得突破，国产GPU、消费级人形机器人等进展备受关注</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧠前沿研究</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔥产业动态</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">⚡国产算力</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🤖人形机器人</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">💡AI安全</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.43775" target="_blank" rel="noopener noreferrer">DesignX: Coding and Generation for Recommendation-Based Visual Design</a>
+
+*HF ★ 5 · Bin Xia, Jian Wang, Jiehui Huang… · [HF 镜像](https://huggingface.co/papers/2612.43775)*
+
+本文针对AI视觉生成两大痛点：非专业用户难产出专业级设计、栅格图难以转换为栅格/矢量/文本统一可编辑格式，提出推荐型视觉设计智能体DesignX：配套大规模模板库、三类专项技能与偏好记忆实现个性化专业设计生成，还搭建栅格分解框架输出可编辑设计元素，同时发布领域基准数据集支撑后续研究。
+
+<FeedbackButtons slug="item:arxiv-2612.43775" />
+
+## <a href="https://arxiv.org/abs/2612.45362" target="_blank" rel="noopener noreferrer">Astreon: Sensor-Agnostic Self-Supervised Learning for Multi-Band Astronomical Imaging</a>
+
+*HF ★ 3 · Arnesh Batra, Karthik Gaur, Paras Balani… · [HF 镜像](https://huggingface.co/papers/2612.45362)*
+
+针对多波段天文观测参数差异大、现有固定波段假设模型跨仪器表征迁移难的问题，本文提出传感器无关自监督框架Astreon：通过关联有效波长的共享分词器独立编码各波段，经跨波段注意力融合表征，适配可变滤波集与波段缺失场景。其在鲁宾、罗曼巡天预训练的两个版本，下游星系分类等任务精度较基线AION-1提升超12个百分点。
+
+<FeedbackButtons slug="item:arxiv-2612.45362" />
+
+## <a href="https://arxiv.org/abs/2612.45578" target="_blank" rel="noopener noreferrer">MapNavBench: Diagnosing Navigation with Vision-Language Models under Map-to-World Gaps</a>
+
+*HF ★ 2 · Muxin Zhou, Lechen Zhang, Dezhen Song · [HF 镜像](https://huggingface.co/papers/2612.45578)*
+
+针对视觉语言模型（VLM）驱动的机器人用民用地图导航时的“地图-真实世界差异”痛点，本文提出可量化该差异的基准MapNavBench，将差异拆解为地图精度、场景时变两个梯度维度，配套统一工具调用框架测试。千余次实测显示，当前VLM导航短板是地图定位而非路径规划，已知定位时最低精度地图导航成功率可达98%，过时地图易引发绕路。
+
+<FeedbackButtons slug="item:arxiv-2612.45578" />
+
+## <a href="https://arxiv.org/abs/2606.31093" target="_blank" rel="noopener noreferrer">Omni-Flow: A Decoupled Inference Framework for Compound Multimodal Models</a>
+
+*HF ★ 0 · Bin Xiao, Jingfu Dong, Changran Wang… · [HF 镜像](https://huggingface.co/papers/2606.31093)*
+
+针对现有多模态推理框架固定流水线、状态计算耦合导致调度适配差的问题，提出Omni-Flow解耦推理框架，拆分编排、数据、计算三层独立平面，开发者仅需提供声明式配置即可快速适配模型。目前已兼容20个开源模型，吞吐量接近原生水平，较SGLang、vLLM等主流框架，推理速度、吞吐量、显存占用等核心指标优化14%~44%。
+
+<FeedbackButtons slug="item:arxiv-2606.31093" />
+
+## <a href="https://arxiv.org/abs/2612.46239" target="_blank" rel="noopener noreferrer">Cast: Locality-Aware Co-location for Efficient Multi-Agent LLM Serving</a>
+
+*HF ★ 9 · Seungjae Lim, Sukmin Cho, Sumin Lee… · [HF 镜像](https://huggingface.co/papers/2612.46239)*
+
+针对多智能体LLM服务前缀KV复用率低、调度不合理致性能下降的问题，本文提出Cast调度框架：基于成本模型联合预判前缀留存、预填充需求等，做感知局部性的智能体同置分组，运行时可动态调优且保留可复用KV。实测较基准Agentix，平均调用延迟最高降44%，作业完成时间最高降42%。
+
+<FeedbackButtons slug="item:arxiv-2612.46239" />
+
+# Google DeepMind
+
+## <a href="https://deepmind.google/blog/bringing-real-time-security-oversight-to-ai-agents/" target="_blank" rel="noopener noreferrer">Bringing real-time security oversight to AI agents</a>
+
+*Google DeepMind*
+
+本文聚焦AI代理运行的实时安全管控需求，针对谷歌DeepMind研发的内置式安全监管代理开展早期评估工作。这类监管模块可在不干扰AI代理正常执行任务的前提下，实时识别拦截违规高风险操作，本次评估所得结果，为后续通用AI代理安全监管方案的优化落地提供了早期参考依据。
+
+<FeedbackButtons slug="item:deepmind-bringing-real-time-security-oversight-to-ai-agents" />
+
+# 量子位
+
+## <a href="https://www.qbitai.com/2026/12/520243.html" target="_blank" rel="noopener noreferrer">这款空间相机抢先打入硅谷供应链，数据荒有解了！</a>
+
+*量子位*
+
+当前具身智能、通用大模型普遍面临真实3D数据缺口，行业正加速采集实体场景数据。国内激光雷达龙头速腾聚创推出的SC1空间相机，体积小功耗低，可同步输出高精度对齐的彩色、深度数据与运动信息，已打入硅谷头部AI、人形机器人厂商供应链，可有效缓解3D数据荒痛点。
+
+<FeedbackButtons slug="item:qbitai-520243" />
+
+## <a href="https://www.qbitai.com/2026/12/520127.html" target="_blank" rel="noopener noreferrer">国产GPU高光时刻：这片晶圆，纯国产的！</a>
+
+*量子位*
+
+摩尔线程在MDC2026开发者大会发布全国产GPU晶圆“庐山”，耗时3年联合国内伙伴打通从芯片设计到智算集群的全算力链条国产化，推出S6000等十余款新品，最高算力较上代提升5倍，可支撑10万亿参数大模型训练，京东已搭建万卡集群，MUSA开发者规模破百万，同时推出面向普通用户的96GB显存国产显卡。
+
+<FeedbackButtons slug="item:qbitai-520127" />
+
+## <a href="https://www.qbitai.com/2026/12/520116.html" target="_blank" rel="noopener noreferrer">元点机器人达成全球首个5000台消费级人形机器人量产交付，全球首度开放消费级人形机器人量产工厂</a>
+
+*量子位*
+
+12月29日，乐享科技旗下元点机器人于苏州实现全球首批5000台消费级人形机器人M1量产交付，成为全球首个开放自建量产工厂全链路的同赛道企业。其依托全栈自研技术（超7成专利为发明专利）主打家庭端物理AI入口，本次量产及多机协同演示验证了产品可靠性，领跑行业商业化进程。
+
+<FeedbackButtons slug="item:qbitai-520116" />
