@@ -137,15 +137,16 @@ jobs:
           backup=""
 
           accept_snapshot() {
-            wanted_sha=$1
-            actual_sha=$(sha256sum "$target" | cut -d ' ' -f1) || return 1
+            candidate=$1
+            wanted_sha=$2
+            actual_sha=$(sha256sum "$candidate" | cut -d ' ' -f1) || return 1
             if [ "$actual_sha" != "$wanted_sha" ]; then
               echo "fallback SHA 验收失败：expected=$wanted_sha actual=$actual_sha" >&2
               return 1
             fi
             echo "fallback_sha=$actual_sha"
             # 必须走生产真实 loader；JSON 合法但 loader 拒绝时同样回滚。
-            US_MACRO_FALLBACK_PATH="$target" /opt/ai-agent/venv/bin/python - <<'PY' || return 1
+            US_MACRO_FALLBACK_PATH="$candidate" /opt/ai-agent/venv/bin/python - <<'PY' || return 1
           import sys
           sys.path.insert(0, "/opt/ai-agent")
           from deepseek_chat_app import _load_us_macro_fallback, _load_us_quote_fallback
@@ -161,12 +162,14 @@ jobs:
           if [ "$upload" = "true" ]; then
             python3 -m json.tool "$remote_tmp" >/dev/null
             backup="${target}.bak.$(date -u +%Y%m%dT%H%M%SZ)"
-            cp -p "$target" "$backup"
+            if [ -f "$target" ]; then
+              cp -p "$target" "$backup"
+            fi
             chmod 0644 "$remote_tmp"
             mv "$remote_tmp" "$target"
           fi
 
-          if accept_snapshot "$expected_sha"; then
+          if accept_snapshot "$target" "$expected_sha"; then
             echo "fallback_acceptance=ok"
             exit 0
           fi
@@ -176,12 +179,19 @@ jobs:
             exit 1
           fi
 
-          echo "::error::新 fallback 验收失败，恢复备份并重新验收"
+          echo "::error::新 fallback 验收失败，先验收 rollback 副本再原子恢复"
           if [ -f "$backup" ]; then
-            cp -p "$backup" "$target"
             backup_sha=$(sha256sum "$backup" | cut -d ' ' -f1)
-            accept_snapshot "$backup_sha"
-            echo "fallback_rollback=accepted sha=$backup_sha"
+            rollback_tmp=$(mktemp "${target}.rollback.XXXXXX")
+            cp -p "$backup" "$rollback_tmp"
+            if accept_snapshot "$rollback_tmp" "$backup_sha"; then
+              mv "$rollback_tmp" "$target"
+              echo "fallback_rollback=accepted sha=$backup_sha"
+            else
+              rm -f "$rollback_tmp"
+              echo "旧备份验收失败，保留现场且不用它覆盖当前 target" >&2
+              exit 1
+            fi
           else
             rm -f "$target"
           fi

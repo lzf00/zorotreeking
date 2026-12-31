@@ -9,7 +9,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { chmod, copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 import type { TestContext } from "node:test";
 import { parse } from "yaml";
@@ -103,25 +103,58 @@ for (const file of process.argv.slice(2)) {
 }
 `;
 
-const loaderStub = `#!/usr/bin/env node
-import { createHash } from "node:crypto";
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+const mvStub = `#!/usr/bin/env node
+import { appendFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
-const root = process.env.FIXTURE_ROOT;
-const code = readFileSync(0, "utf8");
-const path = process.env.US_MACRO_FALLBACK_PATH;
-const sha = createHash("sha256").update(readFileSync(path)).digest("hex");
-appendFileSync(join(root, "logs/loader.log"), JSON.stringify({ path, sha, code }) + "\\n");
-if (!code.includes("_load_us_macro_fallback") || !code.includes("_load_us_quote_fallback")) {
-  console.error("fixture: production loaders were not called");
-  process.exit(2);
+const args = process.argv.slice(2);
+const source = args.at(-2);
+const target = args.at(-1);
+appendFileSync(join(process.env.FIXTURE_ROOT, "logs/mv.log"), JSON.stringify({ source, target }) + "\\n");
+renameSync(source, target);
+`;
+
+const loaderStub = `#!/usr/bin/env python3
+import ast
+import hashlib
+import json
+import os
+from pathlib import Path
+from typing import Any, Dict, Optional
+
+root = Path(os.environ["FIXTURE_ROOT"])
+backend = Path(__file__).resolve().parents[2] / "deepseek_chat_app.py"
+tree = ast.parse(backend.read_text(encoding="utf-8"), filename=str(backend))
+names = {"_finite_number", "_timestamp_seconds", "_load_us_macro_fallback", "_load_us_quote_fallback"}
+nodes = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name in names]
+if {node.name for node in nodes} != names:
+    raise SystemExit("生产 loader 或其数值依赖缺失")
+module = ast.Module(body=nodes, type_ignores=[])
+ast.fix_missing_locations(module)
+namespace = {
+    "Any": Any,
+    "Dict": Dict,
+    "Optional": Optional,
+    "os": os,
+    "json": json,
+    "__file__": str(backend),
 }
-const consumed = join(root, "loader-failure-consumed");
-if (process.env.FAKE_LOADER_FAIL_ONCE === "1" && !existsSync(consumed)) {
-  writeFileSync(consumed, "failed");
-  console.error("fixture: loader rejected new snapshot");
-  process.exit(1);
+exec(compile(module, str(backend), "exec"), namespace)
+
+macro = namespace["_load_us_macro_fallback"]()
+quotes = namespace["_load_us_quote_fallback"]()
+path = Path(os.environ.get("US_MACRO_FALLBACK_PATH") or backend.parent / "us-market-latest.json")
+sha = hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
+record = {
+    "path": str(path),
+    "sha": sha,
+    "macroLoaded": isinstance(macro, dict),
+    "quoteLoaded": isinstance(quotes, dict),
 }
+with (root / "logs/loader.log").open("a", encoding="utf-8") as handle:
+    handle.write(json.dumps(record, ensure_ascii=False) + "\\n")
+if not isinstance(macro, dict) or not isinstance(quotes, dict):
+    raise SystemExit(1)
+print("loader_acceptance=ok")
 `;
 
 async function fixture(t: TestContext) {
@@ -131,11 +164,16 @@ async function fixture(t: TestContext) {
     "bin", "logs", "scripts", "src/data/us-market-watch", "remote/opt/ai-agent/venv/bin",
   ]) await mkdir(join(root, directory), { recursive: true });
   await copyFile(new URL("../scripts/verify-us-market-snapshot.mjs", import.meta.url), join(root, "scripts/verify-us-market-snapshot.mjs"));
+  await copyFile(
+    new URL("../ops/ai-agent/deepseek_chat_app.py", import.meta.url),
+    join(root, "remote/opt/ai-agent/deepseek_chat_app.py"),
+  );
   for (const [path, source] of Object.entries({
     "bin/git": gitStub,
     "bin/scp": scpStub,
     "bin/ssh": sshStub,
     "bin/sha256sum": shaStub,
+    "bin/mv": mvStub,
     "remote/opt/ai-agent/venv/bin/python": loaderStub,
   })) {
     await writeFile(join(root, path), source);
@@ -186,6 +224,17 @@ async function runStep(root: string, candidate: WorkflowStep, label: string, ext
   };
 }
 
+function runLoader(root: string, snapshotPath?: string) {
+  const env = { ...process.env, FIXTURE_ROOT: root, HOME: root };
+  if (snapshotPath === undefined) delete env.US_MACRO_FALLBACK_PATH;
+  else env.US_MACRO_FALLBACK_PATH = snapshotPath;
+  return spawnSync(join(root, "remote/opt/ai-agent/venv/bin/python"), [], {
+    encoding: "utf8",
+    env,
+    input: "",
+  });
+}
+
 function shouldRun(candidate: WorkflowStep, context: { committed: string; commitOutcome: string }) {
   if (!candidate.if) return true;
   if (candidate.if.includes("steps.commit.outputs.committed")) return context.committed === "true";
@@ -213,6 +262,28 @@ test("美股数据刷新工作流：每天定时 + 手动触发 + 只在有变�
   assert.match(workflow, /contents: write/, "需要写权限才能提交");
 });
 
+test("loader 夹具执行生产 AST，覆盖 typing、有限数和显式/默认文件路径", async (t) => {
+  const { root, oldSnapshot } = await fixture(t);
+  const valid = runLoader(root, join(root, "main-snapshot.json"));
+  assert.equal(valid.status, 0, `${valid.stdout}\n${valid.stderr}`);
+  const defaultPath = runLoader(root);
+  assert.equal(defaultPath.status, 0, `${defaultPath.stdout}\n${defaultPath.stderr}`);
+
+  const invalid = structuredClone(oldSnapshot);
+  invalid.market.indices[0].price = "inf";
+  const invalidPath = join(root, "non-finite.json");
+  await writeFile(invalidPath, JSON.stringify(invalid));
+  const rejected = runLoader(root, invalidPath);
+  assert.notEqual(rejected.status, 0, "生产 _finite_number 必须拒绝非有限行情价");
+  const records = (await readFile(join(root, "logs/loader.log"), "utf8")).trim().split("\n")
+    .map((line) => JSON.parse(line));
+  assert.equal(records.at(-1).macroLoaded, true);
+  assert.equal(records.at(-1).quoteLoaded, false);
+
+  const missing = runLoader(root, join(root, "missing.json"));
+  assert.notEqual(missing.status, 0, "显式路径不存在时真实 loader 必须拒绝");
+});
+
 test("push 成功但 SCP 失败后，重跑没有 commit 也会按 SHA 补偿同步", async (t) => {
   const { root, oldSnapshot, nextSnapshot } = await fixture(t);
   const sync = step("sync", "Sync verified snapshot to production fallback");
@@ -231,9 +302,11 @@ test("push 成功但 SCP 失败后，重跑没有 commit 也会按 SHA 补偿同
     nextSnapshot,
     "重跑必须把 main 已有但生产缺失的快照补齐",
   );
-  const loaderCalls = await readFile(join(root, "logs/loader.log"), "utf8");
-  assert.match(loaderCalls, /_load_us_macro_fallback/, "同步后要调用生产宏观 loader 验收");
-  assert.match(loaderCalls, /_load_us_quote_fallback/, "同步后要调用生产行情 loader 验收");
+  const loaderCalls = (await readFile(join(root, "logs/loader.log"), "utf8")).trim().split("\n")
+    .map((line) => JSON.parse(line));
+  assert.equal(loaderCalls.length, 1);
+  assert.equal(loaderCalls[0].macroLoaded, true, "同步后要实际通过生产宏观 loader");
+  assert.equal(loaderCalls[0].quoteLoaded, true, "同步后要实际通过生产行情 loader");
   const shaReads = await readFile(join(root, "logs/sha.log"), "utf8");
   assert.match(shaReads, /us-market-latest\.json/, "替换后必须重新读生产文件 SHA，不能相信 scp 退出码");
 });
@@ -247,14 +320,30 @@ test("main 与生产 SHA 已一致时不重复 SCP，但仍读回并跑真实 lo
   assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
   assert.deepEqual(await readJson(root, "remote/opt/ai-agent/us-market-latest.json"), nextSnapshot);
   await assert.rejects(readFile(join(root, "logs/scp.log"), "utf8"), { code: "ENOENT" });
-  assert.match(await readFile(join(root, "logs/loader.log"), "utf8"), /_load_us_macro_fallback/);
+  const loader = JSON.parse((await readFile(join(root, "logs/loader.log"), "utf8")).trim());
+  assert.equal(loader.macroLoaded, true);
+  assert.equal(loader.quoteLoaded, true);
 });
 
-test("读回或 loader 验收失败时恢复备份，并用旧好快照重新验收", async (t) => {
+test("远端 fallback 不存在时不备份，也能首次补偿并通过真实 loader", async (t) => {
+  const { root, nextSnapshot } = await fixture(t);
+  await rm(join(root, "remote/opt/ai-agent/us-market-latest.json"));
+  const sync = step("sync", "Sync verified snapshot to production fallback");
+  const result = await runStep(root, sync, "missing-remote");
+  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+  assert.deepEqual(await readJson(root, "remote/opt/ai-agent/us-market-latest.json"), nextSnapshot);
+  const loader = JSON.parse((await readFile(join(root, "logs/loader.log"), "utf8")).trim());
+  assert.equal(loader.macroLoaded, true);
+  assert.equal(loader.quoteLoaded, true);
+});
+
+test("真实 loader 拒绝时先验收同目录 rollback 临时文件，再原子恢复旧快照", async (t) => {
   const { root, oldSnapshot, nextSnapshot } = await fixture(t);
+  const invalidNext = { ...nextSnapshot, macro: { ...nextSnapshot.macro, trends: null } };
+  await writeFile(join(root, "main-snapshot.json"), JSON.stringify(invalidNext, null, 2) + "\n");
   const sync = step("sync", "Sync verified snapshot to production fallback");
   assert.ok(shouldRun(sync, { committed: "true", commitOutcome: "success" }));
-  const result = await runStep(root, sync, "rollback", { FAKE_LOADER_FAIL_ONCE: "1" });
+  const result = await runStep(root, sync, "rollback");
   assert.notEqual(result.status, 0, "新快照验收失败必须让同步失败");
   assert.deepEqual(
     await readJson(root, "remote/opt/ai-agent/us-market-latest.json"),
@@ -264,8 +353,19 @@ test("读回或 loader 验收失败时恢复备份，并用旧好快照重新验
   const loaderCalls = (await readFile(join(root, "logs/loader.log"), "utf8")).trim().split("\n")
   .map((line) => JSON.parse(line));
   assert.equal(loaderCalls.length, 2, "新快照拒绝一次后，必须对恢复的旧快照再验收一次");
-  assert.equal(loaderCalls[0].sha, snapshotSha(nextSnapshot), "第一次验收的是刚替换的新快照");
-  assert.equal(loaderCalls[1].sha, snapshotSha(oldSnapshot), "第二次验收必须发生在旧备份恢复之后");
+  assert.equal(loaderCalls[0].sha, snapshotSha(invalidNext), "第一次验收的是刚替换的新快照");
+  assert.equal(loaderCalls[0].macroLoaded, false, "拒绝必须来自生产 loader，而不是函数名或故障开关");
+  assert.equal(loaderCalls[1].sha, snapshotSha(oldSnapshot), "第二次验收必须读取旧备份内容");
+  assert.equal(loaderCalls[1].macroLoaded, true);
+  assert.equal(loaderCalls[1].quoteLoaded, true);
+  const target = join(root, "remote/opt/ai-agent/us-market-latest.json");
+  assert.equal(dirname(loaderCalls[1].path), dirname(target), "rollback 临时文件必须与目标同目录");
+  assert.match(loaderCalls[1].path, /\.rollback\./, "先验收 rollback 临时文件，而不是直接覆盖 target");
+  const moves = (await readFile(join(root, "logs/mv.log"), "utf8")).trim().split("\n")
+    .map((line) => JSON.parse(line));
+  assert.equal(moves.length, 2, "新快照与 rollback 都应各自只有一次原子 rename");
+  assert.equal(moves[1].source, loaderCalls[1].path, "验收通过的 rollback 临时文件才允许 mv");
+  assert.equal(moves[1].target, target);
 });
 
 test("两个上游失败时恢复旧好快照，不提交本次半成品", async (t) => {
