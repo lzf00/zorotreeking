@@ -1,7 +1,7 @@
 /**
  * 把 src/content/{ai,invest,photo,hike}/*.zh.mdx 翻译成对应 .en.mdx。
  *
- * 增量：sourceHash=sha256(zh + prompt/glossary + 模型 + 后处理实现)，缺失或不同才翻译。
+ * 增量：sourceHash=sha256(zh + rel + prompt/glossary + 模型 + 后处理实现)，缺失或不同才翻译。
  * daily-digest cron 跑完后立即处理新增/修订的 zh 文章（包括人工写的非 digest 文章）。
  * 老文件用 --limit 分批回填；--all 仅为兼容保留，也不能绕过 sourceHash 全量重译。
  *
@@ -141,15 +141,16 @@ async function translationModel(): Promise<string> {
   return model;
 }
 
-function computeSourceHash(srcText: string, model: string): string {
+function computeSourceHash(srcText: string, model: string, rel: string): string {
   return createHash("sha256")
     .update(JSON.stringify({
-      version: 2,
+      version: 3,
       zh: srcText,
+      rel,
       prompt: SYS_PROMPT,
       model,
       postprocessEnglish: postprocessEnglish.toString(),
-      localizeWeeklyEnglish: localizeWeeklyEnglish.toString(),
+      ...(rel.startsWith("ai/weekly-") ? { localizeWeeklyEnglish: localizeWeeklyEnglish.toString() } : {}),
     }))
     .digest("hex");
 }
@@ -192,7 +193,7 @@ async function expectSatisfied(model: string): Promise<boolean> {
       try {
         const src = await fs.readFile(path.join(ROOT, "src", "content", col, f), "utf-8");
         const dst = await fs.readFile(path.join(ROOT, "src", "content", col, f.replace(/\.zh\.mdx$/, ".en.mdx")), "utf-8");
-        if (readSourceHash(dst) === computeSourceHash(src, model)) return true;
+        if (readSourceHash(dst) === computeSourceHash(src, model, `${col}/${f}`)) return true;
         console.log(`[translate] --expect=${EXPECT}：en 镜像缺失 sourceHash 或已过期`);
         return false;
       } catch {
@@ -230,7 +231,8 @@ async function findZhToTranslate(model: string): Promise<TranslationTarget[]> {
       const dstPath = path.join(dir, dstName);
       const src = await fs.readFile(srcPath, "utf-8");
       const contentDate = src.match(/^date:\s*["']?(\d{4}-\d{2}-\d{2})/m)?.[1] ?? "";
-      const sourceHash = computeSourceHash(src, model);
+      const rel = `${col}/${f}`;
+      const sourceHash = computeSourceHash(src, model, rel);
       let currentHash: string | null = null;
       try {
         currentHash = readSourceHash(await fs.readFile(dstPath, "utf-8"));
@@ -238,7 +240,7 @@ async function findZhToTranslate(model: string): Promise<TranslationTarget[]> {
         // en 不存在或不可读都需要重建。
       }
       if (currentHash === sourceHash) continue;
-      targets.push({ srcPath, dstPath, rel: `${col}/${f}`, src, sourceHash, contentDate });
+      targets.push({ srcPath, dstPath, rel, src, sourceHash, contentDate });
     }
   }
   // 内容日期决定新旧的业务顺序；mtime 会被 checkout、触摸文件等无关操作改变。

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { copyFile, mkdir, mkdtemp, readFile, readdir, rm, utimes, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, readdir, rename, rm, utimes, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -242,6 +242,69 @@ test("英文后处理函数实现指纹变化会使镜像失效且重复运行�
   assert.notEqual(sourceHashOf(await readFile(p.en, "utf8")), firstHash);
   await h.runOk();
   assert.equal(h.requests.length, 2, "新后处理实现下重复运行仍应零调用");
+});
+
+test("rel 纳入哈希：digest 重命名为 weekly 必须重译并应用链接本地化", async (t) => {
+  const h = await createHarness(t);
+  const digest = h.paths("digest-rename-to-weekly");
+  const weekly = h.paths("weekly-2026-W52");
+  await writeFile(digest.zh, zhMdx("digest-rename-to-weekly", "正文用于验证双向路径重命名。\n[AI](/ai/)"));
+  await h.runOk();
+  const firstHash = sourceHashOf(await readFile(digest.en, "utf8"));
+  assert.match(await readFile(digest.en, "utf8"), /\]\(\/ai\/\)/);
+
+  await rename(digest.zh, weekly.zh);
+  await rename(digest.en, weekly.en);
+  await h.runOk();
+  assert.equal(h.requests.length, 2, "digest → weekly 的 rel 变化必须使旧哈希失效");
+  const translated = await readFile(weekly.en, "utf8");
+  assert.match(translated, /\]\(\/en\/ai\/\)/);
+  assert.notEqual(sourceHashOf(translated), firstHash);
+});
+
+test("rel 纳入哈希：weekly 重命名为 digest 必须重译并移除链接本地化", async (t) => {
+  const h = await createHarness(t);
+  const weekly = h.paths("weekly-2026-W52");
+  const digest = h.paths("digest-rename-from-weekly");
+  await writeFile(weekly.zh, zhMdx("weekly-2026-W52", "正文用于验证双向路径重命名。\n[AI](/ai/)"));
+  await h.runOk();
+  const firstHash = sourceHashOf(await readFile(weekly.en, "utf8"));
+  assert.match(await readFile(weekly.en, "utf8"), /\]\(\/en\/ai\/\)/);
+
+  await rename(weekly.zh, digest.zh);
+  await rename(weekly.en, digest.en);
+  await h.runOk();
+  assert.equal(h.requests.length, 2, "weekly → digest 的 rel 变化必须使旧哈希失效");
+  const translated = await readFile(digest.en, "utf8");
+  assert.match(translated, /\]\(\/ai\/\)/);
+  assert.doesNotMatch(translated, /\]\(\/en\/ai\/\)/);
+  assert.notEqual(sourceHashOf(translated), firstHash);
+});
+
+test("localizeWeeklyEnglish 指纹只作用于 weekly，规则变化不重译 digest", async (t) => {
+  const h = await createHarness(t);
+  const digest = h.paths("digest-weekly-fingerprint-scope");
+  const weekly = h.paths("weekly-2026-W52");
+  await Promise.all([
+    writeFile(digest.zh, zhMdx("digest-weekly-fingerprint-scope", "正文用于验证指纹作用域。\n[AI](/ai/)")),
+    writeFile(weekly.zh, zhMdx("weekly-2026-W52", "正文用于验证指纹作用域。\n[AI](/ai/)")),
+  ]);
+  await h.runOk();
+  assert.equal(h.requests.length, 2);
+  const digestBefore = await readFile(digest.en, "utf8");
+
+  const linksPath = path.join(h.root, "scripts", "lib", "weekly-links.ts");
+  const links = await readFile(linksPath, "utf8");
+  const changedLinks = links.replace("](/en/$1/", "](/en/$1/?v=2");
+  assert.notEqual(changedLinks, links);
+  await writeFile(linksPath, changedLinks);
+  await h.runOk();
+  assert.equal(h.requests.length, 3, "只允许 weekly 因链接规则变化而重译");
+  assert.match(h.requests[2].user, /translationKey: weekly-2026-W52/);
+  assert.equal(await readFile(digest.en, "utf8"), digestBefore, "digest 内容和 sourceHash 都必须保持不变");
+  assert.match(await readFile(weekly.en, "utf8"), /\]\(\/en\/ai\/\?v=2\)/);
+  await h.runOk();
+  assert.equal(h.requests.length, 3, "新规则下再次运行必须全部幂等");
 });
 
 test("中文删除条目会使英文失效，重译后移除失效链接", async (t) => {
