@@ -22,6 +22,7 @@ import {
   chatLauncherMarkup,
   chatPanelMarkup,
   createBubble,
+  safeSourceUrl,
   updateBubble,
   type Intent,
   type Message,
@@ -44,14 +45,6 @@ function renderMd(text: string): string {
   } catch {
     return "";
   }
-}
-
-function safeSourceUrl(value?: string): string | undefined {
-  const url = value?.trim();
-  if (!url) return undefined;
-  if (/^https?:\/\//i.test(url)) return url;
-  if (/^\/(?!\/)/.test(url)) return url;
-  return undefined;
 }
 
 function toSource(value: unknown): Source | undefined {

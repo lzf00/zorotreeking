@@ -160,10 +160,34 @@ export function chatPanelMarkup(options: PanelOptions = {}): string {
     </div>`;
 }
 
-function sourceMarkup(source: Source, index: number): string {
-  const href = source.url ?? "#";
-  const label = source.title || source.site || source.url || "";
-  return `<a href="${href}" target="_blank" rel="noopener noreferrer" class="zc-source"><span class="zc-source-num">${index + 1}</span><span class="zc-source-name">${label}</span></a>`;
+export function safeSourceUrl(value?: string): string | undefined {
+  const url = value?.trim();
+  if (!url) return undefined;
+  if (/^https?:\/\//i.test(url)) return url;
+  if (/^\/(?!\/)/.test(url)) return url;
+  return undefined;
+}
+
+function createSourceElement(source: Source, index: number): HTMLAnchorElement {
+  const link = document.createElement("a");
+  link.className = "zc-source";
+  link.href = safeSourceUrl(source.url) ?? "#";
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+
+  const number = document.createElement("span");
+  number.className = "zc-source-num";
+  number.textContent = String(index + 1);
+  const label = document.createElement("span");
+  label.className = "zc-source-name";
+  label.textContent = source.title || source.site || source.url || "";
+  link.append(number, label);
+  return link;
+}
+
+function renderSources(wrap: HTMLElement, sources?: Source[]): void {
+  const list = wrap.querySelector<HTMLElement>(".zc-source-list");
+  if (list && sources) list.replaceChildren(...sources.map(createSourceElement));
 }
 
 /** 一条消息的内部标记（不含外层气泡容器） */
@@ -178,12 +202,10 @@ export function bubbleInnerMarkup(msg: Message): string {
   if (msg.reasoning) {
     parts.push(`<details class="zc-reasoning"><summary>💡 思考过程</summary><div class="zc-reasoning-body"></div></details>`);
   }
-  parts.push(`<div class="zc-text${msg.error ? " zc-text--error" : ""}">${msg.html ?? ""}</div>`);
+  parts.push(`<div class="zc-text${msg.error ? " zc-text--error" : ""}"></div>`);
   if (msg.sources && msg.sources.length > 0) {
     parts.push(
-      `<div class="zc-sources"><div class="zc-sources-title">参考来源 · ${msg.sources.length}</div><div class="zc-source-list">${msg.sources
-        .map((source, index) => sourceMarkup(source, index))
-        .join("")}</div></div>`,
+      `<div class="zc-sources"><div class="zc-sources-title">参考来源 · ${msg.sources.length}</div><div class="zc-source-list"></div></div>`,
     );
   }
   return parts.join("");
@@ -203,9 +225,13 @@ export function createBubble(msg: Message): HTMLElement {
   } else {
     const text = wrap.querySelector<HTMLElement>(".zc-text");
     // 流式过程中会频繁重绘，这里只填一次；更新走 updateBubble
-    if (text) text.innerHTML = msg.html ?? "";
+    if (text) {
+      if (msg.error) text.textContent = msg.text;
+      else text.innerHTML = msg.html ?? "";
+    }
     const reasoningBody = wrap.querySelector<HTMLElement>(".zc-reasoning-body");
     if (reasoningBody) reasoningBody.textContent = msg.reasoning ?? "";
+    renderSources(wrap, msg.sources);
     if (!msg.text && !msg.error) wrap.classList.add("zc-msg--pending");
   }
   return wrap;
@@ -227,7 +253,11 @@ export function updateBubble(wrap: HTMLElement, msg: Message): void {
     }
   }
   const text = wrap.querySelector<HTMLElement>(".zc-text");
-  if (text) text.innerHTML = msg.html ?? "";
+  if (text) {
+    if (msg.error) text.textContent = msg.text;
+    else text.innerHTML = msg.html ?? "";
+  }
+  renderSources(wrap, msg.sources);
   wrap.classList.toggle("zc-msg--pending", !msg.text && !msg.error);
 }
 
