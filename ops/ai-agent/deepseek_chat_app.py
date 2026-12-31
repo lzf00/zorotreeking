@@ -1148,31 +1148,62 @@ def search_web(
     return results
 
 
+def _normalize_source_url(value: Any) -> str:
+    """归一化可引用的 http(s) URL：去 UTM/fragment、默认端口和末尾斜杠。"""
+    if not isinstance(value, str) or not value.strip():
+        return ""
+    try:
+        from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+        parsed = urlsplit(value.strip())
+        scheme = parsed.scheme.lower()
+        if scheme not in {"http", "https"} or not parsed.hostname:
+            return ""
+        host = parsed.hostname.lower()
+        if ":" in host and not host.startswith("["):
+            host = f"[{host}]"
+        port = parsed.port
+        if port and not ((scheme == "https" and port == 443) or (scheme == "http" and port == 80)):
+            host = f"{host}:{port}"
+        path = parsed.path or "/"
+        if path != "/":
+            path = path.rstrip("/") or "/"
+        query = sorted(
+            (key, val) for key, val in parse_qsl(parsed.query, keep_blank_values=True)
+            if not key.lower().startswith("utm_")
+        )
+        return urlunsplit((scheme, host, path, urlencode(query), ""))
+    except (TypeError, ValueError):
+        return ""
+
+
 def _normalize_sources(results: List[Dict[str, str]]) -> List[Dict[str, str]]:
-    """网页字段逐项限长；source_id 仅由归一化内容决定，与返回顺序无关。"""
+    """先按归一化 URL 保留首个证据并去重，再应用数量与逐项字段上限。"""
     normalized: List[Dict[str, str]] = []
-    for result in (results or [])[:MAX_SEARCH_RESULTS]:
+    seen_urls = set()
+    for result in results or []:
+        if len(normalized) >= MAX_SEARCH_RESULTS:
+            break
         if not isinstance(result, dict):
             continue
+        canonical_url = _normalize_source_url(result.get("url"))
+        if not canonical_url or canonical_url in seen_urls:
+            continue
+        seen_urls.add(canonical_url)
         item = {
             "title": _bounded_text(result.get("title") or result.get("name"), MAX_SOURCE_TITLE_CHARS),
-            "url": _bounded_text(result.get("url"), MAX_SOURCE_URL_CHARS),
+            "url": _bounded_text(canonical_url, MAX_SOURCE_URL_CHARS),
             "snippet": _bounded_text(result.get("snippet"), MAX_SOURCE_TEXT_CHARS),
             "summary": _bounded_text(result.get("summary"), MAX_SOURCE_TEXT_CHARS),
             "site": _bounded_text(result.get("site") or result.get("siteName"), MAX_SOURCE_SITE_CHARS),
             "date": _bounded_text(result.get("date") or result.get("datePublished"), MAX_SOURCE_DATE_CHARS),
         }
-        raw_url = result.get("url")
-        # ID 在字段截断前计算，避免超长同前缀 URL 被误当成同一引用。
-        identity = raw_url if isinstance(raw_url, str) and raw_url else "\n".join(
-            str(result.get(key) or "") for key in ("title", "name", "summary", "snippet")
-        )
         issued_id = result.get("source_id")
         if isinstance(issued_id, str) and re.fullmatch(r"src-[0-9a-f]{16}", issued_id):
-            # search_web 的原始响应映射不包含此字段；这里只让内部二次限长保持幂等。
+            # 原始搜索映射不接收外部 ID；内部二次限长保持已签发 ID。
             item["source_id"] = issued_id
         else:
-            item["source_id"] = "src-" + hashlib.sha256(identity.encode("utf-8")).hexdigest()[:16]
+            # 在输出截断前对完整规范 URL 签名，UTM 变体共享同一稳定身份。
+            item["source_id"] = "src-" + hashlib.sha256(canonical_url.encode("utf-8")).hexdigest()[:16]
         normalized.append(item)
     return normalized
 
@@ -1257,10 +1288,13 @@ def _scan_citations(
 
         if close >= 0:
             token = text[start + 1:close]
-            if len(token) <= 80 and "\n" not in token and "\r" not in token:
+            if "\n" in token or "\r" in token:
+                # 引用不允许跨行；整段方括号文本只是普通内容，不能吞掉后半段。
+                output.append(text[start:close + 1])
+            elif len(token) <= 80:
                 append_complete(start, close + 1, token)
-            elif token.startswith("src-") or (token[:1] in "123456789" and token.split("\n", 1)[0].split("\r", 1)[0].isdigit()):
-                # 超长/跨行的类引用同样按无效引用处理。
+            elif token.startswith("src-") or re.fullmatch(r"[1-9]\d*", token):
+                # 超长的类引用仍按无效引用处理。
                 pass
             else:
                 output.append(text[start:close + 1])
@@ -1271,10 +1305,8 @@ def _scan_citations(
         newline_positions = [pos for pos in (tail.find("\n"), tail.find("\r")) if pos >= 0]
         if newline_positions:
             newline = min(newline_positions)
-            token = tail[:newline]
-            if not is_partial_candidate(token):
-                output.append(text[start:start + 1 + newline])
-            # 换行只终止候选，不吞掉换行及其后的正常文本。
+            # 换行证明 '[' 不属于合法引用，连同普通前缀一起原样放行。
+            output.append(text[start:start + 1 + newline])
             cursor = start + 1 + newline
             continue
         if len(tail) > 80:
@@ -2001,6 +2033,9 @@ def _load_site_knowledge() -> str:
     except Exception as exc:
         print(f"[site-knowledge] load failed: {exc.__class__.__name__}")
         return _site_knowledge_cache["text"] or ""
+    if not text:
+        # 非法 schema/渲染结果不能覆盖 last-known-good，也不能写入空 TTL 缓存。
+        return _site_knowledge_cache["text"] or ""
     _site_knowledge_cache["text"] = text
     _site_knowledge_cache["ts"] = now_ts
     return text
@@ -2057,14 +2092,21 @@ async def chat(req: ChatRequest, request: Request):
     if rejected_reason or not resolved_model:
         return _error_response(400, rejected_reason or "unknown_model", "The requested model cannot be used", request)
 
+    current_fp = _visitor_fingerprint(request)
+    owner = session_owners.get(sid)
+    if (
+        (owner is not None and not hmac.compare_digest(owner, current_fp))
+        or (owner is None and bool(sessions.get(sid)))
+    ):
+        return _error_response(403, "session_forbidden", "Session does not belong to this visitor", request)
+
     # ── 合规：先做敏感词过滤，命中则直接拒绝并记录 ──
     hits = check_sensitive(req.message or "")
     if hits:
-        fp = _visitor_fingerprint(request)
         ip = _visitor_ip(request) or ""
         ua = request.headers.get("user-agent", "")
         record_filtered_chat(
-            fingerprint=fp, ip=ip, ua=ua,
+            fingerprint=current_fp, ip=ip, ua=ua,
             content=req.message or "",
             hits=hits,
             model=req.model,
@@ -2083,7 +2125,7 @@ async def chat(req: ChatRequest, request: Request):
     ]
     if _validate_history(history, req.message):
         return _error_response(400, "history_limit", "Session history limit exceeded", request)
-    session_owners[sid] = _visitor_fingerprint(request)
+    session_owners[sid] = current_fp
 
     # 联网搜索（仅当用户开启且后端配置了 key 时生效）→ 多源召集：意图分类 + 行情 + 网搜
     sources: List[Dict[str, str]] = []
@@ -2800,6 +2842,10 @@ async def chat_clear(req: Request):
     except Exception:
         sid = ""
     if sid and sid in sessions:
+        owner = session_owners.get(sid)
+        current_fp = _visitor_fingerprint(req)
+        if owner is None or not hmac.compare_digest(owner, current_fp):
+            return _error_response(403, "session_forbidden", "Session does not belong to this visitor", req)
         del sessions[sid]
         return {"ok": True, "cleared": True}
     return {"ok": True, "cleared": False}

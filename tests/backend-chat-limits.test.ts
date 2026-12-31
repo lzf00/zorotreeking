@@ -21,10 +21,11 @@ test("公共聊天后端保留既有限制与 SSE 行为", () => {
   runPython(String.raw`
 import runpy
 import hashlib
+import hmac
 import unittest
 
 ns = runpy.run_path(${JSON.stringify(PYTHON_TEST)})
-ns["FUNCTIONS"].update({"_bounded_text", "_citation_metadata", "_normalize_sources", "_scan_citations", "validate_citations"})
+ns["FUNCTIONS"].update({"_bounded_text", "_citation_metadata", "_normalize_source_url", "_normalize_sources", "_scan_citations", "validate_citations"})
 ns["CONSTANTS"].update({
     "WEB_SEARCH_COUNT",
     "MAX_SEARCH_RESULTS", "MAX_SOURCE_DATE_CHARS", "MAX_SOURCE_SITE_CHARS",
@@ -35,11 +36,19 @@ def load_backend(*args, **kwargs):
     backend = original_load(*args, **kwargs)
     backend.update({
         "hashlib": hashlib,
+        "hmac": hmac,
         "session_owners": {},
         "_build_system_prompt": lambda prompt="": "",
     })
     return backend
 original_load.__globals__["load_backend"] = load_backend
+original_run_chat = ns["run_chat"]
+def run_chat(backend, *args, **kwargs):
+    # 旧限制用例手工注入历史时，显式标记为默认 visitor 所有。
+    for sid in backend["sessions"]:
+        backend["session_owners"].setdefault(sid, "visitor")
+    return original_run_chat(backend, *args, **kwargs)
+original_load.__globals__["run_chat"] = run_chat
 suite = unittest.TestSuite()
 loader = unittest.TestLoader()
 for case_name in ("ChatValidationTest", "ProviderPolicyTest"):
@@ -76,12 +85,15 @@ ns["FUNCTIONS"].update({
     "_bounded_text",
     "_build_system_prompt",
     "_citation_metadata",
+    "_load_site_knowledge",
     "_normalize_retrieval_chunks",
+    "_normalize_source_url",
     "_normalize_sources",
     "_private_query_metadata",
     "_render_site_knowledge",
     "_scan_citations",
     "build_search_context",
+    "chat_clear",
     "data_delete",
     "record_search_call",
     "request_validation_error",
@@ -100,10 +112,13 @@ ns["CONSTANTS"].update({
     "MAX_SOURCE_TITLE_CHARS",
     "MAX_SOURCE_URL_CHARS",
     "CHAT_METADATA_RETENTION_SECONDS",
+    "SITE_KNOWLEDGE_URL",
     "INTENT_GENERAL",
     "_query_hash_day",
     "_query_hash_salt",
     "_query_salt_lock",
+    "_site_knowledge_cache",
+    "_SITE_KNOWLEDGE_TTL",
     "session_owners",
 })
 # upload's FastAPI default is irrelevant to this AST host; remove it so no framework import occurs.
@@ -115,6 +130,7 @@ original_load = ns["load_backend"]
 def load_backend(*args, **kwargs):
     backend = original_load(*args, **kwargs)
     real_system_prompt = backend.get("_build_system_prompt")
+    real_site_load = backend.get("_load_site_knowledge")
     backend.update({
         "hashlib": hashlib,
         "hmac": hmac,
@@ -133,6 +149,7 @@ def load_backend(*args, **kwargs):
     })
     # Keep the small legacy fixture; security tests opt into the real prompt builder.
     backend["_real_build_system_prompt"] = real_system_prompt
+    backend["_real_load_site_knowledge"] = real_site_load
     backend["_build_system_prompt"] = lambda prompt="": ""
     return backend
 
@@ -146,6 +163,132 @@ consume = ns["consume"]
 
 
 class RagPrivacyTest(unittest.TestCase):
+    def test_chat_and_clear_require_the_existing_session_owner(self):
+        backend = load_backend()
+        backend["_visitor_fingerprint"] = lambda request: request.client.host
+        backend["session_owners"] = {"session-a": "198.51.100.8"}
+        private_history = [{"role": "user", "content": "private history"}]
+        backend["sessions"] = {"session-a": private_history}
+        response = run_chat(backend, request=FakeRequest(ip="203.0.113.10"))
+        self.assertIsInstance(response, FakeJSONResponse)
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.content["code"], "session_forbidden")
+        self.assertEqual(response.content["request_id"], "req-test-123")
+        self.assertEqual(backend["_provider_calls"], [])
+        self.assertEqual(backend["session_owners"]["session-a"], "198.51.100.8")
+        self.assertIs(backend["sessions"]["session-a"], private_history)
+
+        class ClearRequest(FakeRequest):
+            async def json(self):
+                return {"session_id": "session-a"}
+
+        backend = load_backend()
+        backend["_visitor_fingerprint"] = lambda request: request.client.host
+        backend["session_owners"] = {"session-a": "198.51.100.8"}
+        backend["sessions"] = {"session-a": private_history}
+        response = asyncio.run(backend["chat_clear"](ClearRequest(ip="203.0.113.10")))
+        self.assertIsInstance(response, FakeJSONResponse)
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.content["code"], "session_forbidden")
+        self.assertEqual(backend["sessions"]["session-a"], private_history)
+
+        response = asyncio.run(backend["chat_clear"](ClearRequest(ip="198.51.100.8")))
+        self.assertEqual(response, {"ok": True, "cleared": True})
+        self.assertNotIn("session-a", backend["sessions"])
+
+    def test_sources_deduplicate_normalized_utm_urls_before_limit(self):
+        backend = load_backend()
+        backend["MAX_SEARCH_RESULTS"] = 2
+        first = {
+            "title": "First evidence", "url": "https://Example.COM:443/path/?utm_source=news&b=2&a=1#section",
+            "snippet": "keep this evidence",
+        }
+        duplicate = {
+            "title": "Must not overwrite", "url": "https://example.com/path?a=1&b=2&utm_campaign=x",
+            "summary": "duplicate body",
+        }
+        second = {"title": "Second evidence", "url": "https://example.com/other?utm_medium=social"}
+        third = {"title": "Third evidence", "url": "https://example.com/third"}
+        sources = backend["_normalize_sources"]([first, duplicate, second, third])
+        self.assertEqual([source["title"] for source in sources], ["First evidence", "Second evidence"])
+        self.assertEqual(sources[0]["snippet"], "keep this evidence")
+        self.assertNotIn("Must not overwrite", json.dumps(sources))
+        self.assertEqual(len(sources), 2, "去重后的第二条唯一证据必须填满限额")
+        variant_only = backend["_normalize_sources"]([duplicate])
+        self.assertEqual(variant_only[0]["source_id"], sources[0]["source_id"])
+        self.assertEqual(backend["_normalize_sources"](sources), sources)
+        _, cited = backend["validate_citations"]("首条[1]，次条[2]", sources)
+        self.assertEqual(cited, [sources[0]["source_id"], sources[1]["source_id"]])
+        by_id = {source["source_id"]: source["title"] for source in sources}
+        self.assertEqual(by_id[cited[0]], "First evidence")
+        self.assertEqual(by_id[cited[1]], "Second evidence")
+
+    def test_scanner_abnormal_paths_preserve_plain_text_without_residue(self):
+        backend = load_backend()
+        sources = backend["_normalize_sources"]([
+            {"title": "Fake", "url": "https://example.invalid/fact"},
+        ])
+        cases = [
+            ("换行[1\n后]续", "换行[1\n后]续"),
+            ("换行[src-zzz\r\n后]续", "换行[src-zzz\r\n后]续"),
+            ("嵌套[说明[1]尾", "嵌套[说明[1]尾"),
+            ("非法[src-zz]普通文本", "非法普通文本"),
+            ("尾部[1", "尾部"),
+            ("普通[0]与[说明]", "普通[0]与[说明]"),
+        ]
+        for text, expected in cases:
+            for split in range(len(text) + 1):
+                with self.subTest(text=text, split=split):
+                    first, pending, _ = backend["_scan_citations"](text[:split], sources)
+                    second, rest, _ = backend["_scan_citations"](
+                        pending + text[split:], sources, final=True,
+                    )
+                    self.assertEqual(rest, "")
+                    self.assertEqual(first + second, expected)
+        emitted, pending, _ = backend["_scan_citations"]("前文[1", sources)
+        self.assertEqual((emitted, pending), ("前文", "[1"))
+
+    def test_invalid_site_knowledge_never_replaces_last_known_good(self):
+        def knowledge_payload(title="Good snapshot"):
+            return {
+                "schema_version": 1, "content_date": "2026-12-31", "language": "zh-CN",
+                "license": {"name": "All rights reserved", "url": "https://example.invalid/terms/"},
+                "site": {"title": title, "tagline": "tag", "description": "desc", "url": "https://example.invalid"},
+                "sections": {}, "other_pages": [],
+            }
+
+        class Response:
+            def __init__(self, value):
+                self.value = value
+            def raise_for_status(self):
+                return None
+            def json(self):
+                return self.value
+
+        backend = load_backend()
+        backend["_site_knowledge_cache"] = {"text": "", "ts": 0.0}
+        backend["_SITE_KNOWLEDGE_TTL"] = 60
+        responses = [Response(knowledge_payload()), Response({**knowledge_payload("Bad"), "schema_version": 999})]
+        calls = []
+        def get(*args, **kwargs):
+            calls.append(True)
+            return responses.pop(0)
+        backend["requests"] = types.SimpleNamespace(get=get)
+        backend["SITE_KNOWLEDGE_URL"] = "https://example.invalid/site-knowledge.json"
+        first = backend["_real_load_site_knowledge"]()
+        self.assertIn("Good snapshot", first)
+        backend["time"].now += 61
+        self.assertEqual(backend["_real_load_site_knowledge"](), first)
+        self.assertEqual(backend["_site_knowledge_cache"]["text"], first)
+        self.assertNotEqual(backend["_site_knowledge_cache"]["text"], "")
+        self.assertEqual(len(calls), 2)
+
+        empty = load_backend()
+        empty["_site_knowledge_cache"] = {"text": "", "ts": 0.0}
+        empty["requests"] = types.SimpleNamespace(get=lambda *args, **kwargs: Response({"invalid": True}))
+        self.assertEqual(empty["_real_load_site_knowledge"](), "")
+        self.assertEqual(empty["_site_knowledge_cache"], {"text": "", "ts": 0.0})
+
     def run_chunked_citations(self, chunks):
         backend = load_backend()
         raw_source = {"title": "Fake", "url": "https://example.invalid/fact"}
@@ -261,12 +404,12 @@ class RagPrivacyTest(unittest.TestCase):
 
         raw = [{
             "title": "TITLE-TOO-LONG",
-            "url": "https://example.invalid/" + "u" * 40,
+            "url": "https://example.invalid/" + label + "/" + "u" * 40,
             "snippet": "snippet-too-long",
             "summary": "summary-too-long",
             "site": "site-too-long",
             "date": "2026-12-31T12:00:00Z",
-        }] * 3
+        } for label in ("one", "two", "three")]
         sources = backend["_normalize_sources"](raw)
         self.assertEqual(len(sources), 2)
         for source in sources:
