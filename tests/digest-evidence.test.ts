@@ -181,6 +181,76 @@ test("合法单位别名替换仍通过：GPU、倍、百分比、pp 与 count",
   }
 });
 
+test("货币和时间单位不得被省略或跨义改写", async () => {
+  const cases = [
+    {
+      excerpt: "The training run cost $8 million.",
+      output: "这次训练花费了 8 亿美元。",
+    },
+    {
+      excerpt: "The method uses 8 GPUs.",
+      output: "训练持续 8 年。",
+    },
+  ];
+  const results: SummaryResult[] = [];
+  for (const { excerpt, output } of cases) {
+    results.push(await summarizeSafe(`Title: Evidence Paper\n\nAbstract:\n${excerpt}`, "paper", excerpt, {
+      title: "Evidence Paper",
+      summarize: async () => output,
+    }));
+  }
+  assert.deepEqual(results.map((result) => result.ok), [false, false]);
+  assert.deepEqual(results.map((result) => result.summaryKind), ["source-excerpt", "source-excerpt"]);
+});
+
+test("无单位数字不能匹配 GPU、年、美元或未知单位", async () => {
+  const cases = [
+    { excerpt: "The method uses 8 GPUs.", output: "数量为 8。" },
+    { excerpt: "Training lasted 8 years.", output: "持续值为 8。" },
+    { excerpt: "The price is $8.", output: "价格为 8。" },
+    { excerpt: "The method uses 8 GPUs.", output: "训练持续 8 光年。" },
+    { excerpt: "The report lists 8 counts.", output: "报告有 8 未知单位)。" },
+    { excerpt: "The dataset has 8 million rows.", output: "数据集有 8 百万亿行。" },
+  ];
+  const results: SummaryResult[] = [];
+  for (const { excerpt, output } of cases) {
+    results.push(await summarizeSafe(`Title: Evidence Paper\n\nAbstract:\n${excerpt}`, "paper", excerpt, {
+      title: "Evidence Paper",
+      summarize: async () => output,
+    }));
+  }
+  assert.deepEqual(results.map((result) => result.ok), [false, false, false, false, false, false]);
+});
+
+test("时间、数量级、货币及通用 count 的合法别名仍可回溯", async () => {
+  const cases = [
+    {
+      excerpt: "The run lasted 1 year, 2 months, 3 days, 4 weeks, 5 hours, 6 minutes and 7 seconds.",
+      output: "运行持续 1 年、2 个月、3 天、4 周、5 小时、6 分钟和 7 秒。",
+    },
+    {
+      excerpt: "The dataset has 1 thousand rows, 2 million rows and 3 billion rows.",
+      output: "数据集包含 1 千行、2 百万行和 3 十亿行。",
+    },
+    {
+      excerpt: "The training run cost $8 million.",
+      output: "这次训练花费了 8 百万美元。",
+    },
+    {
+      excerpt: "The report lists 8 counts.",
+      output: "报告数量为 8。",
+    },
+  ];
+  for (const { excerpt, output } of cases) {
+    const result = await summarizeSafe(`Title: Evidence Paper\n\nAbstract:\n${excerpt}`, "paper", excerpt, {
+      title: "Evidence Paper",
+      summarize: async () => output,
+    });
+    assert.equal(result.ok, true, output);
+    assert.equal(result.summaryKind, "llm");
+  }
+});
+
 test("空输出与异常共用有标记的原文 fallback", async (t) => {
   t.mock.method(console, "warn", () => {});
   const excerpt = "A reproducible benchmark with public code.";

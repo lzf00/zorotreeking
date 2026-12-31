@@ -169,21 +169,47 @@ type NumericEvidence = { value: string; unit: string };
 
 function canonicalNumericUnit(value: string): string {
   const unit = value.toLowerCase().replace(/\s+/g, " ").trim();
-  if (/^(?:%|％|percent|percentage|百分比)$/.test(unit)) return "percent";
-  if (/^(?:pp|percentage points?|个百分点)$/.test(unit)) return "pp";
-  if (/^(?:x|×|倍|倍数)$/.test(unit)) return "x";
-  if (/^gpus?$/.test(unit)) return "gpu";
-  if (/^tpus?$/.test(unit)) return "tpu";
-  if (/^(?:counts?|个|张|篇|次|种|款|台|座|组|名|位)$/.test(unit)) return "count";
-  return unit.replace(/s$/, "");
+  const aliases: Record<string, string> = {
+    "%": "percent", "％": "percent", percent: "percent", percentage: "percent", "百分比": "percent",
+    pp: "pp", "percentage point": "pp", "percentage points": "pp", "百分点": "pp", "个百分点": "pp",
+    x: "x", "×": "x", "倍": "x", "倍数": "x",
+    gpu: "gpu", gpus: "gpu", tpu: "tpu", tpus: "tpu",
+    count: "count", counts: "count", "计数": "count", "个": "count", "张": "count", "篇": "count",
+    "次": "count", "种": "count", "款": "count", "台": "count", "座": "count", "组": "count", "名": "count", "位": "count",
+    year: "year", years: "year", yr: "year", yrs: "year", "年": "year",
+    month: "month", months: "month", "月": "month",
+    day: "day", days: "day", "日": "day", "天": "day",
+    week: "week", weeks: "week", wk: "week", wks: "week", "周": "week", "星期": "week",
+    hour: "hour", hours: "hour", hr: "hour", hrs: "hour", "小时": "hour",
+    minute: "minute", minutes: "minute", min: "minute", mins: "minute", "分钟": "minute",
+    second: "second", seconds: "second", sec: "second", secs: "second", "秒": "second",
+    thousand: "thousand", thousands: "thousand", "千": "thousand", "千行": "thousand",
+    million: "million", millions: "million", "百万": "million", "百万行": "million",
+    billion: "billion", billions: "billion", "十亿": "billion", "十亿行": "billion",
+    "亿": "hundred-million",
+    usd: "usd", "$": "usd", dollar: "usd", dollars: "usd", "美元": "usd",
+    yuan: "yuan", cny: "yuan", rmb: "yuan", "¥": "yuan", "￥": "yuan", "元": "yuan",
+    "€": "eur", eur: "eur", "£": "gbp", gbp: "gbp",
+    "百万美元": "million-usd", "million dollar": "million-usd", "million dollars": "million-usd",
+    "亿美元": "hundred-million-usd", "billion dollar": "billion-usd", "billion dollars": "billion-usd",
+    "thousand dollar": "thousand-usd", "thousand dollars": "thousand-usd",
+  };
+  // 未识别单位必须原样保留，不能丢弃或擅自单数化后放行。
+  return aliases[unit] ?? value.trim();
 }
 
 function numericEvidence(text: string): NumericEvidence[] {
   const evidence: NumericEvidence[] = [];
-  const re = /([+-]?(?:\d[\d,]*(?:\.\d+)?|\.\d+))(?:\s*(?:张|个|篇|次|种|款|台|座|组|名|位)?\s*(percentage\s+points?|个百分点|百分比|percent(?:age)?|pp\b|倍数?|倍|×|个|张|篇|次|种|款|台|座|组|名|位|%|％|[a-zA-Z]+))?/gi;
+  const re = /([+-]?)([$€£¥￥])?\s*(\d[\d,]*(?:\.\d+)?|\.\d+)(?:\s*(?:张|个|篇|次|种|款|台|座|组|名|位)?\s*(percentage\s+points?|million\s+dollars?|billion\s+dollars?|thousand\s+dollars?|[\p{Script=Han}]+?(?=$|[^\p{Script=Han}]|[和与的])|pp\b|[a-zA-Z]+|%|％|×))?/giu;
   for (const match of text.matchAll(re)) {
-    const value = match[1].replace(/,/g, "");
-    const unit = canonicalNumericUnit(match[2] ?? "");
+    const value = `${match[1]}${match[3]}`.replace(/,/g, "");
+    const currency = canonicalNumericUnit(match[2] ?? "");
+    const numericUnit = canonicalNumericUnit(match[4] ?? "");
+    const unit = currency && numericUnit
+      ? numericUnit === currency || numericUnit.endsWith(`-${currency}`)
+        ? numericUnit
+        : `${numericUnit}-${currency}`
+      : currency || numericUnit;
     evidence.push({ value, unit });
   }
   return evidence;
@@ -195,7 +221,9 @@ function hasTraceableNumericEvidence(summary: string, source: string): boolean {
   return numericEvidence(summary).every((entry) => {
     const sameNumber = sourceEvidence.filter((candidate) => candidate.value === entry.value);
     if (sameNumber.length === 0) return false;
-    return !entry.unit || sameNumber.some((candidate) => candidate.unit === entry.unit);
+    return sameNumber.some((candidate) => entry.unit
+      ? candidate.unit === entry.unit
+      : !candidate.unit || candidate.unit === "count");
   });
 }
 
