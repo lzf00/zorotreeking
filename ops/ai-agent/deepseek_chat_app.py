@@ -12,6 +12,7 @@ import re
 import os
 import queue
 import secrets
+import socket
 import sqlite3
 import sys
 import threading
@@ -900,6 +901,14 @@ def _settle_token_budget(reservation: Dict[str, int], actual: int) -> None:
             )
 
 
+def _release_token_budget(reservation: Dict[str, int]) -> None:
+    """Release a reservation only when the provider was never entered."""
+    global _token_budget_used
+    with _token_budget_lock:
+        if _token_budget_day == reservation["day"]:
+            _token_budget_used = max(0, _token_budget_used - reservation["amount"])
+
+
 def extract_text_from_pdf(data: bytes) -> str:
     from pypdf import PdfReader
     reader = PdfReader(BytesIO(data))
@@ -1309,9 +1318,8 @@ def _scan_citations(
             output.append(text[start:start + 1 + newline])
             cursor = start + 1 + newline
             continue
-        if len(tail) > 80:
-            if not is_partial_candidate(tail):
-                output.append(text[start:])
+        if len(tail) > 80 and not is_partial_candidate(tail):
+            output.append(text[start:])
             break
         if is_partial_candidate(tail):
             if final:
@@ -1487,6 +1495,40 @@ def _provider_post(
         raise
 
 
+def _shutdown_provider_socket(response: Any) -> None:
+    """Interrupt a blocked raw read when Response.close() alone is insufficient."""
+    raw = getattr(response, "raw", None)
+    fp = getattr(raw, "_fp", None)
+    socket_io = getattr(fp, "fp", None)
+    candidates = (
+        getattr(socket_io, "_sock", None),
+        getattr(raw, "_sock", None),
+        getattr(raw, "socket", None),
+        socket_io,
+        raw,
+        fp,
+    )
+    seen = set()
+    for candidate in candidates:
+        if candidate is None or id(candidate) in seen:
+            continue
+        seen.add(id(candidate))
+        shutdown = getattr(candidate, "shutdown", None)
+        if not callable(shutdown):
+            continue
+        try:
+            shutdown(socket.SHUT_RDWR)
+        except Exception:
+            pass
+        close = getattr(candidate, "close", None)
+        if callable(close):
+            try:
+                close()
+            except Exception:
+                pass
+        return
+
+
 def _next_provider_chunk(iterator: Any, deadline: Optional[float]) -> Tuple[bool, Any]:
     """Bound one blocking next(); never join a thread that outlives the deadline."""
     deadline = deadline if deadline is not None else time.monotonic() + PROVIDER_OVERALL_TIMEOUT
@@ -1539,6 +1581,10 @@ def _iter_provider_lines(response, deadline: Optional[float]):
         _check_provider_deadline(deadline)
         if buffered:
             yield bytes(buffered).rstrip(b"\r")
+    except ProviderError as exc:
+        if exc.code == "provider_timeout":
+            _shutdown_provider_socket(response)
+        raise
     finally:
         close = getattr(response, "close", None)
         if close:
@@ -2279,6 +2325,9 @@ async def chat(req: ChatRequest, request: Request):
                 answer_text, cited_ids = validate_citations("".join(content_buf), sources)
             except Exception as exc:
                 public = _public_provider_error(exc)
+                if public.code == "provider_busy" and token_reservation is not None:
+                    _release_token_budget(token_reservation)
+                    token_reservation = None
                 err_msg = public.code
                 error_event = {
                     "type": "error",

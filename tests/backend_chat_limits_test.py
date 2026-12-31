@@ -45,7 +45,9 @@ FUNCTIONS = {
     "_resolve_requested_model",
     "_retry_delay",
     "_retryable_provider_error",
+    "_scan_citations",
     "_settle_token_budget",
+    "_shutdown_provider_socket",
     "_stream_openai",
     "_validate_attachments",
     "_validate_history",
@@ -185,7 +187,9 @@ def load_backend(*, provider_handler=None, provider_failures=None):
         "Union": Union,
         "asyncio": asyncio,
         "base64": __import__("base64"),
+        "hmac": __import__("hmac"),
         "queue": __import__("queue"),
+        "socket": __import__("socket"),
         "json": json,
         "os": types.SimpleNamespace(getenv=lambda key, default="": {"FAKE_KEY": "fake-key"}.get(key, default)),
         "re": re,
@@ -224,9 +228,11 @@ def load_backend(*, provider_handler=None, provider_failures=None):
         "record_filtered_chat": lambda **kwargs: None,
         "record_llm_call": lambda **kwargs: None,
         "_build_system_prompt": lambda prompt=None: prompt or "system",
-        "_normalize_sources": lambda sources: sources,
+        "_normalize_sources": lambda sources: [
+            {**source, "source_id": source.get("source_id", f"src-test{index}")}
+            for index, source in enumerate(sources, 1)
+        ],
         "_citation_metadata": lambda source: source,
-        "_scan_citations": lambda text, sources, final=False: (text, "", []),
         "validate_citations": lambda text, sources: (text, []),
         "_visitor_fingerprint": lambda request: "visitor",
         "gather_context": lambda query, session_id: ("", [], {}),
@@ -393,6 +399,7 @@ class ChatValidationTest(unittest.TestCase):
             {"role": "system", "content": "system"},
             {"role": "user", "content": "old"},
         ]
+        self.backend["session_owners"][sid] = "visitor"
         response = run_chat(self.backend)
         self.assert_public_error(response, 400, "history_limit")
 
@@ -402,6 +409,7 @@ class ChatValidationTest(unittest.TestCase):
             {"role": "system", "content": "system"},
             {"role": "assistant", "content": "12345678"},
         ]
+        self.backend["session_owners"][sid] = "visitor"
         response = run_chat(self.backend)
         self.assert_public_error(response, 400, "history_limit")
 
@@ -520,6 +528,27 @@ class ChatValidationTest(unittest.TestCase):
         self.assertIn("fake context", provider_messages[-1]["content"])
         self.assertNotIn("fake context", json.dumps(history))
 
+    def test_long_citation_candidate_stays_pending_across_chunks(self):
+        sources = [{"source_id": "src-valid"}]
+        first = "before [src-" + "a" * 90
+        visible, pending, cited = self.backend["_scan_citations"](first, sources)
+        self.assertEqual(visible, "before ")
+        self.assertEqual(pending, "[src-" + "a" * 90)
+        self.assertEqual(cited, [])
+
+        visible, pending, cited = self.backend["_scan_citations"](pending + "bbbb]after", sources)
+        self.assertEqual(visible, "after")
+        self.assertEqual(pending, "")
+        self.assertEqual(cited, [])
+        final_visible, final_pending, _ = self.backend["_scan_citations"](first + "bbbb]after", sources, final=True)
+        self.assertEqual(final_visible, "before after")
+        self.assertEqual(final_pending, "")
+
+        ordinary = "ordinary [" + "x" * 100 + " tail"
+        visible, pending, _ = self.backend["_scan_citations"](ordinary, sources)
+        self.assertEqual(visible, ordinary)
+        self.assertEqual(pending, "")
+
     def test_retry_usage_is_accumulated_in_stats_and_budget(self):
         attempts = []
         backend = None
@@ -599,6 +628,28 @@ class ChatValidationTest(unittest.TestCase):
         reservation = backend["_reserve_token_budget"](25)
         backend["_settle_token_budget"](reservation, 0)
         self.assertEqual(backend["_token_budget_used"], 25)
+
+    def test_provider_busy_releases_reservation_without_calling_handler(self):
+        handler_calls = []
+
+        def handler(cfg, key, messages, **kwargs):
+            handler_calls.append(True)
+            yield "content", "must not run"
+
+        backend = load_backend(provider_failures=handler)
+        semaphore = threading.BoundedSemaphore(1)
+        semaphore.acquire()
+        backend["_provider_semaphore"] = semaphore
+        self.addCleanup(semaphore.release)
+        raw, events = consume(run_chat(backend))
+        error = next(event for event in events if event.get("type") == "error")
+        self.assertEqual(error["code"], "provider_busy")
+        self.assertEqual(handler_calls, [])
+        self.assertEqual(backend["_token_budget_used"], 0)
+        self.assertEqual(
+            [message["role"] for message in backend["sessions"]["session-a"]],
+            ["user"],
+        )
 
 
 class ProviderPolicyTest(unittest.TestCase):
@@ -780,6 +831,83 @@ class ProviderPolicyTest(unittest.TestCase):
             list(backend["call_model_stream"]([], "fake")),
             [("content", "released")],
         )
+
+    def test_timeout_shuts_down_raw_socket_when_response_close_cannot_unblock(self):
+        backend = load_backend(provider_failures=lambda *args, **kwargs: iter(()))
+        real_time = __import__("time")
+        backend["time"] = real_time
+        backend["PROVIDER_OVERALL_TIMEOUT"] = 0.05
+        backend["PROVIDER_MAX_ATTEMPTS"] = 1
+        release_reader = threading.Event()
+        reader_stopped = threading.Event()
+        reader_alive = threading.Event()
+        self.addCleanup(release_reader.set)
+
+        class RawSocket:
+            shutdown_called = False
+            close_called = False
+
+            def shutdown(self, how):
+                self.shutdown_called = how == backend["socket"].SHUT_RDWR
+                release_reader.set()
+
+            def close(self):
+                self.close_called = True
+
+        raw_socket = RawSocket()
+
+        class BlockingResponse:
+            close_called = False
+
+            def __init__(self):
+                self.raw = types.SimpleNamespace(
+                    _fp=types.SimpleNamespace(fp=types.SimpleNamespace(_sock=raw_socket)),
+                )
+
+            def iter_content(self, chunk_size=8192):
+                reader_alive.set()
+                try:
+                    release_reader.wait()
+                    if False:
+                        yield b""
+                finally:
+                    reader_alive.clear()
+                    reader_stopped.set()
+
+            def close(self):
+                self.close_called = True
+
+        response = BlockingResponse()
+
+        def blocking_handler(cfg, key, messages, **kwargs):
+            yield from backend["_iter_provider_lines"](response, kwargs["deadline"])
+
+        backend["_PROTOCOL_DISPATCH"] = {"openai": blocking_handler}
+        errors = []
+
+        def invoke():
+            try:
+                list(backend["call_model_stream"]([], "fake"))
+            except Exception as exc:
+                errors.append(exc)
+
+        caller = threading.Thread(target=invoke, daemon=True)
+        caller.start()
+        caller.join(1)
+        self.assertFalse(caller.is_alive())
+        self.assertEqual(len(errors), 1)
+        self.assertEqual(getattr(errors[0], "code", None), "provider_timeout")
+        self.assertTrue(response.close_called)
+        self.assertTrue(reader_stopped.wait(0.5))
+        self.assertFalse(reader_alive.is_set())
+        self.assertTrue(raw_socket.shutdown_called)
+        self.assertTrue(raw_socket.close_called)
+
+        def released(cfg, key, messages, **kwargs):
+            yield "content", "released"
+
+        backend["_PROTOCOL_DISPATCH"] = {"openai": released}
+        self.assertEqual(list(backend["call_model_stream"]([], "fake")), [("content", "released")])
 
     def test_429_and_selected_5xx_retry_with_bounded_backoff(self):
         for status in (429, 500, 502, 503, 504):
