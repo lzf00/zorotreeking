@@ -73,3 +73,83 @@ test("共享导航与移动 summary 使用同一注册表，不维护两份 curr
   assert.match(registry, /aiResourceAvailability/);
   assert.match(registry, /resourceItem\("events"\)/);
 });
+
+test("AI 只读 JSON 端点复用已验证数据并声明静态快照契约", async () => {
+  const [{ aiModels, aiOffers }, { aiEventsDocument, aiEventsMeta }] = await Promise.all([
+    import("../src/lib/ai-section-items"),
+    import("../src/lib/ai-events"),
+  ]);
+  const latestVerification = (items: Array<{ verifiedAt: string }>) =>
+    items.map((item) => item.verifiedAt).sort().at(-1) ?? null;
+  const site = "https://www.zorotreeking.online";
+  const cacheControl = "public, max-age=3600, stale-while-revalidate=86400, stale-if-error=604800";
+  const cases = [
+    {
+      resource: "models",
+      page: "models",
+      items: aiModels,
+      contentDate: latestVerification(aiModels),
+      sourceUrls: aiModels.map((item) => item.officialUrl),
+    },
+    {
+      resource: "offers",
+      page: "free",
+      items: aiOffers,
+      contentDate: latestVerification(aiOffers),
+      sourceUrls: aiOffers.map((item) => item.officialUrl),
+    },
+    {
+      resource: "events",
+      page: "events",
+      items: aiEventsDocument.events,
+      contentDate: aiEventsMeta.latestDiscoveredAt || null,
+      sourceUrls: aiEventsDocument.events.flatMap((event) => event.sources.map((source) => source.url)),
+    },
+  ] as const;
+
+  for (const fixture of cases) {
+    const endpoint = await import(`../src/pages/api/ai/${fixture.resource}.json.ts`);
+    for (const method of ["POST", "PUT", "PATCH", "DELETE"]) {
+      assert.equal(endpoint[method], undefined, `${fixture.resource} 不得暴露公共写方法 ${method}`);
+    }
+
+    const response = await endpoint.GET();
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("Content-Type"), "application/json; charset=utf-8");
+    assert.equal(response.headers.get("Cache-Control"), cacheControl);
+    const payload = await response.json();
+    assert.equal(payload.schema_version, 1);
+    assert.equal(payload.content_date, fixture.contentDate);
+    assert.match(payload.content_date, /^\d{4}-\d{2}-\d{2}$/);
+    assert.equal(payload.language, "zh-CN");
+    assert.equal(payload.license.name, "All rights reserved");
+    assert.equal(payload.license.url, `${site}/terms/`);
+    assert.match(payload.license.note, /第三方内容权利归原权利人/);
+    assert.equal(payload.source_url, `${site}/ai/${fixture.page}`);
+    assert.deepEqual(payload.cache, {
+      max_age_seconds: 3600,
+      stale_while_revalidate_seconds: 86400,
+      stale_if_error_seconds: 604800,
+    });
+    assert.deepEqual(payload.degradation, {
+      strategy: "static-last-known-good",
+      runtime_upstream: false,
+    });
+    assert.deepEqual(payload[fixture.resource], fixture.items, `${fixture.resource} 必须直接复用已验证数据`);
+    assert.ok(fixture.sourceUrls.length > 0);
+    for (const sourceUrl of fixture.sourceUrls) assert.match(sourceUrl, /^https:\/\//);
+    if (fixture.resource === "events") assert.deepEqual(payload.meta, aiEventsMeta);
+  }
+});
+
+test("Agent 指南链接真实静态端点并继续声明聊天接口边界", async () => {
+  const source = await read("src/components/AiAgentGuide.astro");
+  for (const path of ["/api/ai/events.json", "/api/ai/models.json", "/api/ai/offers.json"]) {
+    assert.ok(source.includes(`path: "${path}"`), `Agent 指南缺少 ${path}`);
+    assert.ok(source.includes(`curl -fsS \${site}${path}`), `curl 示例缺少 ${path}`);
+  }
+  assert.match(source, /<a href=\{endpoint\.path\}/);
+  assert.doesNotMatch(source, /path: "\/api\/models"/);
+  assert.match(source, /\/api\/chat 服务于本站聊天挂件，不是稳定公共 Agent API/);
+  assert.match(source, /\/api\/chat powers this site's chat widget\. It is not a stable public Agent API/);
+});

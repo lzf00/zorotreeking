@@ -27,8 +27,16 @@ const feeds = [
 
 const readOnlyApis = [
   {
-    path: "/api/models",
-    description: txt("本站聊天挂件可用模型与默认模型的元数据；不是发消息接口。", "Model metadata for this site's chat widget, including its default; this does not send messages."),
+    path: "/api/ai/events.json",
+    description: txt("已验证的多来源事件静态快照，保留收录日期与原始来源 URL；出错时缓存可使用最后成功构建的旧副本。", "A validated static snapshot of multi-source events with discovery dates and original-source URLs; caches may serve the last successful build on errors."),
+  },
+  {
+    path: "/api/ai/models.json",
+    description: txt("已验证的模型资料与价格静态快照，保留官方来源和核验日期；不是发消息接口。", "A validated static snapshot of model facts and pricing with official sources and verification dates; this does not send messages."),
+  },
+  {
+    path: "/api/ai/offers.json",
+    description: txt("已验证的免费额度与限制静态快照，保留官方来源和核验日期；不代表账号实时剩余额度。", "A validated static snapshot of free access and limits with official sources and verification dates; it is not a live account-balance lookup."),
   },
   {
     path: "/api/market/etf",
@@ -63,7 +71,9 @@ const readOnlyApis = [
 const examples = [
   `curl -fsS ${site}/rss.xml`,
   `curl -fsS ${site}/site-knowledge.json`,
-  `curl -fsS ${site}/api/models`,
+  `curl -fsS ${site}/api/ai/events.json`,
+  `curl -fsS ${site}/api/ai/models.json`,
+  `curl -fsS ${site}/api/ai/offers.json`,
   `curl -fsS ${site}/api/market/indices`,
   `curl -fsS "${site}/api/market/funds?codes=510300"`,
 ];
@@ -101,7 +111,7 @@ const examples = [
     <ul class="mt-4 divide-y divide-[var(--border)] border-y border-[var(--border)]">
       {readOnlyApis.map((endpoint) => (
         <li class="py-4">
-          <code class="break-all font-mono text-sm text-section-ai">{endpoint.path}</code>
+          <a href={endpoint.path} class="break-all font-mono text-sm text-section-ai underline decoration-[var(--border)] hover:decoration-current"><code>{endpoint.path}</code></a>
           <p class="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">{endpoint.description}</p>
         </li>
       ))}
