@@ -127,6 +127,10 @@ PROVIDER_MAX_CONCURRENCY = int(os.getenv("PROVIDER_MAX_CONCURRENCY", "4"))
 
 
 from chat.providers import _load_models_config
+from chat.session_store import (
+    session_owners,
+    sessions,
+)
 
 
 MODELS, DEFAULT_MODEL = _load_models_config()
@@ -134,6 +138,36 @@ MODELS, DEFAULT_MODEL = _load_models_config()
 
 def compute_cost_cny(model_key: str, prompt_tokens: int, completion_tokens: int) -> float:
     return ProviderError._delegate("providers", "compute_cost_cny", globals(), **locals())
+
+
+def can_access_session(sid: str, fingerprint: str) -> bool:
+    return ProviderError._delegate("session_store", "can_access_session", globals(), **locals())
+
+
+def get_session_history(sid: str) -> List[dict]:
+    return ProviderError._delegate("session_store", "get_session_history", globals(), **locals())
+
+
+def claim_session(sid: str, fingerprint: str) -> None:
+    return ProviderError._delegate("session_store", "claim_session", globals(), **locals())
+
+
+def set_pending_session(sid: str, pending: List[dict]) -> None:
+    return ProviderError._delegate("session_store", "set_pending_session", globals(), **locals())
+
+
+def append_assistant_message(sid: str, pending: List[dict], message: Dict[str, Any]) -> bool:
+    return ProviderError._delegate("session_store", "append_assistant_message", globals(), **locals())
+
+
+def create_session(sid: str) -> str:
+    return ProviderError._delegate("session_store", "create_session", globals(), **locals())
+
+
+def clear_session(sid: str, fingerprint: str) -> bool:
+    return ProviderError._delegate("session_store", "clear_session", globals(), **locals())
+
+
 MAX_UPLOAD_BYTES = MAX_ATTACHMENT_BYTES
 TEXT_EXTS = (
     ".txt", ".md", ".markdown", ".py", ".js", ".ts", ".tsx", ".jsx", ".vue",
@@ -142,10 +176,6 @@ TEXT_EXTS = (
     ".rs", ".rb", ".php", ".sql", ".log", ".conf", ".ini", ".env", ".css",
     ".scss", ".less",
 )
-
-# ── 会话存储（内存） ─────────────────────────────────────
-sessions: Dict[str, List[dict]] = {}
-session_owners: Dict[str, str] = {}
 
 # ── 用量统计（SQLite） ──────────────────────────────────
 _stats_lock = threading.Lock()
@@ -1209,11 +1239,7 @@ async def chat(req: ChatRequest, request: Request):
         return _error_response(400, rejected_reason or "unknown_model", "The requested model cannot be used", request)
 
     current_fp = _visitor_fingerprint(request)
-    owner = session_owners.get(sid)
-    if (
-        (owner is not None and not hmac.compare_digest(owner, current_fp))
-        or (owner is None and bool(sessions.get(sid)))
-    ):
+    if not can_access_session(sid, current_fp):
         return _error_response(403, "session_forbidden", "Session does not belong to this visitor", request)
 
     # ── 合规：先做敏感词过滤，命中则直接拒绝并记录 ──
@@ -1235,13 +1261,10 @@ async def chat(req: ChatRequest, request: Request):
         )
 
     # 不持久化 system/enriched prompt；每轮重新使用服务端最新固定策略。
-    history = [
-        message for message in sessions.get(sid, [])
-        if message.get("role") in {"user", "assistant"}
-    ]
+    history = get_session_history(sid)
     if _validate_history(history, req.message):
         return _error_response(400, "history_limit", "Session history limit exceeded", request)
-    session_owners[sid] = current_fp
+    claim_session(sid, current_fp)
 
     # 联网搜索（仅当用户开启且后端配置了 key 时生效）→ 多源召集：意图分类 + 行情 + 网搜
     sources: List[Dict[str, str]] = []
@@ -1323,7 +1346,7 @@ async def chat(req: ChatRequest, request: Request):
         _check_token_budget(reservation_amount)
     except ProviderError as exc:
         return _error_response(429, exc.code, str(exc), request, retry_after=exc.retry_after)
-    sessions[sid] = pending_messages
+    set_pending_session(sid, pending_messages)
 
     has_image = any(a.type == "image" for a in req.attachments)
     has_attachment = bool(req.attachments)
@@ -1431,7 +1454,7 @@ async def chat(req: ChatRequest, request: Request):
                 error=err_msg,
             )
             # clear 后不回建会话；其他同 session 请求替换列表时也不写入旧快照。
-            if answer_text and sessions.get(sid) is pending_messages:
+            if answer_text:
                 assistant_message = {"role": "assistant", "content": answer_text}
                 if cited_ids:
                     by_id = {source["source_id"]: source for source in sources}
@@ -1439,7 +1462,7 @@ async def chat(req: ChatRequest, request: Request):
                         _citation_metadata(by_id[source_id]) for source_id in cited_ids
                         if source_id in by_id
                     ]
-                pending_messages.append(assistant_message)
+                append_assistant_message(sid, pending_messages, assistant_message)
         yield "data: [DONE]\n\n"
 
     return StreamingResponse(
@@ -1452,7 +1475,7 @@ async def chat(req: ChatRequest, request: Request):
 @app.post("/api/new_session")
 async def new_session():
     sid = str(uuid.uuid4())
-    sessions[sid] = []
+    create_session(sid)
     return {"session_id": sid}
 
 
@@ -1960,13 +1983,14 @@ async def chat_clear(req: Request):
         sid = (body.get("session_id") or "").strip()
     except Exception:
         sid = ""
-    if sid and sid in sessions:
-        owner = session_owners.get(sid)
+    if sid:
         current_fp = _visitor_fingerprint(req)
-        if owner is None or not hmac.compare_digest(owner, current_fp):
+        try:
+            cleared = clear_session(sid, current_fp)
+        except PermissionError:
             return _error_response(403, "session_forbidden", "Session does not belong to this visitor", req)
-        del sessions[sid]
-        return {"ok": True, "cleared": True}
+        if cleared:
+            return {"ok": True, "cleared": True}
     return {"ok": True, "cleared": False}
 
 

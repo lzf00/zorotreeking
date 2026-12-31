@@ -52,11 +52,18 @@ FUNCTIONS = {
     "_validate_attachments",
     "_validate_history",
     "_visitor_ip",
+    "append_assistant_message",
     "build_user_content",
+    "can_access_session",
     "call_model_stream",
     "chat",
+    "claim_session",
+    "clear_session",
     "compute_cost_cny",
+    "create_session",
+    "get_session_history",
     "limit_public_request_body",
+    "set_pending_session",
 }
 CLASSES = {"ProviderError"}
 CONSTANTS = {
