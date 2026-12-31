@@ -1,15 +1,16 @@
 /**
  * 把 src/content/{ai,invest,photo,hike}/*.zh.mdx 翻译成对应 .en.mdx。
  *
- * 增量：只翻译 .en.mdx 不存在的 zh 文件。daily-digest cron 跑完后立即处理
- * 新增的 zh 文章（包括人工写的非 digest 文章）。历史回填用：
- *   npx tsx scripts/translate-digest.ts --all
+ * 增量：sourceHash=sha256(zh + 最终 prompt/glossary + 翻译模型)，缺失或不同才翻译。
+ * daily-digest cron 跑完后立即处理新增/修订的 zh 文章（包括人工写的非 digest 文章）。
+ * 老文件用 --limit 分批回填；--all 仅为兼容保留，也不能绕过 sourceHash 全量重译。
  *
  * 并发：默认 1（避免触发豆包 QPS）；用 --concurrency=N 提高（建议 ≤ 3）。
  *
  * 失败处理：单篇翻译失败跳过（下次重试），不阻塞整个流程。
- * 缺 DOUBAO_API_KEY 直接 return 不报错。
+ * 缺 DOUBAO_API_KEY 通常跳过；指定 --expect 时必须非零退出，不能假装目标已完成。
  */
+import { createHash, randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,7 +18,6 @@ import { chat } from "./lib/llm.ts";
 import { localizeWeeklyEnglish } from "./lib/weekly-links.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const FORCE_ALL = process.argv.includes("--all");
 const COLLECTIONS = ["ai", "invest", "photo", "hike"] as const;
 const CONCURRENCY = (() => {
   const m = process.argv.find((a) => a.startsWith("--concurrency="));
@@ -94,8 +94,45 @@ async function translateOne(srcText: string): Promise<string> {
   );
 }
 
-/** --expect 的断言：返回 true 表示期望的文件确实有 en 版。 */
-async function expectSatisfied(): Promise<boolean> {
+/** llm.ts 尚未导出模型名；从同一运行副本读取，避免哈希记录与实际请求模型漂移。 */
+async function translationModel(): Promise<string> {
+  const source = await fs.readFile(path.join(ROOT, "scripts", "lib", "llm.ts"), "utf-8");
+  const model = source.match(/const MODEL_NAME = "([^"]+)";/)?.[1];
+  if (!model) throw new Error("无法从 scripts/lib/llm.ts 确定翻译模型");
+  return model;
+}
+
+function computeSourceHash(srcText: string, model: string): string {
+  return createHash("sha256")
+    .update(JSON.stringify({ version: 1, zh: srcText, prompt: SYS_PROMPT, model }))
+    .digest("hex");
+}
+
+function readSourceHash(mdx: string): string | null {
+  return mdx.match(/^sourceHash:\s*["']?([a-f0-9]{64})["']?\s*$/m)?.[1] ?? null;
+}
+
+function upsertSourceHash(mdx: string, sourceHash: string): string {
+  const match = mdx.match(/^(---\r?\n)([\s\S]*?)(\r?\n---)(?=\r?\n|$)/);
+  if (!match) throw new Error("翻译结果缺完整 frontmatter，无法写入 sourceHash");
+  const newline = match[1].includes("\r\n") ? "\r\n" : "\n";
+  const body = match[2].replace(/^sourceHash:[^\r\n]*(?:\r?\n|$)/gm, "").trimEnd();
+  return `${match[1]}${body}${newline}sourceHash: "${sourceHash}"${match[3]}${mdx.slice(match[0].length)}`;
+}
+
+async function atomicWriteFile(dstPath: string, content: string): Promise<void> {
+  const tempPath = `${dstPath}.${process.pid}.${randomUUID()}.tmp`;
+  try {
+    await fs.writeFile(tempPath, content, "utf-8");
+    await fs.rename(tempPath, dstPath);
+  } catch (error) {
+    await fs.rm(tempPath, { force: true }).catch(() => {});
+    throw error;
+  }
+}
+
+/** --expect 的断言：返回 true 表示期望文件的 en 镜像与当前源哈希一致。 */
+async function expectSatisfied(model: string): Promise<boolean> {
   if (!EXPECT) return true;
   for (const col of COLLECTIONS) {
     let files: string[] = [];
@@ -107,8 +144,11 @@ async function expectSatisfied(): Promise<boolean> {
     for (const f of files) {
       if (!f.endsWith(".zh.mdx") || !f.includes(EXPECT)) continue;
       try {
-        await fs.access(path.join(ROOT, "src", "content", col, f.replace(/\.zh\.mdx$/, ".en.mdx")));
-        return true;
+        const src = await fs.readFile(path.join(ROOT, "src", "content", col, f), "utf-8");
+        const dst = await fs.readFile(path.join(ROOT, "src", "content", col, f.replace(/\.zh\.mdx$/, ".en.mdx")), "utf-8");
+        if (readSourceHash(dst) === computeSourceHash(src, model)) return true;
+        console.log(`[translate] --expect=${EXPECT}：en 镜像缺失 sourceHash 或已过期`);
+        return false;
       } catch {
         return false;
       }
@@ -118,8 +158,10 @@ async function expectSatisfied(): Promise<boolean> {
   return false;
 }
 
-async function findZhToTranslate(): Promise<Array<{ srcPath: string; dstPath: string; rel: string }>> {
-  const targets: Array<{ srcPath: string; dstPath: string; rel: string }> = [];
+type TranslationTarget = { srcPath: string; dstPath: string; rel: string; src: string; sourceHash: string };
+
+async function findZhToTranslate(model: string): Promise<TranslationTarget[]> {
+  const targets: TranslationTarget[] = [];
   for (const col of COLLECTIONS) {
     const dir = path.join(ROOT, "src", "content", col);
     let files: string[] = [];
@@ -133,46 +175,51 @@ async function findZhToTranslate(): Promise<Array<{ srcPath: string; dstPath: st
       const dstName = f.replace(/\.zh\.mdx$/, ".en.mdx");
       const srcPath = path.join(dir, f);
       const dstPath = path.join(dir, dstName);
-      if (!FORCE_ALL) {
-        try {
-          await fs.access(dstPath);
-          continue; // 已存在 → 跳过
-        } catch {
-          // 不存在 → 加入
-        }
+      const src = await fs.readFile(srcPath, "utf-8");
+      const sourceHash = computeSourceHash(src, model);
+      let currentHash: string | null = null;
+      try {
+        currentHash = readSourceHash(await fs.readFile(dstPath, "utf-8"));
+      } catch {
+        // en 不存在或不可读都需要重建。
       }
-      targets.push({ srcPath, dstPath, rel: `${col}/${f}` });
+      if (currentHash === sourceHash) continue;
+      targets.push({ srcPath, dstPath, rel: `${col}/${f}`, src, sourceHash });
     }
   }
-  // 按修改时间倒序：新文章先翻
+  // 按修改时间倒序：新文章先翻；相对路径做确定性 tie-breaker，保证 limit 回填顺序稳定。
   const withStat = await Promise.all(targets.map(async (t) => ({
     ...t, mtime: (await fs.stat(t.srcPath)).mtimeMs,
   })));
-  withStat.sort((a, b) => b.mtime - a.mtime);
+  withStat.sort((a, b) => (b.mtime - a.mtime) || (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0));
   const sliced = Number.isFinite(LIMIT) ? withStat.slice(0, LIMIT) : withStat;
-  return sliced.map(({ srcPath, dstPath, rel }) => ({ srcPath, dstPath, rel }));
+  return sliced.map(({ srcPath, dstPath, rel, src, sourceHash }) => ({ srcPath, dstPath, rel, src, sourceHash }));
 }
 
 async function main() {
   const apiKey = process.env.DOUBAO_API_KEY || process.env.ARK_API_KEY;
   if (!apiKey) {
     console.log("[translate] DOUBAO_API_KEY 未设置，跳过翻译");
+    if (EXPECT) {
+      console.error(`[translate] --expect=${EXPECT}：无 API key，不能保证目标英文镜像已更新`);
+      process.exit(2);
+    }
     return;
   }
   await applyGlossary();
+  const model = await translationModel();
 
-  const todo = await findZhToTranslate();
-  console.log(`[translate] 待翻译 ${todo.length} 篇${FORCE_ALL ? "（强制全量）" : "（增量：仅缺 en 镜像）"} · 并发 ${CONCURRENCY}`);
+  const todo = await findZhToTranslate(model);
+  console.log(`[translate] 待翻译 ${todo.length} 篇（sourceHash 缺失或变化） · 并发 ${CONCURRENCY}`);
   if (todo.length === 0) {
-    if (!(await expectSatisfied())) process.exit(2);
+    if (!(await expectSatisfied(model))) process.exit(2);
     return;
   }
 
   let ok = 0, failed = 0, done = 0;
   // 简易并发池
   async function worker(i: number) {
-    const { srcPath, dstPath, rel } = todo[i];
-    const src = await fs.readFile(srcPath, "utf-8");
+    const { dstPath, rel, src, sourceHash } = todo[i];
     // 翻译产出至少要是原文 30%（豆包偶尔输出空或半截）
     const minOut = Math.max(src.length < 500 ? 100 : 200, Math.floor(src.length * 0.3));
     console.log(`  [${++done}/${todo.length}] 翻译 ${rel} (in=${src.length}B)`);
@@ -221,7 +268,8 @@ async function main() {
           throw new Error(`残留 LaTeX 花括号（会让 MDX 全站构建失败）：${residual[0].slice(0, 60)}`);
         }
         const localized = rel.startsWith("ai/weekly-") ? localizeWeeklyEnglish(sanitized) : sanitized;
-        await fs.writeFile(dstPath, localized + (localized.endsWith("\n") ? "" : "\n"), "utf-8");
+        const withHash = upsertSourceHash(localized, sourceHash);
+        await atomicWriteFile(dstPath, withHash + (withHash.endsWith("\n") ? "" : "\n"));
         ok++;
         if (attempt > 1) console.log(`    ✓ 重试 #${attempt} 成功，out=${out.length}B`);
         return;
@@ -247,7 +295,7 @@ async function main() {
   }
   await Promise.all(Array.from({ length: CONCURRENCY }, () => spawn()));
   console.log(`\n[translate] 成功 ${ok} · 失败 ${failed}`);
-  if (!(await expectSatisfied())) process.exit(2);
+  if (!(await expectSatisfied(model))) process.exit(2);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

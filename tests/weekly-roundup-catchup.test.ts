@@ -75,13 +75,13 @@ test("翻译失败必须留下原因（日志接口 403，只打日志等于没�
 test("translate-digest 支持 --expect：期望文件没产出就非零退出", async () => {
   const script = await read("scripts/translate-digest.ts");
   assert.match(script, /--expect=/, "参数要存在");
-  assert.match(script, /expectSatisfied\(\)\)*\)* process\.exit\(2\)/, "不满足要 exit 2");
+  assert.match(script, /expectSatisfied\(model\)\)*\)* process\.exit\(2\)/, "不满足要 exit 2");
   // 早退分支（todo 为空）也要断言，否则"没东西要翻"会被当成成功
   const early = script.slice(script.indexOf("if (todo.length === 0)"), script.indexOf("let ok = 0"));
   assert.match(early, /expectSatisfied/, "todo 为空时也要检查期望");
 });
 
-test("translate-digest 只对英文 weekly 做写盘前机械本地化，并保留 details/summary", async () => {
+test("translate-digest 只对英文 weekly 做写盘前机械本地化，写盘带哈希且原子替换", async () => {
   const script = await read("scripts/translate-digest.ts");
   assert.match(script, /import \{ localizeWeeklyEnglish \} from "\.\/lib\/weekly-links\.ts";/);
   assert.match(
@@ -91,12 +91,25 @@ test("translate-digest 只对英文 weekly 做写盘前机械本地化，并保�
   );
   assert.match(
     script,
-    /await fs\.writeFile\(dstPath, localized \+ \(localized\.endsWith\("\\n"\) \? "" : "\\n"\), "utf-8"\);/,
-    "最终写盘必须使用 localized，并只补末尾换行",
+    /const withHash = upsertSourceHash\(localized, sourceHash\);/,
+    "本地化之后必须写入当前中文、prompt/glossary 和模型对应的 sourceHash",
   );
-  assert.doesNotMatch(script, /await fs\.writeFile\(dstPath, sanitized/);
+  assert.match(
+    script,
+    /await atomicWriteFile\(dstPath, withHash \+ \(withHash\.endsWith\("\\n"\) \? "" : "\\n"\)\);/,
+    "最终写盘必须使用 localized 派生结果，经临时文件原子替换，并只补末尾换行",
+  );
+  assert.doesNotMatch(script, /await fs\.writeFile\(dstPath/);
 
   const prompt = script.slice(script.indexOf("let SYS_PROMPT"), script.indexOf("async function applyGlossary"));
   assert.match(prompt, /<details>/, "翻译提示要保留 details");
   assert.match(prompt, /<summary>/, "翻译提示要保留 summary");
+});
+
+test("daily digest 的目标翻译失败不得被 continue-on-error 吞掉", async () => {
+  const workflow = parse(await read(".github/workflows/daily-digest.yml"));
+  const steps = workflow.jobs["fetch-and-commit"].steps as { name?: string; "continue-on-error"?: boolean }[];
+  const step = steps.find((candidate) => (candidate.name ?? "").includes("Translate posts"));
+  assert.ok(step, "daily digest 必须有翻译步骤");
+  assert.equal(step["continue-on-error"], undefined, "翻译步骤失败必须让 job 失败");
 });

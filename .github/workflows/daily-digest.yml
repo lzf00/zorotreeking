@@ -189,7 +189,6 @@ jobs:
           # 第 1211 轮：runner 直连 ark.cn-beijing.volces.com 会 ETIMEDOUT，
           # 改走本站 nginx 的 /llm-proxy/（境内出网）。不配则仍直连。
           ARK_BASE_URL: https://www.zorotreeking.online/llm-proxy/api/v3
-        continue-on-error: true
         run: |
           LIMIT="${{ github.event.inputs.translate_limit }}"
           if [ -z "$LIMIT" ]; then LIMIT="25"; fi
