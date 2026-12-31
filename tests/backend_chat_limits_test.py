@@ -27,6 +27,7 @@ FUNCTIONS = {
     "_check_provider_deadline",
     "_check_rate_limit",
     "_check_request_limits",
+    "_check_token_budget",
     "_context_chars",
     "_daily_budget_retry_after",
     "_error_response",
@@ -78,6 +79,7 @@ CONSTANTS = {
     "PROVIDER_OVERALL_TIMEOUT",
     "PROVIDER_READ_TIMEOUT",
     "PROVIDER_RETRY_BACKOFF",
+    "TRUST_PROXY_IP_HEADERS",
     "_chat_rate_lock",
     "_chat_rate_windows",
     "_provider_semaphore",
@@ -420,6 +422,36 @@ class ChatValidationTest(unittest.TestCase):
         self.assert_public_error(response, 400, "model_disabled")
         self.assertEqual(self.backend["_provider_calls"], [])
 
+    def test_unknown_model_requests_count_against_ip_rate_limit(self):
+        self.backend["CHAT_IP_LIMIT"] = 1
+        first = run_chat(self.backend, payload(model="unknown"))
+        self.assert_public_error(first, 400, "unknown_model")
+        second = run_chat(self.backend, payload(model="unknown"))
+        self.assert_public_error(second, 429, "rate_limit_ip")
+
+    def test_spoofed_real_ip_header_does_not_bypass_default_client_ip_limit(self):
+        self.backend["CHAT_IP_LIMIT"] = 1
+        first_request = FakeRequest(ip="198.51.100.1")
+        first_request.client.host = "203.0.113.10"
+        consume(run_chat(self.backend, request=first_request))
+
+        second_request = FakeRequest(ip="198.51.100.2")
+        second_request.client.host = "203.0.113.10"
+        response = run_chat(self.backend, request=second_request)
+        self.assert_public_error(response, 429, "rate_limit_ip")
+
+    def test_real_ip_header_is_used_with_explicit_proxy_trust(self):
+        self.backend["CHAT_IP_LIMIT"] = 1
+        self.backend["TRUST_PROXY_IP_HEADERS"] = True
+        first_request = FakeRequest(ip="198.51.100.1")
+        first_request.client.host = "127.0.0.1"
+        consume(run_chat(self.backend, request=first_request))
+        second_request = FakeRequest(ip="198.51.100.2")
+        second_request.client.host = "127.0.0.1"
+        response = run_chat(self.backend, request=second_request)
+        self.assertIsInstance(response, FakeStreamingResponse)
+        consume(response)
+
     def test_model_resolution_log_has_requested_resolved_and_fallback_reason(self):
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
@@ -478,6 +510,71 @@ class ChatValidationTest(unittest.TestCase):
         self.assertEqual(history[-1], {"role": "assistant", "content": "fake answer"})
         self.assertIn("fake context", history[-2]["content"])
 
+    def test_retry_usage_is_accumulated_in_stats_and_budget(self):
+        attempts = []
+        backend = None
+
+        def handler(cfg, key, messages, **kwargs):
+            attempts.append(True)
+            if len(attempts) == 1:
+                yield "usage", {"prompt_tokens": 3, "completion_tokens": 2, "total_tokens": 5}
+                error = RuntimeError("retry with secret")
+                error.response = types.SimpleNamespace(status_code=429)
+                raise error
+            yield "content", "recovered"
+            yield "usage", {"prompt_tokens": 4, "completion_tokens": 3, "total_tokens": 7}
+
+        backend = load_backend(provider_failures=handler)
+        records = []
+        backend["record_llm_call"] = lambda **kwargs: records.append(kwargs)
+        consume(run_chat(backend))
+        self.assertEqual(len(attempts), 2)
+        self.assertEqual(records[0]["prompt_tokens"], 7)
+        self.assertEqual(records[0]["completion_tokens"], 5)
+        self.assertEqual(records[0]["total_tokens"], 12)
+        self.assertEqual(backend["_token_budget_used"], 12)
+
+    def test_missing_usage_settles_full_reservation(self):
+        backend = load_backend()
+
+        def no_usage(messages, model_key):
+            yield "content", "answer without usage"
+
+        backend["call_model_stream"] = no_usage
+        response = run_chat(backend)
+        pending = backend["sessions"]["session-a"]
+        expected = sum(backend["_estimate_tokens"](message) + 4 for message in pending) + 10
+        consume(response)
+        self.assertEqual(backend["_token_budget_used"], expected)
+
+    def test_closing_before_first_iteration_never_reserves_budget(self):
+        backend = load_backend()
+        response = run_chat(backend)
+        response.content.close()
+        self.assertEqual(backend["_token_budget_used"], 0)
+
+    def test_clear_race_uses_pending_messages_and_still_settles_usage(self):
+        backend = load_backend()
+        records = []
+        backend["record_llm_call"] = lambda **kwargs: records.append(kwargs)
+        response = run_chat(backend)
+        backend["sessions"].pop("session-a")
+        try:
+            raw, events = consume(response)
+        except Exception as exc:
+            self.fail(f"clear during streaming escaped: {type(exc).__name__}: {exc}")
+        self.assertTrue(any(event == {"type": "content", "text": "fake answer"} for event in events))
+        self.assertNotIn("session-a", backend["sessions"])
+        self.assertEqual(len(records), 1)
+        self.assertEqual(records[0]["total_tokens"], 5)
+        self.assertEqual(backend["_token_budget_used"], 5)
+
+    def test_settle_nonpositive_usage_keeps_whole_reservation(self):
+        backend = load_backend()
+        reservation = backend["_reserve_token_budget"](25)
+        backend["_settle_token_budget"](reservation, 0)
+        self.assertEqual(backend["_token_budget_used"], 25)
+
 
 class ProviderPolicyTest(unittest.TestCase):
     def exercise_provider(self, handler, *, model="fake"):
@@ -498,6 +595,9 @@ class ProviderPolicyTest(unittest.TestCase):
             def iter_lines(self):
                 return iter([])
 
+            def iter_content(self, chunk_size=8192):
+                return iter([])
+
         def post(*args, **kwargs):
             captured.update(kwargs)
             return Response()
@@ -506,6 +606,26 @@ class ProviderPolicyTest(unittest.TestCase):
         backend["requests"] = types.SimpleNamespace(post=post)
         list(backend["_stream_openai"](backend["MODELS"]["fake"], "fake-key", []))
         self.assertEqual(captured.get("timeout"), (2, 5))
+
+    def test_iter_content_preserves_sse_split_across_chunks(self):
+        class Response:
+            def raise_for_status(self):
+                return None
+
+            def iter_content(self, chunk_size=8192):
+                yield b'data: {"choices":[{"delta":{"content":"hel'
+                yield b'lo"}}]}\n\n'
+                yield b'data: {"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}}\n\n'
+                yield b"data: [DONE]\n\n"
+
+            def close(self):
+                return None
+
+        backend = load_backend()
+        backend["requests"] = types.SimpleNamespace(post=lambda *args, **kwargs: Response())
+        events = list(backend["_stream_openai"](backend["MODELS"]["fake"], "fake-key", []))
+        self.assertEqual(events[0], ("content", "hello"))
+        self.assertEqual(events[1], ("usage", {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}))
 
     def test_provider_response_closes_when_status_rejects_stream(self):
         class Response:
@@ -540,6 +660,10 @@ class ProviderPolicyTest(unittest.TestCase):
                 backend["time"].now += 21
                 yield b'data: {"choices":[{"delta":{"content":"late"}}]}'
 
+            def iter_content(inner, chunk_size=8192):
+                backend["time"].now += 21
+                yield b'data: {"choices":[{"delta":{"content":"late"}}]}\n\n'
+
         backend["requests"] = types.SimpleNamespace(post=lambda *args, **kwargs: Response())
         backend["PROVIDER_OVERALL_TIMEOUT"] = 20
         try:
@@ -548,6 +672,37 @@ class ProviderPolicyTest(unittest.TestCase):
         except Exception as exc:
             self.assertEqual(getattr(exc, "code", None), "provider_timeout")
             self.assertNotIn("late", str(exc))
+
+    def test_slow_drip_without_newline_stops_at_overall_deadline(self):
+        backend = load_backend()
+
+        class SlowResponse:
+            def __init__(self):
+                self.consumed = 0
+                self.closed = False
+
+            def iter_content(self, chunk_size=8192):
+                for _ in range(3):
+                    self.consumed += 1
+                    backend["time"].now += 10
+                    yield b'data: {"choices":[]'
+
+            def iter_lines(self):
+                buffered = b"".join(self.iter_content())
+                if buffered:
+                    yield buffered
+
+            def close(self):
+                self.closed = True
+
+        response = SlowResponse()
+        try:
+            list(backend["_iter_provider_lines"](response, backend["time"].monotonic() + 20))
+            self.fail("slow drip was not stopped by the overall deadline")
+        except Exception as exc:
+            self.assertEqual(getattr(exc, "code", None), "provider_timeout")
+        self.assertEqual(response.consumed, 2)
+        self.assertTrue(response.closed)
 
     def test_429_and_selected_5xx_retry_with_bounded_backoff(self):
         for status in (429, 500, 502, 503, 504):

@@ -102,6 +102,7 @@ MAX_REQUEST_BODY_BYTES = 12 * 1024 * 1024
 CHAT_RATE_WINDOW_SECONDS = 60
 CHAT_IP_LIMIT = int(os.getenv("CHAT_IP_LIMIT", "30"))
 CHAT_SESSION_LIMIT = int(os.getenv("CHAT_SESSION_LIMIT", "12"))
+TRUST_PROXY_IP_HEADERS = os.getenv("TRUST_PROXY_IP_HEADERS", "").strip() == "1"
 DAILY_TOKEN_BUDGET = int(os.getenv("CHAT_DAILY_TOKEN_BUDGET", "500000"))
 PROVIDER_CONNECT_TIMEOUT = float(os.getenv("PROVIDER_CONNECT_TIMEOUT", "5"))
 PROVIDER_READ_TIMEOUT = float(os.getenv("PROVIDER_READ_TIMEOUT", "45"))
@@ -620,6 +621,7 @@ class ProviderError(RuntimeError):
         super().__init__(self.PUBLIC_MESSAGES[self.code])
 
 
+# 仅用于单 uvicorn worker；多 worker 需改用共享存储，内存状态不会跨进程共享。
 _chat_rate_windows: Dict[Tuple[str, str], Tuple[int, int]] = {}
 _chat_rate_lock = threading.Lock()
 _provider_semaphore = threading.BoundedSemaphore(PROVIDER_MAX_CONCURRENCY)
@@ -778,14 +780,30 @@ def _reserve_token_budget(amount: int) -> Dict[str, int]:
         return {"day": day, "amount": amount}
 
 
+def _check_token_budget(amount: int) -> None:
+    """Read-only preflight; actual reservation happens on first stream iteration."""
+    global _token_budget_day, _token_budget_used
+    day = int(time.time() // 86_400)
+    amount = max(0, int(amount))
+    with _token_budget_lock:
+        if _token_budget_day != day:
+            _token_budget_day = day
+            _token_budget_used = 0
+        if _token_budget_used + amount > DAILY_TOKEN_BUDGET:
+            raise ProviderError("daily_token_budget", retry_after=_daily_budget_retry_after())
+
+
 def _settle_token_budget(reservation: Dict[str, int], actual: int) -> None:
-    """Replace the worst-case reservation with observed/estimated real usage."""
+    """Apply observed usage; missing usage deliberately keeps the full reservation."""
     global _token_budget_used
+    actual = int(actual)
+    if actual <= 0:
+        actual = reservation["amount"]
     with _token_budget_lock:
         if _token_budget_day == reservation["day"]:
             _token_budget_used = max(
                 0,
-                _token_budget_used - reservation["amount"] + max(0, int(actual)),
+                _token_budget_used - reservation["amount"] + actual,
             )
 
 
@@ -1171,10 +1189,25 @@ def _provider_post(
 
 
 def _iter_provider_lines(response, deadline: Optional[float]):
+    buffered = bytearray()
     try:
-        for line in response.iter_lines():
+        for chunk in response.iter_content(chunk_size=8192):
             _check_provider_deadline(deadline)
-            yield line
+            if not chunk:
+                continue
+            buffered.extend(chunk)
+            # Do not wait for a newline: a slow drip is still bounded overall.
+            _check_provider_deadline(deadline)
+            while True:
+                newline = buffered.find(b"\n")
+                if newline < 0:
+                    break
+                line = bytes(buffered[:newline]).rstrip(b"\r")
+                del buffered[:newline + 1]
+                yield line
+        _check_provider_deadline(deadline)
+        if buffered:
+            yield bytes(buffered).rstrip(b"\r")
     finally:
         close = getattr(response, "close", None)
         if close:
@@ -1661,6 +1694,12 @@ def _build_system_prompt(user_prompt: str) -> str:
 @app.post("/api/chat")
 async def chat(req: ChatRequest, request: Request):
     request_id = _request_id(request)
+    sid = req.session_id or str(uuid.uuid4())
+    limited = _check_rate_limit(request, sid)
+    if limited:
+        code, retry_after = limited
+        return _error_response(429, code, "Too many chat requests", request, retry_after=retry_after)
+
     limit_error = _check_request_limits(req)
     if limit_error:
         return _error_response(400, limit_error, "Chat request limits exceeded", request)
@@ -1676,17 +1715,11 @@ async def chat(req: ChatRequest, request: Request):
     if rejected_reason or not resolved_model:
         return _error_response(400, rejected_reason or "unknown_model", "The requested model cannot be used", request)
 
-    sid = req.session_id or str(uuid.uuid4())
-    limited = _check_rate_limit(request, sid)
-    if limited:
-        code, retry_after = limited
-        return _error_response(429, code, "Too many chat requests", request, retry_after=retry_after)
-
     # ── 合规：先做敏感词过滤，命中则直接拒绝并记录 ──
     hits = check_sensitive(req.message or "")
     if hits:
         fp = _visitor_fingerprint(request)
-        ip = request.headers.get("x-real-ip") or (request.client.host if request.client else "")
+        ip = _visitor_ip(request) or ""
         ua = request.headers.get("user-agent", "")
         record_filtered_chat(
             fingerprint=fp, ip=ip, ua=ua,
@@ -1766,10 +1799,9 @@ async def chat(req: ChatRequest, request: Request):
     input_tokens = sum(_estimate_tokens(message) + 4 for message in pending_messages)
     if input_tokens > MAX_CONTEXT_TOKENS:
         return _error_response(400, "context_token_limit", "Chat context token limit exceeded", request)
+    reservation_amount = input_tokens + int(MODELS[resolved_model].get("max_tokens", DEFAULT_MODEL_MAX_TOKENS))
     try:
-        token_reservation = _reserve_token_budget(
-            input_tokens + int(MODELS[resolved_model].get("max_tokens", DEFAULT_MODEL_MAX_TOKENS))
-        )
+        _check_token_budget(reservation_amount)
     except ProviderError as exc:
         return _error_response(429, exc.code, str(exc), request, retry_after=exc.retry_after)
     sessions[sid] = pending_messages
@@ -1781,8 +1813,23 @@ async def chat(req: ChatRequest, request: Request):
         content_buf = []
         usage_info: Dict[str, int] = {}
         err_msg: Optional[str] = None
+        token_reservation: Optional[Dict[str, int]] = None
         t0 = time.time()
         try:
+            try:
+                token_reservation = _reserve_token_budget(reservation_amount)
+            except ProviderError as exc:
+                err_msg = exc.code
+                error_event = {
+                    "type": "error",
+                    "text": str(exc),
+                    "code": exc.code,
+                    "request_id": request_id,
+                    "retry_after": exc.retry_after,
+                }
+                yield f"data: {json.dumps(error_event, ensure_ascii=False)}\n\n"
+                yield "data: [DONE]\n\n"
+                return
             # 先发送 session_id
             yield f"data: {json.dumps({'session_id': sid}, ensure_ascii=False)}\n\n"
             # 应急知识库命中信息（C 方案：让前端展示"已注入 / 失败"徽标）
@@ -1798,10 +1845,12 @@ async def chat(req: ChatRequest, request: Request):
                     payload["panels"] = intent_meta.get("panels", [])
                 yield f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
             try:
-                for chunk_type, payload in call_model_stream(sessions[sid], resolved_model):
+                for chunk_type, payload in call_model_stream(pending_messages, resolved_model):
                     if chunk_type == "usage":
                         # usage 仅落库，不向前端传输
-                        usage_info = payload or {}
+                        for key in ("prompt_tokens", "completion_tokens", "total_tokens"):
+                            value = int((payload or {}).get(key, 0) or 0)
+                            usage_info[key] = usage_info.get(key, 0) + value
                         continue
                     out = {"type": chunk_type, "text": payload}
                     yield f"data: {json.dumps(out, ensure_ascii=False)}\n\n"
@@ -1820,14 +1869,11 @@ async def chat(req: ChatRequest, request: Request):
                     error_event["retry_after"] = public.retry_after
                 yield f"data: {json.dumps(error_event, ensure_ascii=False)}\n\n"
         finally:
-            # 仅保存最终 content（reasoning 不进入下一轮上下文）
-            sessions[sid].append({"role": "assistant", "content": "".join(content_buf)})
             pt = usage_info.get("prompt_tokens", 0) or 0
             ct = usage_info.get("completion_tokens", 0) or 0
-            total_tokens = usage_info.get("total_tokens", 0) or (
-                pt + ct or input_tokens + _estimate_tokens("".join(content_buf))
-            )
-            _settle_token_budget(token_reservation, total_tokens)
+            total_tokens = usage_info.get("total_tokens", 0) or 0
+            if token_reservation is not None:
+                _settle_token_budget(token_reservation, total_tokens)
             # 落库只保留稳定错误码，不保存上游原文、URL 或凭证。
             record_llm_call(
                 session_id=sid,
@@ -1842,6 +1888,9 @@ async def chat(req: ChatRequest, request: Request):
                 cost_cny=compute_cost_cny(resolved_model, pt, ct),
                 error=err_msg,
             )
+            # clear 后不回建会话；其他同 session 请求替换列表时也不写入旧快照。
+            if token_reservation is not None and sessions.get(sid) is pending_messages:
+                pending_messages.append({"role": "assistant", "content": "".join(content_buf)})
         yield "data: [DONE]\n\n"
 
     return StreamingResponse(
@@ -1864,15 +1913,15 @@ import hashlib as _hashlib  # 局部别名避免污染顶部 imports
 
 def _visitor_fingerprint(request: Request) -> str:
     """IP + UA 哈希。简单去重，非反作弊。"""
-    # 优先尊重 nginx 转发的 X-Real-IP（已在反代里设置）
-    ip = request.headers.get("x-real-ip") or (request.client.host if request.client else "")
+    ip = _visitor_ip(request) or ""
     ua = request.headers.get("user-agent", "")
     return _hashlib.sha256(f"{ip}|{ua}".encode("utf-8")).hexdigest()[:32]
 
 
 def _visitor_ip(request: Request) -> Optional[str]:
-    """提取真实访问 IP，截断到 64 字符防止注入超长串。"""
-    ip = request.headers.get("x-real-ip") or (request.client.host if request.client else "")
+    """仅显式信任代理头；直连时以 socket peer 为准，防止客户端伪造。"""
+    forwarded = request.headers.get("x-real-ip") if TRUST_PROXY_IP_HEADERS else ""
+    ip = forwarded or (request.client.host if request.client else "")
     return (ip[:64] if ip else None)
 
 

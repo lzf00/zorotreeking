@@ -7,7 +7,9 @@ Type=simple
 User=root
 WorkingDirectory=/opt/ai-agent
 EnvironmentFile=/opt/ai-agent/.env
-ExecStart=/opt/ai-agent/venv/bin/uvicorn deepseek_chat_app:app --host 127.0.0.1 --port 8800
+# nginx 反代场景才信任 X-Real-IP；内存限流/预算要求保持单 worker。
+Environment=TRUST_PROXY_IP_HEADERS=1
+ExecStart=/opt/ai-agent/venv/bin/uvicorn deepseek_chat_app:app --host 127.0.0.1 --port 8800 --workers 1
 Restart=on-failure
 RestartSec=3
 StandardOutput=journal
