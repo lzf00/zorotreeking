@@ -1201,22 +1201,104 @@ def _citation_metadata(source: Dict[str, str]) -> Dict[str, str]:
     }
 
 
-def validate_citations(text: str, sources: List[Dict[str, str]]) -> Tuple[str, List[str]]:
-    """仅保留当前检索集合内的数字或稳定 ID 引用，并返回实际引用的 source_id。"""
+def _scan_citations(
+    text: str,
+    sources: List[Dict[str, str]],
+    final: bool = False,
+) -> Tuple[str, str, List[str]]:
+    """增量扫描引用，返回 (可发送文本, 待续片段, 引用 ID)。
+
+    普通文本和完整引用立即处理；只有可能是数字/source_id 引用的未闭合后缀
+    才留到下一 chunk。final=True 时，未闭合的引用片段不会泄露到 UI。
+    """
     by_number = {str(index): source["source_id"] for index, source in enumerate(sources, 1)}
     valid_ids = {source["source_id"] for source in sources}
+    output: List[str] = []
     cited: List[str] = []
+    cursor = 0
 
-    def replace(match: re.Match) -> str:
-        token = match.group(1)
+    def is_partial_candidate(token: str) -> bool:
+        return (
+            token == ""
+            or (token[:1] in "123456789" and token.isdigit())
+            or "src-".startswith(token)
+            or token.startswith("src-")
+        )
+
+    def append_complete(start: int, end: int, token: str) -> None:
+        is_number = re.fullmatch(r"[1-9]\d*", token) is not None
+        if not is_number and not token.startswith("src-"):
+            output.append(text[start:end])
+            return
         source_id = by_number.get(token, "") if token.isdigit() else token
         if source_id not in valid_ids:
-            return ""
+            return
         if source_id not in cited:
             cited.append(source_id)
-        return match.group(0)
+        output.append(text[start:end])
 
-    return re.sub(r"\[([1-9]\d*|src-[0-9a-f]{16})\]", replace, text or ""), cited
+    while cursor < len(text):
+        start = text.find("[", cursor)
+        if start < 0:
+            output.append(text[cursor:])
+            break
+        output.append(text[cursor:start])
+        close = text.find("]", start + 1)
+        nested = text.find("[", start + 1)
+
+        # 新的 '[' 证明前一段不是合法引用；候选前缀丢弃，普通前缀原样保留。
+        if nested >= 0 and (close < 0 or nested < close):
+            token = text[start + 1:nested]
+            if not is_partial_candidate(token):
+                output.append(text[start:nested])
+            cursor = nested
+            continue
+
+        if close >= 0:
+            token = text[start + 1:close]
+            if len(token) <= 80 and "\n" not in token and "\r" not in token:
+                append_complete(start, close + 1, token)
+            elif token.startswith("src-") or (token[:1] in "123456789" and token.split("\n", 1)[0].split("\r", 1)[0].isdigit()):
+                # 超长/跨行的类引用同样按无效引用处理。
+                pass
+            else:
+                output.append(text[start:close + 1])
+            cursor = close + 1
+            continue
+
+        tail = text[start + 1:]
+        newline_positions = [pos for pos in (tail.find("\n"), tail.find("\r")) if pos >= 0]
+        if newline_positions:
+            newline = min(newline_positions)
+            token = tail[:newline]
+            if not is_partial_candidate(token):
+                output.append(text[start:start + 1 + newline])
+            # 换行只终止候选，不吞掉换行及其后的正常文本。
+            cursor = start + 1 + newline
+            continue
+        if len(tail) > 80:
+            if not is_partial_candidate(tail):
+                output.append(text[start:])
+            break
+        if is_partial_candidate(tail):
+            if final:
+                # 单独的 '[' 不构成引用，其他未闭合候选不发送。
+                if tail == "":
+                    output.append("[")
+                return "".join(output), "", cited
+            return "".join(output), text[start:], cited
+        output.append(text[start:])
+        break
+
+    return "".join(output), "", cited
+
+
+def validate_citations(text: str, sources: List[Dict[str, str]]) -> Tuple[str, List[str]]:
+    """对完整原文终检；与增量扫描共用同一套校验语义。"""
+    validated, pending, cited = _scan_citations(text or "", sources, final=True)
+    if pending:
+        raise RuntimeError("final citation scan left pending input")
+    return validated, cited
 
 
 def build_search_context(
@@ -2057,6 +2139,7 @@ async def chat(req: ChatRequest, request: Request):
 
     def event_stream():
         content_buf = []
+        citation_pending = ""
         answer_text = ""
         cited_ids: List[str] = []
         usage_info: Dict[str, int] = {}
@@ -2102,14 +2185,23 @@ async def chat(req: ChatRequest, request: Request):
                         continue
                     if chunk_type == "content":
                         content_buf.append(payload)
+                        visible, citation_pending, _ = _scan_citations(
+                            citation_pending + payload, sources,
+                        )
+                        if visible:
+                            out = {"type": "content", "text": visible}
+                            yield f"data: {json.dumps(out, ensure_ascii=False)}\n\n"
                     else:
                         out = {"type": chunk_type, "text": payload}
                         yield f"data: {json.dumps(out, ensure_ascii=False)}\n\n"
-                # 引用可能横跨 token，完整回答校验后再发出，避免伪造来源短暂到达 UI。
-                answer_text, cited_ids = validate_citations("".join(content_buf), sources)
-                if answer_text:
-                    out = {"type": "content", "text": answer_text}
+                # 先 flush 最后的候选片段，再对原始全文终检并生成会话引用元数据。
+                visible, citation_pending, _ = _scan_citations(
+                    citation_pending, "", sources, final=True,
+                )
+                if visible:
+                    out = {"type": "content", "text": visible}
                     yield f"data: {json.dumps(out, ensure_ascii=False)}\n\n"
+                answer_text, cited_ids = validate_citations("".join(content_buf), sources)
             except Exception as exc:
                 public = _public_provider_error(exc)
                 err_msg = public.code

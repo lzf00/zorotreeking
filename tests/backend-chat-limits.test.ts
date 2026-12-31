@@ -24,7 +24,7 @@ import hashlib
 import unittest
 
 ns = runpy.run_path(${JSON.stringify(PYTHON_TEST)})
-ns["FUNCTIONS"].update({"_bounded_text", "_citation_metadata", "_normalize_sources", "validate_citations"})
+ns["FUNCTIONS"].update({"_bounded_text", "_citation_metadata", "_normalize_sources", "_scan_citations", "validate_citations"})
 ns["CONSTANTS"].update({
     "WEB_SEARCH_COUNT",
     "MAX_SEARCH_RESULTS", "MAX_SOURCE_DATE_CHARS", "MAX_SOURCE_SITE_CHARS",
@@ -80,6 +80,7 @@ ns["FUNCTIONS"].update({
     "_normalize_sources",
     "_private_query_metadata",
     "_render_site_knowledge",
+    "_scan_citations",
     "build_search_context",
     "data_delete",
     "record_search_call",
@@ -145,6 +146,82 @@ consume = ns["consume"]
 
 
 class RagPrivacyTest(unittest.TestCase):
+    def run_chunked_citations(self, chunks):
+        backend = load_backend()
+        raw_source = {"title": "Fake", "url": "https://example.invalid/fact"}
+        source_id = backend["_normalize_sources"]([raw_source])[0]["source_id"]
+        backend["gather_context"] = lambda query, session_id: (
+            "ENHANCED_CONTEXT_SECRET", [raw_source],
+            {"intent": "general", "intent_label": "通用", "intent_emoji": "🌐", "panels": []},
+        )
+        def provider(messages, model_key):
+            for chunk in chunks:
+                text = chunk.replace("{hex1}", source_id[4:12]).replace("{hex2}", source_id[12:])
+                yield "content", text
+            yield "usage", {"prompt_tokens": 3, "completion_tokens": 2, "total_tokens": 5}
+        backend["call_model_stream"] = provider
+        response = run_chat(backend, payload(message="original question", web_search=True))
+        raw, events = consume(response)
+        return backend, raw, events, source_id
+
+    def test_multichunk_valid_citations_keep_normal_text_streaming(self):
+        backend, raw, events, source_id = self.run_chunked_citations([
+            "先给", "结论 [", "1", "]；再", "引 [sr", "c-", "{hex1}", "{hex2}",
+            "] 尾", " [说", "明]",
+        ])
+        contents = [event["text"] for event in events if event.get("type") == "content"]
+        self.assertGreaterEqual(len(contents), 5, "正常文本不能聚成整段一次性 content")
+        self.assertEqual(contents[0], "先给")
+        visible = "".join(contents)
+        self.assertEqual(visible, f"先给结论 [1]；再引 [{source_id}] 尾 [说明]")
+        history = backend["sessions"]["session-a"]
+        self.assertEqual(history[-1]["content"], visible, "最终完整校验必须与会送出的增量文本一致")
+        self.assertEqual([item["source_id"] for item in history[-1]["citations"]], [source_id])
+        self.assertEqual(history[-2], {"role": "user", "content": "original question"})
+        self.assertNotIn("ENHANCED_CONTEXT_SECRET", json.dumps(history, ensure_ascii=False))
+
+    def test_multichunk_invalid_and_unclosed_citations_never_reach_ui(self):
+        backend, raw, events, source_id = self.run_chunked_citations([
+            "安全", "文本 [", "9", "9] 和 [sr", "c-", "deadbeef", "deadbeef",
+            "] 尾", "部 [src-", "deadbeefdeadbeef",
+        ])
+        contents = [event["text"] for event in events if event.get("type") == "content"]
+        self.assertGreaterEqual(len(contents), 3)
+        self.assertEqual(contents[0], "安全")
+        visible = "".join(contents)
+        self.assertEqual(visible, "安全文本  和  尾部 ")
+        self.assertNotIn("99", visible)
+        self.assertNotIn("deadbeef", visible)
+        self.assertNotIn("src-", visible)
+        history = backend["sessions"]["session-a"]
+        self.assertEqual(history[-1]["content"], visible)
+        self.assertNotIn("citations", history[-1])
+        self.assertNotIn("99", raw)
+        self.assertNotIn("deadbeef", raw)
+
+    def test_every_two_chunk_boundary_matches_full_citation_validation(self):
+        backend = load_backend()
+        sources = backend["_normalize_sources"]([
+            {"title": "Fake", "url": "https://example.invalid/fact"},
+        ])
+        source_id = sources[0]["source_id"]
+        cases = [
+            f"前[1]中[{source_id}]后[说明]",
+            "伪造[99]与[src-deadbeefdeadbeef]文本",
+            "嵌套[9[1]与尾部[src-deadbeefdeadbeef",
+            "普通[0]、[说明]与孤立[",
+        ]
+        for text in cases:
+            expected, _ = backend["validate_citations"](text, sources)
+            for split in range(len(text) + 1):
+                with self.subTest(text=text, split=split):
+                    first, pending, _ = backend["_scan_citations"](text[:split], sources)
+                    second, rest, _ = backend["_scan_citations"](
+                        pending + text[split:], sources, final=True,
+                    )
+                    self.assertEqual(rest, "")
+                    self.assertEqual(first + second, expected)
+
     def test_user_system_prompt_cannot_replace_server_policy(self):
         backend = load_backend()
         build = backend["_real_build_system_prompt"]
