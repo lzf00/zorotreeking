@@ -137,6 +137,50 @@ test("摘要中的数字或数字单位组合无法回溯时退回原文", async
   }
 });
 
+test("数字正负号必须可回溯，不能把来源 -42% 改写成 +42%", async () => {
+  const excerpt = "The benchmark reports a -42% change in accuracy.";
+  const result = await summarizeSafe(`Title: Evidence Paper\n\nAbstract:\n${excerpt}`, "paper", excerpt, {
+    title: "Evidence Paper",
+    summarize: async () => "基准的准确率变化为 +42%。",
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.summaryKind, "source-excerpt");
+  assert.equal(result.excerpt, excerpt);
+});
+
+test("相同数字也不能跨单位换义：8 GPUs 不能改写成速度提升 8 倍", async () => {
+  const excerpt = "The method uses 8 GPUs and achieves 42% accuracy.";
+  const result = await summarizeSafe(`Title: Evidence Paper\n\nAbstract:\n${excerpt}`, "paper", excerpt, {
+    title: "Evidence Paper",
+    summarize: async () => "速度提升 8 倍，准确率达到 42%。",
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.summaryKind, "source-excerpt");
+  assert.equal(result.excerpt, excerpt);
+});
+
+test("合法单位别名替换仍通过：GPU、倍、百分比、pp 与 count", async () => {
+  const cases = [
+    {
+      excerpt: "The method is 2x faster, uses 8 GPUs and achieves 42 percent accuracy.",
+      output: "速度提升 2 倍，使用 8 张 GPU，准确率为 42 百分比。",
+    },
+    {
+      excerpt: "The report lists 3 counts and a 2 percentage points change.",
+      output: "报告列出 3 个计数和 2 个百分点的变化。",
+    },
+  ];
+  for (const { excerpt, output } of cases) {
+    const result = await summarizeSafe(`Title: Evidence Paper\n\nAbstract:\n${excerpt}`, "paper", excerpt, {
+      title: "Evidence Paper",
+      summarize: async () => output,
+    });
+    assert.equal(result.ok, true, output);
+    assert.equal(result.summaryKind, "llm");
+    assert.equal(result.excerpt, excerpt);
+  }
+});
+
 test("空输出与异常共用有标记的原文 fallback", async (t) => {
   t.mock.method(console, "warn", () => {});
   const excerpt = "A reproducible benchmark with public code.";

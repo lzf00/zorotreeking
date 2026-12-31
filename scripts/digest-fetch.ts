@@ -167,17 +167,23 @@ function normalizeEvidenceText(value: string): string {
 
 type NumericEvidence = { value: string; unit: string };
 
+function canonicalNumericUnit(value: string): string {
+  const unit = value.toLowerCase().replace(/\s+/g, " ").trim();
+  if (/^(?:%|％|percent|percentage|百分比)$/.test(unit)) return "percent";
+  if (/^(?:pp|percentage points?|个百分点)$/.test(unit)) return "pp";
+  if (/^(?:x|×|倍|倍数)$/.test(unit)) return "x";
+  if (/^gpus?$/.test(unit)) return "gpu";
+  if (/^tpus?$/.test(unit)) return "tpu";
+  if (/^(?:counts?|个|张|篇|次|种|款|台|座|组|名|位)$/.test(unit)) return "count";
+  return unit.replace(/s$/, "");
+}
+
 function numericEvidence(text: string): NumericEvidence[] {
   const evidence: NumericEvidence[] = [];
-  const re = /(\d[\d,]*(?:\.\d+)?|\.\d+)(?:\s*(?:张|个|篇|次|种|款|台|座|组|名|位)?\s*(percentage points?|个百分点|percent(?:age)?|%|％|[a-zA-Z]+))?/g;
+  const re = /([+-]?(?:\d[\d,]*(?:\.\d+)?|\.\d+))(?:\s*(?:张|个|篇|次|种|款|台|座|组|名|位)?\s*(percentage\s+points?|个百分点|百分比|percent(?:age)?|pp\b|倍数?|倍|×|个|张|篇|次|种|款|台|座|组|名|位|%|％|[a-zA-Z]+))?/gi;
   for (const match of text.matchAll(re)) {
     const value = match[1].replace(/,/g, "");
-    const rawUnit = (match[2] ?? "").toLowerCase();
-    const unit = /^(?:%|％|percent|percentage)$/.test(rawUnit)
-      ? "%"
-      : /^(?:percentage points?|个百分点)$/.test(rawUnit)
-        ? "pp"
-        : rawUnit.replace(/s$/, "");
+    const unit = canonicalNumericUnit(match[2] ?? "");
     evidence.push({ value, unit });
   }
   return evidence;
