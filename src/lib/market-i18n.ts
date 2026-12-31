@@ -244,6 +244,8 @@ const SECTOR_NAMES_EN: Record<string, string> = {
   "油气开采Ⅲ": "Oil & Gas Extraction III",
   "油气开采Ⅱ": "Oil & Gas Extraction II",
   "房产租赁经纪": "Real Estate Leasing & Brokerage",
+  "电器行业": "Electrical Appliances",
+  "环保行业": "Environmental Protection Industry",
 };
 
 /** 申万板块名 → 目标语言。英文页查不到译文时回落到中文原名。 */
