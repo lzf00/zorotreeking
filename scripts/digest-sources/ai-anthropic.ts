@@ -72,7 +72,7 @@ export async function fetchAnthropicNews(topN = 3): Promise<Paper[]> {
         authors: ["Anthropic"],
         url,
         hfUrl: "",
-        abstract: description.trim() || title.trim(),
+        abstract: description.trim(),
         publishedAt: ogDate ? ogDate.slice(0, 10) : undefined,
       });
     } catch {

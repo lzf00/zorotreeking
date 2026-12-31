@@ -33,6 +33,7 @@ import {
 } from "./lib/ai-topics.ts";
 import { canonicalUrl, RECENT_DIGEST_WINDOW } from "./lib/digest-freshness.ts";
 import { buildAiEvents } from "./lib/ai-events.ts";
+import type { SummaryKind } from "./digest-fetch.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const AI_DIR = path.join(ROOT, "src/content/ai");
@@ -108,23 +109,56 @@ export type AiIndex = {
   paths: { slug: string; zh: string; en: string; zhNote: string; enNote: string; steps: string[] }[];
 };
 
+export type ParsedDigestItem = {
+  url: string;
+  title: string;
+  summary: string;
+  summaryKind: SummaryKind;
+  excerpt: string;
+};
+
+function decodeHtmlAttribute(value: string): string {
+  return value
+    .replace(/&#10;/g, "\n")
+    .replace(/&#13;/g, "\r")
+    .replace(/&gt;/g, ">")
+    .replace(/&lt;/g, "<")
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, "&");
+}
+
 /** 从 mdx 正文里抽条目：标题行 + 元信息行（来源 tag 由文件名外的调用方给）。 */
-export function parseDigestMdx(mdx: string): { date: string; items: { url: string; title: string; summary: string }[] } {
+export function parseDigestMdx(mdx: string): { date: string; items: ParsedDigestItem[] } {
   const date = /^date:\s*"?'?(\d{4}-\d{2}-\d{2})/m.exec(mdx)?.[1] ?? "";
-  const items: { url: string; title: string; summary: string }[] = [];
+  const items: ParsedDigestItem[] = [];
   const chunks = mdx.split(/\n## /).slice(1);
   for (const chunk of chunks) {
     const head = /^<a href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/.exec(chunk.trimStart());
     if (!head) continue;
     const title = head[2].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
     const body = chunk.split("\n").slice(1).join("\n");
-    const summary =
+    const evidence = /<div\s+hidden\s+data-summary-kind="(llm|source-excerpt|none)"\s+data-source-excerpt="([^"]*)"\s*><\/div>/.exec(body);
+    const rawSummary =
       body
         .split("\n")
         .find((line) => line.trim() && !line.trimStart().startsWith("*") && !line.trimStart().startsWith("<")) ?? "";
-    items.push({ url: head[1], title, summary });
+    // 老日报没有证据元数据；其正文是历史 LLM 摘要。新 fallback 必须显式标成 source-excerpt。
+    const summaryKind = (evidence?.[1] as SummaryKind | undefined) ?? (rawSummary ? "llm" : "none");
+    const summary = summaryKind === "source-excerpt" ? rawSummary.replace(/^原文摘录：/, "") : rawSummary;
+    items.push({
+      url: head[1],
+      title,
+      summary,
+      summaryKind,
+      excerpt: evidence ? decodeHtmlAttribute(evidence[2]) : "",
+    });
   }
   return { date, items };
+}
+
+/** 只有通过校验的 LLM 摘要可以影响分数、主题、实体和后续精选。 */
+export function summaryForScoring(item: { summary: string; summaryKind?: SummaryKind }): string {
+  return item.summaryKind === "llm" ? item.summary : "";
 }
 
 /** 从元信息行和链接里猜来源 slug：优先 HF 论文 / arXiv，其次域名。 */
@@ -183,17 +217,18 @@ async function main(): Promise<void> {
       date,
       items: items.map((item) => {
         const source = guessSource(item.url, raw);
-        const scored = scoreItem({ source, title: item.title, summary: item.summary });
+        const evidenceSummary = summaryForScoring(item);
+        const scored = scoreItem({ source, title: item.title, summary: evidenceSummary });
         return {
           id: canonicalUrl(item.url),
           d: date,
           t: item.title,
           u: item.url,
           s: source,
-          topic: classifyTopic(`${item.title} ${item.summary}`),
+          topic: classifyTopic(`${item.title} ${evidenceSummary}`),
           score: scored.score,
           band: "ref" as const, // 占位：下面按语料分位统一重新贴标签
-          e: matchEntities(`${item.title} ${item.summary}`),
+          e: matchEntities(`${item.title} ${evidenceSummary}`),
           ...(enTitles.has(canonicalUrl(item.url)) ? { tEn: enTitles.get(canonicalUrl(item.url))! } : {}),
         } satisfies IndexItem;
       }),

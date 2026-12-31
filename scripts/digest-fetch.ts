@@ -43,6 +43,7 @@ import { fetchTongHuaShunNews, type NewsItem } from "./digest-sources/invest.ts"
 import { fetchEastmoneyNews } from "./digest-sources/invest-eastmoney.ts";
 import { fetchYahooFinance } from "./digest-sources/invest-yahoo.ts";
 import { summarizeToChinese, digestTLDR, type DigestTLDR } from "./lib/llm.ts";
+import { looksLikeMetaCommentary } from "./backfill-digest-summaries.ts";
 import { pickCoverFromLibrary } from "./lib/cover-picker.ts";
 import {
   collectFromSources,
@@ -129,26 +130,117 @@ function escapeJsxText(s: string): string {
   return s.replace(/\\/g, "\\\\").replace(/\{/g, "\\{").replace(/\}/g, "\\}").replace(/</g, "&lt;");
 }
 
+export type SummaryKind = "llm" | "source-excerpt" | "none";
+export type SummaryResult = {
+  text: string;
+  ok: boolean;
+  summaryKind: SummaryKind;
+  /** 未经截断的来源 excerpt；展示文本可能只取前 300 字。 */
+  excerpt: string;
+  /** 是否真的调用了摘要模型，主动跳过不计入摘要失败率。 */
+  attempted: boolean;
+};
+
+type Summarize = (source: string, options: { kind: "paper" | "news" }) => Promise<string>;
+
+function noSummary(): { text: string; ok: false } {
+  return { ok: false, text: "" };
+}
+
+function sourceExcerptFallback(fallback: string, attempted: boolean): SummaryResult {
+  const excerpt = fallback.replace(/\s+/g, " ").trim();
+  if (!excerpt) {
+    return { ...noSummary(), summaryKind: "none", excerpt: fallback, attempted };
+  }
+  return {
+    ok: false,
+    text: `${excerpt.slice(0, 300)}${excerpt.length > 300 ? "…" : ""}`,
+    summaryKind: "source-excerpt",
+    excerpt: fallback,
+    attempted,
+  };
+}
+
+function normalizeEvidenceText(value: string): string {
+  return value.replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+type NumericEvidence = { value: string; unit: string };
+
+function numericEvidence(text: string): NumericEvidence[] {
+  const evidence: NumericEvidence[] = [];
+  const re = /(\d[\d,]*(?:\.\d+)?|\.\d+)(?:\s*(?:张|个|篇|次|种|款|台|座|组|名|位)?\s*(percentage points?|个百分点|percent(?:age)?|%|％|[a-zA-Z]+))?/g;
+  for (const match of text.matchAll(re)) {
+    const value = match[1].replace(/,/g, "");
+    const rawUnit = (match[2] ?? "").toLowerCase();
+    const unit = /^(?:%|％|percent|percentage)$/.test(rawUnit)
+      ? "%"
+      : /^(?:percentage points?|个百分点)$/.test(rawUnit)
+        ? "pp"
+        : rawUnit.replace(/s$/, "");
+    evidence.push({ value, unit });
+  }
+  return evidence;
+}
+
+/** 摘要里的每个数字都要在来源出现；带单位时，数字+单位组合也必须一致。 */
+function hasTraceableNumericEvidence(summary: string, source: string): boolean {
+  const sourceEvidence = numericEvidence(source);
+  return numericEvidence(summary).every((entry) => {
+    const sameNumber = sourceEvidence.filter((candidate) => candidate.value === entry.value);
+    if (sameNumber.length === 0) return false;
+    return !entry.unit || sameNumber.some((candidate) => candidate.unit === entry.unit);
+  });
+}
+
+function escapeHtmlAttribute(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\r/g, "&#13;")
+    .replace(/\n/g, "&#10;");
+}
+
+/** 把证据类型和原始 excerpt 留在 MDX，索引构建时据此隔离未验证摘要。 */
+export function renderDigestSummary(
+  summary: Pick<SummaryResult, "text" | "summaryKind" | "excerpt">,
+): string[] {
+  const lines = [
+    `<div hidden data-summary-kind="${summary.summaryKind}" data-source-excerpt="${escapeHtmlAttribute(summary.excerpt)}"></div>`,
+    "",
+  ];
+  if (summary.text.trim()) {
+    const text = sanitizeExternalTextForMdx(summary.text);
+    lines.push(summary.summaryKind === "source-excerpt" ? `原文摘录：${text}` : text, "");
+  }
+  return lines;
+}
+
 /** 返回 ok 标记：摘要失败率过高时不能出稿（见 lib/digest-collect.ts 的 summaryHealth）。 */
-async function summarizeSafe(
+export async function summarizeSafe(
   text: string,
   kind: "paper" | "news",
   fallback: string = "",
-): Promise<{ text: string; ok: boolean }> {
+  options: { title?: string; summarize?: Summarize } = {},
+): Promise<SummaryResult> {
+  const normalizedFallback = normalizeEvidenceText(fallback);
+  const normalizedTitle = normalizeEvidenceText(options.title ?? "");
+  if (!normalizedFallback || (normalizedTitle && normalizedFallback === normalizedTitle)) {
+    return { ...noSummary(), summaryKind: "none", excerpt: fallback, attempted: false };
+  }
+
+  const summarize = options.summarize ?? summarizeToChinese;
   try {
-    const out = await summarizeToChinese(text, { kind });
-    if (out) return { text: out, ok: true };
-    // 摘要失败时**不再往正文里写"请手动补充"这种道歉**（第 115 轮改）。
-    // 读者点开一篇日报，看到「（LLM 摘要失败，请稍后手动补充）」只会觉得这站坏了；
-    // 而"We didn't summarize this"对读者没有任何用。宁可这一条只给标题+来源+链接。
-    const excerpt = fallback ? fallback.replace(/\s+/g, " ").slice(0, 300) : "";
-    if (excerpt) {
-      return { ok: false, text: `${excerpt}${fallback.length > 300 ? "…" : ""}` };
+    const out = (await summarize(text, { kind })).trim();
+    if (!out || looksLikeMetaCommentary(out) || !hasTraceableNumericEvidence(out, `${text}\n${fallback}`)) {
+      return sourceExcerptFallback(fallback, true);
     }
-    return { ok: false, text: "" };
+    return { text: out, ok: true, summaryKind: "llm", excerpt: fallback, attempted: true };
   } catch (e) {
     console.warn(`  [llm] summarize failed: ${(e as Error).message}`);
-    return { ok: false, text: "" };
+    return sourceExcerptFallback(fallback, true);
   }
 }
 
@@ -278,23 +370,29 @@ async function buildAIDigest(date: string): Promise<void> {
   const freshPapers = applyFreshness(papers, aiRecent, date, ["hf-daily", "arxiv"], "AI 新鲜度");
   console.log(`  total ${freshPapers.length} papers after dedupe, summarizing...`);
 
-  const summaries: (Paper & { zhSummary: string })[] = [];
+  const summaries: (Paper & { zhSummary: string; summaryKind: SummaryKind; excerpt: string })[] = [];
   let summaryFailures = 0;
   for (let i = 0; i < freshPapers.length; i++) {
     const p = freshPapers[i];
     console.log(`  [${i + 1}/${papers.length}] (${p.source}) ${p.title.slice(0, 60)}`);
-    const { text: summary, ok } = await summarizeSafe(
+    const summary = await summarizeSafe(
       `Title: ${p.title}\n\nAbstract:\n${p.abstract}`,
       "paper",
       p.abstract,
+      { title: p.title },
     );
-    if (!ok) summaryFailures += 1;
-    summaries.push({ ...p, zhSummary: summary });
+    if (!summary.ok && summary.attempted) summaryFailures += 1;
+    summaries.push({
+      ...p,
+      zhSummary: summary.text,
+      summaryKind: summary.summaryKind,
+      excerpt: summary.excerpt,
+    });
     if (i < freshPapers.length - 1) await new Promise((r) => setTimeout(r, 500));
   }
   assertSummaryHealth("ai", summaryFailures, summaries.length);
 
-  const grouped: Record<string, (Paper & { zhSummary: string })[]> = {};
+  const grouped: Record<string, (Paper & { zhSummary: string; summaryKind: SummaryKind; excerpt: string })[]> = {};
   for (const s of summaries) {
     (grouped[s.source] ??= []).push(s);
   }
@@ -370,11 +468,11 @@ async function buildAIDigest(date: string): Promise<void> {
         lines.push(`*${metaParts.join(" · ")}*`);
         lines.push("");
       }
-      // 摘要为空（LLM 失败）时不留空段落 —— 空段落会渲染成一段空白，比没有更难看
-      if (p.zhSummary.trim()) {
-        lines.push(sanitizeExternalTextForMdx(p.zhSummary));
-        lines.push("");
-      }
+      for (const line of renderDigestSummary({
+        text: p.zhSummary,
+        summaryKind: p.summaryKind,
+        excerpt: p.excerpt,
+      })) lines.push(line);
       lines.push(`<FeedbackButtons slug="item:${itemSlug(p.source, p.url)}" />`);
       lines.push("");
     }
@@ -396,19 +494,24 @@ async function buildInvestDigest(date: string): Promise<void> {
   const freshNews = applyFreshness(news, investRecent, date, ["10jqka", "eastmoney", "yahoo-finance"], "投资新鲜度");
   console.log(`  total ${freshNews.length} news after dedupe, summarizing...`);
 
-  const items: (NewsItem & { zhSummary: string })[] = [];
+  const items: (NewsItem & { zhSummary: string; summaryKind: SummaryKind; excerpt: string })[] = [];
   let summaryFailures = 0;
   for (let i = 0; i < freshNews.length; i++) {
     const n = freshNews[i];
     console.log(`  [${i + 1}/${news.length}] (${n.source}) ${n.title.slice(0, 50)}`);
-    const { text: summary, ok } = await summarizeSafe(`${n.title}\n\n${n.digest}`, "news", n.digest);
-    if (!ok) summaryFailures += 1;
-    items.push({ ...n, zhSummary: summary });
+    const summary = await summarizeSafe(`${n.title}\n\n${n.digest}`, "news", n.digest, { title: n.title });
+    if (!summary.ok && summary.attempted) summaryFailures += 1;
+    items.push({
+      ...n,
+      zhSummary: summary.text,
+      summaryKind: summary.summaryKind,
+      excerpt: summary.excerpt,
+    });
     if (i < freshNews.length - 1) await new Promise((r) => setTimeout(r, 500));
   }
   assertSummaryHealth("invest", summaryFailures, items.length);
 
-  const grouped: Record<string, (NewsItem & { zhSummary: string })[]> = {};
+  const grouped: Record<string, (NewsItem & { zhSummary: string; summaryKind: SummaryKind; excerpt: string })[]> = {};
   for (const it of items) {
     (grouped[it.source] ??= []).push(it);
   }
@@ -472,10 +575,11 @@ async function buildInvestDigest(date: string): Promise<void> {
       }
       lines.push(`*${metaParts.join(" · ")}*`);
       lines.push("");
-      if (n.zhSummary.trim()) {
-        lines.push(sanitizeExternalTextForMdx(n.zhSummary));
-        lines.push("");
-      }
+      for (const line of renderDigestSummary({
+        text: n.zhSummary,
+        summaryKind: n.summaryKind,
+        excerpt: n.excerpt,
+      })) lines.push(line);
       lines.push(`<FeedbackButtons slug="item:${itemSlug(n.source, n.url)}" />`);
       lines.push("");
     }

@@ -1,0 +1,205 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import * as digestFetch from "../scripts/digest-fetch.ts";
+import { fetchAnthropicNews } from "../scripts/digest-sources/ai-anthropic.ts";
+import * as aiIndex from "../scripts/build-ai-index.ts";
+import { scoreItem } from "../scripts/lib/ai-topics.ts";
+
+type SummaryKind = "llm" | "source-excerpt" | "none";
+type SummaryResult = {
+  text: string;
+  ok: boolean;
+  summaryKind: SummaryKind;
+  excerpt: string;
+  attempted: boolean;
+};
+type Summarize = (source: string, options: { kind: "paper" | "news" }) => Promise<string>;
+type SummarizeSafe = (
+  text: string,
+  kind: "paper" | "news",
+  fallback?: string,
+  options?: { title?: string; summarize?: Summarize },
+) => Promise<SummaryResult>;
+
+function summarizeSafe(...args: Parameters<SummarizeSafe>): ReturnType<SummarizeSafe> {
+  return (digestFetch as unknown as { summarizeSafe: SummarizeSafe }).summarizeSafe(...args);
+}
+
+function renderDigestSummary(result: SummaryResult): string[] {
+  return (digestFetch as unknown as {
+    renderDigestSummary: (value: SummaryResult) => string[];
+  }).renderDigestSummary(result);
+}
+
+function scoringSummary(item: { summary: string; summaryKind?: SummaryKind }): string {
+  return (aiIndex as unknown as {
+    summaryForScoring: (value: { summary: string; summaryKind?: SummaryKind }) => string;
+  }).summaryForScoring(item);
+}
+
+function digestWithSummary(result: SummaryResult): string {
+  return [
+    "---",
+    "date: 2026-12-31",
+    "---",
+    "",
+    '## <a href="https://arxiv.org/abs/2612.01111" target="_blank" rel="noopener">Evidence Paper</a>',
+    "",
+    "*HF ★ 8 · Researcher*",
+    "",
+    ...renderDigestSummary(result),
+    '<FeedbackButtons slug="item:evidence" />',
+  ].join("\n");
+}
+
+test("abstract 缺失或等于标题时不调用摘要模型，也不把标题复读成摘要", async () => {
+  for (const fallback of ["", "Evidence Paper"]) {
+    let calls = 0;
+    const result = await summarizeSafe(
+      `Title: Evidence Paper\n\nAbstract:\n${fallback}`,
+      "paper",
+      fallback,
+      {
+        title: "Evidence Paper",
+        summarize: async () => {
+          calls += 1;
+          return "模型不该被调用。";
+        },
+      },
+    );
+    assert.equal(calls, 0);
+    assert.equal(result.text, "");
+    assert.equal(result.ok, false);
+    assert.equal(result.summaryKind, "none");
+    assert.equal(result.excerpt, fallback, "原始 excerpt 即使无可用证据也应保留");
+    assert.equal(result.attempted, false, "主动跳过不能计为一次模型失败");
+  }
+});
+
+test("Anthropic 缺 OG description 时保留 canonical URL，但不再用标题伪装 abstract", async (t) => {
+  const originalFetch = globalThis.fetch;
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url === "https://www.anthropic.com/news") {
+      return new Response('<a href="/news/evidence-post">Evidence Post</a>', { status: 200 });
+    }
+    if (url === "https://www.anthropic.com/news/evidence-post") {
+      return new Response('<meta property="og:title" content="Evidence Post | Anthropic">', { status: 200 });
+    }
+    throw new Error(`unexpected fetch: ${url}`);
+  };
+
+  const items = await fetchAnthropicNews(1);
+  assert.equal(items.length, 1);
+  assert.equal(items[0].url, "https://www.anthropic.com/news/evidence-post");
+  assert.equal(items[0].abstract, "");
+});
+
+test("元评论被现有检查拦截并回退到原文，原始 excerpt 不丢失", async () => {
+  const excerpt = "We introduce a stable method.\n\nIt reports ablations.";
+  let calls = 0;
+  const result = await summarizeSafe(`Title: Evidence Paper\n\nAbstract:\n${excerpt}`, "paper", excerpt, {
+    title: "Evidence Paper",
+    summarize: async () => {
+      calls += 1;
+      return "当前您提供的材料仅显示这是一项研究。";
+    },
+  });
+
+  assert.equal(calls, 1);
+  assert.equal(result.ok, false);
+  assert.equal(result.summaryKind, "source-excerpt");
+  assert.equal(result.excerpt, excerpt);
+  assert.match(result.text, /We introduce a stable method/);
+  assert.doesNotMatch(result.text, /当前您提供/);
+});
+
+test("摘要中的数字或数字单位组合无法回溯时退回原文", async () => {
+  const excerpt = "The method uses 8 GPUs and achieves 42% accuracy.";
+  for (const output of [
+    "该方法使用 8 张 GPU，准确率达到 99%。",
+    "该方法使用 8 TB 显存，准确率达到 42%。",
+    "该方法使用 8 张 TPU，准确率达到 42%。",
+  ]) {
+    const result = await summarizeSafe(`Title: Evidence Paper\n\nAbstract:\n${excerpt}`, "paper", excerpt, {
+      title: "Evidence Paper",
+      summarize: async () => output,
+    });
+    assert.equal(result.ok, false, output);
+    assert.equal(result.summaryKind, "source-excerpt", output);
+    assert.equal(result.text.includes("99%"), false);
+    assert.equal(result.text.includes("8 TB"), false);
+    assert.equal(result.excerpt, excerpt);
+  }
+});
+
+test("空输出与异常共用有标记的原文 fallback", async (t) => {
+  t.mock.method(console, "warn", () => {});
+  const excerpt = "A reproducible benchmark with public code.";
+  const outcomes = [
+    async () => "",
+    async () => {
+      throw new Error("provider unavailable");
+    },
+  ];
+  for (const summarize of outcomes) {
+    const result = await summarizeSafe(`Title: Evidence Paper\n\nAbstract:\n${excerpt}`, "paper", excerpt, {
+      title: "Evidence Paper",
+      summarize,
+    });
+    assert.equal(result.ok, false);
+    assert.equal(result.attempted, true);
+    assert.equal(result.summaryKind, "source-excerpt");
+    assert.equal(result.excerpt, excerpt);
+    assert.equal(result.text, excerpt);
+    const rendered = renderDigestSummary(result).join("\n");
+    assert.match(rendered, /原文摘录：A reproducible benchmark/);
+    assert.doesNotMatch(rendered, /provider unavailable|请手动补充|摘要失败/);
+  }
+});
+
+test("通过回溯校验的摘要保留为 llm，并在 MDX 中保存 summaryKind 与原始 excerpt", async () => {
+  const excerpt = "The method uses 8 GPUs & achieves 42% accuracy.";
+  const output = "方法使用 8 张 GPU，准确率提升 42%，并进行了对比实验。";
+  const result = await summarizeSafe(`Title: Evidence Paper\n\nAbstract:\n${excerpt}`, "paper", excerpt, {
+    title: "Evidence Paper",
+    summarize: async () => output,
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.summaryKind, "llm");
+  assert.equal(result.excerpt, excerpt);
+
+  const parsed = aiIndex.parseDigestMdx(digestWithSummary(result));
+  assert.equal(parsed.items[0].summary, output);
+  assert.equal(parsed.items[0].summaryKind, "llm");
+  assert.equal(parsed.items[0].excerpt, excerpt);
+});
+
+test("只有校验通过的 llm 摘要进入评分，原文 fallback 不影响精选分数", () => {
+  const llm = aiIndex.parseDigestMdx(digestWithSummary({
+    text: "我们提出方法并进行了对比实验。",
+    ok: true,
+    summaryKind: "llm",
+    excerpt: "We propose a method and report comparisons.",
+    attempted: true,
+  })).items[0];
+  const fallback = aiIndex.parseDigestMdx(digestWithSummary({
+    text: "We propose a method and report comparisons.",
+    ok: false,
+    summaryKind: "source-excerpt",
+    excerpt: "We propose a method and report comparisons.",
+    attempted: true,
+  })).items[0];
+
+  const base = scoreItem({ source: "arxiv", title: llm.title, summary: "" });
+  const withValidatedSummary = scoreItem({ source: "arxiv", title: llm.title, summary: scoringSummary(llm) });
+  const withFallback = scoreItem({ source: "arxiv", title: fallback.title, summary: scoringSummary(fallback) });
+  assert.ok(withValidatedSummary.score > base.score, "校验通过的实验证据应能参与评分");
+  assert.equal(withFallback.score, base.score, "未通过校验的摘要不能以原文形式反向加分");
+  assert.equal(fallback.summaryKind, "source-excerpt");
+  assert.equal(fallback.excerpt, "We propose a method and report comparisons.");
+});
