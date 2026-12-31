@@ -161,11 +161,16 @@ export function chatPanelMarkup(options: PanelOptions = {}): string {
 }
 
 export function safeSourceUrl(value?: string): string | undefined {
-  const url = value?.trim();
-  if (!url) return undefined;
-  if (/^https?:\/\//i.test(url)) return url;
-  if (/^\/(?!\/)/.test(url)) return url;
-  return undefined;
+  const raw = value?.trim();
+  if (!raw) return undefined;
+  if (/^https?:\/\//i.test(raw)) return raw;
+  if (!raw.startsWith("/")) return undefined;
+  try {
+    const parsed = new URL(raw, window.location.origin);
+    return parsed.origin === window.location.origin ? raw : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 function createSourceElement(source: Source, index: number): HTMLAnchorElement {

@@ -46,6 +46,8 @@ async function openChatPage(browser: Browser): Promise<{ page: Page; dialogs: st
     dialogs.push(dialog.message());
     await dialog.dismiss();
   });
+  // 未显式 mock 的请求一律阻断，包括恶意图片的 /x，测试不能依赖真实网络。
+  await page.route("**/*", (route) => route.abort("blockedbyclient"));
   await page.route("http://ai-chat.test/", (route) => route.fulfill({
     contentType: "text/html",
     body: '<!doctype html><html lang="zh-CN"><head><title>chat source test</title></head><body><div id="chat"></div></body></html>',
@@ -174,6 +176,42 @@ test("真实 Chrome：来源、历史与错误信息不能注入 DOM 或脚本",
       label: "危险链接",
       dialogs: [],
     }, JSON.stringify(result));
+  });
+
+  await t.test("相对 URL 按解析后 origin 拒绝 TAB/反斜杠跨源，绝对 HTTP(S) 仍允许", async () => {
+    const { page } = await openChatPage(browser);
+    const cases = [
+      { url: "/safe/path", href: "/safe/path", origin: "http://ai-chat.test" },
+      { url: "https://example.com/safe", href: "https://example.com/safe", origin: "https://example.com" },
+      { url: "http://example.com/safe", href: "http://example.com/safe", origin: "http://example.com" },
+      { url: "/\\evil.example/x", href: "#", origin: "http://ai-chat.test" },
+      { url: "/\\\\evil.example/x", href: "#", origin: "http://ai-chat.test" },
+      { url: "/\t/evil.example/x", href: "#", origin: "http://ai-chat.test" },
+      { url: "/\t\\evil.example/x", href: "#", origin: "http://ai-chat.test" },
+    ];
+    for (const item of cases.slice(3)) {
+      assert.notEqual(new URL(item.url, "http://ai-chat.test").origin, "http://ai-chat.test", `攻击夹具未跨源：${JSON.stringify(item.url)}`);
+    }
+
+    await mountView(page);
+    await page.evaluate((items) => {
+      const view = (window as unknown as { ChatView: { createBubble: (value: unknown) => HTMLElement } }).ChatView;
+      for (const [index, item] of items.entries()) {
+        document.body.append(view.createBubble({
+          role: "assistant",
+          text: "回答",
+          html: "回答",
+          sources: [{ title: `链接 ${index}`, url: item.url }],
+        }));
+      }
+    }, cases);
+    await page.locator(".zc-source").nth(cases.length - 1).waitFor();
+
+    const actual = await page.locator(".zc-source").evaluateAll((elements) => elements.map((element) => ({
+      href: element.getAttribute("href"),
+      origin: (element as HTMLAnchorElement).origin,
+    })));
+    assert.deepEqual(actual, cases.map(({ href, origin }) => ({ href, origin })), JSON.stringify(actual));
   });
 
   await t.test("localStorage 历史重放经过同样的来源消毒", async () => {
