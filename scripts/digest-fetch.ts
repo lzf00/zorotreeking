@@ -237,12 +237,16 @@ function escapeHtmlAttribute(value: string): string {
     .replace(/\n/g, "&#10;");
 }
 
-/** 把证据类型和原始 excerpt 留在 MDX，索引构建时据此隔离未验证摘要。 */
+/** 把证据类型、原始 excerpt 和已知 provenance 留在 MDX，供索引构建隔离与透传。 */
 export function renderDigestSummary(
   summary: Pick<SummaryResult, "text" | "summaryKind" | "excerpt">,
+  provenance: { publishedAt?: string; sourceTimeZone?: string } = {},
 ): string[] {
+  const publishedAt = provenance.publishedAt?.trim();
+  const sourceTimeZone = provenance.sourceTimeZone?.trim();
+  const provenanceAttributes = `${publishedAt ? ` data-published-at="${escapeHtmlAttribute(publishedAt)}"` : ""}${sourceTimeZone ? ` data-source-time-zone="${escapeHtmlAttribute(sourceTimeZone)}"` : ""}`;
   const lines = [
-    `<div hidden data-summary-kind="${summary.summaryKind}" data-source-excerpt="${escapeHtmlAttribute(summary.excerpt)}"></div>`,
+    `<div hidden data-summary-kind="${summary.summaryKind}" data-source-excerpt="${escapeHtmlAttribute(summary.excerpt)}"${provenanceAttributes}></div>`,
     "",
   ];
   if (summary.text.trim()) {
@@ -508,7 +512,7 @@ async function buildAIDigest(date: string, options: { force?: boolean } = {}): P
         text: p.zhSummary,
         summaryKind: p.summaryKind,
         excerpt: p.excerpt,
-      })) lines.push(line);
+      }, { publishedAt: p.publishedAt, sourceTimeZone: p.sourceTimeZone })) lines.push(line);
       lines.push(`<FeedbackButtons slug="item:${itemSlug(p.source, p.url)}" />`);
       lines.push("");
     }

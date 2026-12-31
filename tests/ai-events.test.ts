@@ -3,7 +3,8 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-import { parseDigestMdx, type IndexItem } from "../scripts/build-ai-index";
+import { buildAiIndexArtifacts, parseDigestMdx, type IndexItem } from "../scripts/build-ai-index";
+import { renderDigestSummary } from "../scripts/digest-fetch";
 import {
   buildAiEvents,
   isEnglishTitle,
@@ -198,6 +199,85 @@ test("publishedAt 与来源时区仅在有证据时保存，绝不与 discovered
   assert.equal("publishedAt" in unknown, false);
   assert.equal("sourceTimeZone" in unknown, false);
 });
+
+test("MDX writer 将采集 provenance 透传到 IndexItem 与事件最新观测", () => {
+  const digest = (
+    date: string,
+    url: string,
+    title: string,
+    publishedAt: string,
+    sourceTimeZone: string,
+  ) => [
+    "---",
+    `date: ${date}`,
+    "---",
+    "",
+    `## <a href="${url}" target="_blank" rel="noopener">${title}</a>`,
+    "",
+    "*OpenAI*",
+    "",
+    ...renderDigestSummary(
+      { text: "发布开发工具并公开技术细节。", summaryKind: "llm", excerpt: "Launch details" },
+      { publishedAt, sourceTimeZone },
+    ),
+    '<FeedbackButtons slug="item:provenance" />',
+  ].join("\n");
+  const artifacts = buildAiIndexArtifacts([
+    {
+      file: "digest-2026-12-20.zh.mdx",
+      zh: digest(
+        "2026-12-20",
+        "https://openai.com/voyager",
+        "OpenAI launches Voyager coding assistant",
+        "2026-12-18",
+        "UTC",
+      ),
+    },
+    {
+      file: "digest-2026-12-21.zh.mdx",
+      zh: digest(
+        "2026-12-21",
+        "https://qbitai.com/voyager",
+        "OpenAI unveils Voyager coding assistant",
+        "2026-12-20",
+        "Asia/Shanghai",
+      ),
+    },
+  ]);
+  const archive = JSON.parse(artifacts.archive) as {
+    weeklyObservations: IndexItem[];
+  };
+  const first = archive.weeklyObservations.find((entry) => entry.id === "https://openai.com/voyager");
+  const second = archive.weeklyObservations.find((entry) => entry.id === "https://qbitai.com/voyager");
+  assert.equal(first?.publishedAt, "2026-12-18");
+  assert.equal(first?.sourceTimeZone, "UTC");
+  assert.equal(first?.d, "2026-12-20");
+  assert.equal(second?.publishedAt, "2026-12-20");
+  assert.equal(second?.sourceTimeZone, "Asia/Shanghai");
+
+  const events = JSON.parse(artifacts.events) as ReturnType<typeof buildAiEvents>;
+  assert.equal(events.events.length, 1);
+  assert.equal(events.events[0].latestObservation.discoveredAt, "2026-12-21");
+  assert.equal(events.events[0].latestObservation.publishedAt, "2026-12-20");
+  assert.equal(events.events[0].latestObservation.sourceTimeZone, "Asia/Shanghai");
+  assert.equal(typeof events.events[0].bestScore, "number");
+
+  const withoutProvenance = parseDigestMdx(digestFixtureWithoutProvenance()).items[0];
+  assert.equal("publishedAt" in withoutProvenance, false);
+  assert.equal("sourceTimeZone" in withoutProvenance, false);
+});
+
+function digestFixtureWithoutProvenance(): string {
+  return [
+    "---",
+    "date: 2026-12-20",
+    "---",
+    "",
+    '## <a href="https://openai.com/unknown">OpenAI unknown provenance</a>',
+    "",
+    ...renderDigestSummary({ text: "", summaryKind: "none", excerpt: "" }),
+  ].join("\n");
+}
 
 test("英文检测要求拉丁字母并排除非拉丁文字", () => {
   assert.equal(isEnglishTitle("OpenAI launches Voyager"), true);

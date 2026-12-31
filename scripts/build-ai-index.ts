@@ -119,6 +119,8 @@ export type ParsedDigestItem = {
   summary: string;
   summaryKind: SummaryKind;
   excerpt: string;
+  publishedAt?: string;
+  sourceTimeZone?: string;
 };
 
 function decodeHtmlAttribute(value: string): string {
@@ -141,7 +143,7 @@ export function parseDigestMdx(mdx: string): { date: string; items: ParsedDigest
     if (!head) continue;
     const title = head[2].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
     const body = chunk.split("\n").slice(1).join("\n");
-    const evidence = /<div\s+hidden\s+data-summary-kind="(llm|source-excerpt|none)"\s+data-source-excerpt="([^"]*)"\s*><\/div>/.exec(body);
+    const evidence = /<div\s+hidden\s+data-summary-kind="(llm|source-excerpt|none)"\s+data-source-excerpt="([^"]*)"(?:\s+data-published-at="([^"]*)")?(?:\s+data-source-time-zone="([^"]*)")?\s*><\/div>/.exec(body);
     const rawSummary =
       body
         .split("\n")
@@ -158,6 +160,8 @@ export function parseDigestMdx(mdx: string): { date: string; items: ParsedDigest
       summary,
       summaryKind,
       excerpt: evidence ? decodeHtmlAttribute(evidence[2]) : "",
+      ...(evidence?.[3] ? { publishedAt: decodeHtmlAttribute(evidence[3]) } : {}),
+      ...(evidence?.[4] ? { sourceTimeZone: decodeHtmlAttribute(evidence[4]) } : {}),
     });
   }
   return { date, items };
@@ -250,6 +254,8 @@ export function buildAiIndexArtifacts(inputs: readonly AiIndexInput[]): AiIndexA
           band: "ref" as const, // 占位：下面按语料分位统一重新贴标签
           e: matchEntities(`${item.title} ${evidenceSummary}`),
           ...(enTitles.has(canonicalUrl(item.url)) ? { tEn: enTitles.get(canonicalUrl(item.url))! } : {}),
+          ...(item.publishedAt ? { publishedAt: item.publishedAt } : {}),
+          ...(item.sourceTimeZone ? { sourceTimeZone: item.sourceTimeZone } : {}),
         } satisfies IndexItem;
       }),
     });

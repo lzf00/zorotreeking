@@ -23,6 +23,7 @@ export type Paper = {
   hfUrl: string;        // hf 详情页（blog 留空）
   abstract: string;     // 英文原始内容（abstract / blog 第一段）
   publishedAt?: string; // YYYY-MM-DD
+  sourceTimeZone?: string; // 来源明确提供的 IANA 时区；未知保持缺省
   upvotes?: number;
 };
 
