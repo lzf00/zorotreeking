@@ -158,7 +158,14 @@ async function expectSatisfied(model: string): Promise<boolean> {
   return false;
 }
 
-type TranslationTarget = { srcPath: string; dstPath: string; rel: string; src: string; sourceHash: string };
+type TranslationTarget = {
+  srcPath: string;
+  dstPath: string;
+  rel: string;
+  src: string;
+  sourceHash: string;
+  contentDate: string;
+};
 
 async function findZhToTranslate(model: string): Promise<TranslationTarget[]> {
   const targets: TranslationTarget[] = [];
@@ -176,6 +183,7 @@ async function findZhToTranslate(model: string): Promise<TranslationTarget[]> {
       const srcPath = path.join(dir, f);
       const dstPath = path.join(dir, dstName);
       const src = await fs.readFile(srcPath, "utf-8");
+      const contentDate = src.match(/^date:\s*["']?(\d{4}-\d{2}-\d{2})/m)?.[1] ?? "";
       const sourceHash = computeSourceHash(src, model);
       let currentHash: string | null = null;
       try {
@@ -184,16 +192,15 @@ async function findZhToTranslate(model: string): Promise<TranslationTarget[]> {
         // en 不存在或不可读都需要重建。
       }
       if (currentHash === sourceHash) continue;
-      targets.push({ srcPath, dstPath, rel: `${col}/${f}`, src, sourceHash });
+      targets.push({ srcPath, dstPath, rel: `${col}/${f}`, src, sourceHash, contentDate });
     }
   }
-  // 按修改时间倒序：新文章先翻；相对路径做确定性 tie-breaker，保证 limit 回填顺序稳定。
-  const withStat = await Promise.all(targets.map(async (t) => ({
-    ...t, mtime: (await fs.stat(t.srcPath)).mtimeMs,
-  })));
-  withStat.sort((a, b) => (b.mtime - a.mtime) || (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0));
-  const sliced = Number.isFinite(LIMIT) ? withStat.slice(0, LIMIT) : withStat;
-  return sliced.map(({ srcPath, dstPath, rel, src, sourceHash }) => ({ srcPath, dstPath, rel, src, sourceHash }));
+  // 内容日期决定新旧的业务顺序；mtime 会被 checkout、触摸文件等无关操作改变。
+  targets.sort((a, b) => {
+    if (a.contentDate !== b.contentDate) return a.contentDate > b.contentDate ? -1 : 1;
+    return a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0;
+  });
+  return Number.isFinite(LIMIT) ? targets.slice(0, LIMIT) : targets;
 }
 
 async function main() {

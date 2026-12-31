@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
-import { readFile, readdir } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, stat, utimes, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import test from "node:test";
 
 import {
@@ -14,7 +16,12 @@ import {
   selectPicks,
   sourceCuts,
 } from "../scripts/lib/ai-topics.ts";
-import { guessSource, parseDigestMdx } from "../scripts/build-ai-index.ts";
+import {
+  buildAiIndexArtifacts,
+  guessSource,
+  parseDigestMdx,
+  writeFileIfChanged,
+} from "../scripts/build-ai-index.ts";
 
 test("主题分类：论文/工程/产业各归其位", () => {
   assert.equal(classifyTopic("Scaling laws for pretraining a 1T parameter MoE model"), "foundation");
@@ -314,4 +321,52 @@ test("构建产物不能过期：meta.digests / items 必须与磁盘上的日�
   assert.equal(raw.meta.digests, files.length, "ai-index.json 过期了，跑 npm run build:ai-index");
   assert.ok(raw.meta.itemsEn > 0 && raw.meta.itemsEn <= raw.meta.items, "itemsEn 口径不对");
   assert.equal("generatedAt" in raw.meta, false, "generatedAt 没有读取方，写了只会让入库 JSON 每次构建都变脏");
+});
+
+function digestFixture(date: string, url: string, title: string): string {
+  return [
+    "---",
+    "lang: zh",
+    `date: ${date}`,
+    "---",
+    "",
+    `## <a href="${url}" target="_blank" rel="noopener">${title}</a>`,
+    "",
+    '<div hidden data-summary-kind="llm" data-source-excerpt="Evidence"></div>',
+    "",
+    "这是包含 benchmark、代码与数据集的中文摘要。",
+    "",
+    '<FeedbackButtons slug="item:test" />',
+  ].join("\n");
+}
+
+test("AI 索引同输入生成两次及文档乱序一次，三份产物字节一致", () => {
+  const inputs = [
+    {
+      file: "digest-2026-12-30.zh.mdx",
+      zh: digestFixture("2026-12-30", "https://arxiv.org/abs/2612.00001", "Benchmark with code"),
+    },
+    {
+      file: "digest-2026-12-31.zh.mdx",
+      zh: digestFixture("2026-12-31", "https://openai.com/index/agents", "Building agent tools"),
+    },
+  ];
+
+  const first = buildAiIndexArtifacts(inputs);
+  const second = buildAiIndexArtifacts(inputs);
+  const shuffled = buildAiIndexArtifacts([...inputs].reverse());
+  assert.deepEqual(second, first, "同输入连续生成两次必须字节一致");
+  assert.deepEqual(shuffled, first, "输入文档乱序不能改变任何一份产物字节");
+});
+
+test("AI 索引产物内容未变时不写盘", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "ai-index-noop-"));
+  const file = path.join(dir, "ai-index.json");
+  await writeFile(file, "same bytes\n", "utf8");
+  const timestamp = new Date("2026-01-01T00:00:00Z");
+  await utimes(file, timestamp, timestamp);
+  const before = (await stat(file)).mtimeMs;
+
+  assert.equal(await writeFileIfChanged(file, "same bytes\n"), false);
+  assert.equal((await stat(file)).mtimeMs, before, "相同内容不能更新 mtime");
 });

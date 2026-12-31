@@ -289,17 +289,19 @@ function assertSummaryHealth(stream: "ai" | "invest", failed: number, total: num
   if (failed > 0) console.warn(`  [digest] ${failed}/${total} 条摘要失败（未超阈值，继续）`);
 }
 
-async function writeIfNew(filePath: string, content: string): Promise<boolean> {
-  try {
-    await fs.access(filePath);
-    console.log(`  → already exists, skip: ${path.relative(ROOT, filePath)}`);
-    return false;
-  } catch {
-    // not exists, write
+export async function writeIfNew(filePath: string, content: string, force = false): Promise<boolean> {
+  if (!force) {
+    try {
+      await fs.access(filePath);
+      console.log(`  → already exists, skip: ${path.relative(ROOT, filePath)}`);
+      return false;
+    } catch {
+      // not exists, write
+    }
   }
   await fs.mkdir(path.dirname(filePath), { recursive: true });
   await fs.writeFile(filePath, content, "utf8");
-  console.log(`  ✓ wrote: ${path.relative(ROOT, filePath)}`);
+  console.log(`  ✓ ${force ? "overwrote" : "wrote"}: ${path.relative(ROOT, filePath)}`);
   return true;
 }
 
@@ -385,7 +387,7 @@ async function writeSourceReport<T>(stream: "ai" | "invest", result: CollectResu
 }
 
 // ── AI ───────────────────────────────────────────────────────
-async function buildAIDigest(date: string): Promise<void> {
+async function buildAIDigest(date: string, options: { force?: boolean } = {}): Promise<void> {
   console.log("\n── AI digest ──");
   const papers = await collectOrFail<Paper>("ai", [
     { name: "Hugging Face Daily", fetch: () => fetchHFDailyPapers(date).catch(() => fetchHFDailyPapers()), limit: 5 },
@@ -513,11 +515,11 @@ async function buildAIDigest(date: string): Promise<void> {
   }
 
   const outPath = path.join(CONTENT_DIR, "ai", `digest-${date}.zh.mdx`);
-  await writeIfNew(outPath, lines.join("\n"));
+  await writeIfNew(outPath, lines.join("\n"), options.force);
 }
 
 // ── 投资 ──────────────────────────────────────────────────────
-async function buildInvestDigest(date: string): Promise<void> {
+async function buildInvestDigest(date: string, options: { force?: boolean } = {}): Promise<void> {
   console.log("\n── Invest digest ──");
   const news = await collectOrFail<NewsItem>("invest", [
     { name: "同花顺 7×24",    fetch: () => fetchTongHuaShunNews(8), limit: 6 },
@@ -620,7 +622,7 @@ async function buildInvestDigest(date: string): Promise<void> {
   }
 
   const outPath = path.join(CONTENT_DIR, "invest", `digest-${date}.zh.mdx`);
-  await writeIfNew(outPath, lines.join("\n"));
+  await writeIfNew(outPath, lines.join("\n"), options.force);
 }
 
 // ── 入口 ──────────────────────────────────────────────────────
@@ -648,6 +650,37 @@ export async function existingTargets(
   return found;
 }
 
+type DigestRunner = (date: string, options: { force: boolean }) => Promise<void>;
+
+/** 规划并执行缺失的日报；测试可注入执行器，避免重复抓源与 LLM 调用。 */
+export async function planDigestRuns(options: {
+  mode: string;
+  date: string;
+  contentDir?: string;
+  force?: boolean;
+  runners?: { ai: DigestRunner; invest: DigestRunner };
+}): Promise<void> {
+  const { mode, date, force = false } = options;
+  const contentDir = options.contentDir ?? CONTENT_DIR;
+  const runners = options.runners ?? { ai: buildAIDigest, invest: buildInvestDigest };
+  const wanted = digestTargets(mode, date);
+  const done = force ? [] : await existingTargets(mode, date, contentDir);
+  const doneStreams = new Set(done.map((target) => target.stream));
+
+  if (!force && done.length === wanted.length) {
+    console.log(`  → 当天产物已存在（${done.map((d) => d.stream).join(", ")}），跳过；要重跑加 --force`);
+    return;
+  }
+  if (!force && done.length > 0) {
+    console.log(`  → 已有 ${done.map((d) => d.stream).join(", ")}，只补缺失的那一路`);
+  }
+
+  for (const target of wanted) {
+    if (doneStreams.has(target.stream)) continue;
+    await runners[target.stream](date, { force });
+  }
+}
+
 async function main() {
   const arg = (process.argv[2] || "both").toLowerCase();
   const force = process.argv.includes("--force");
@@ -655,23 +688,8 @@ async function main() {
   console.log(`[digest] target date: ${date} (Asia/Shanghai)`);
   console.log(`[digest] mode: ${arg}`);
 
-  // 幂等早退（第 106 轮）：定时触发可能一天来两次（备用 cron），
-  // 已有当天产物就别再抓源、更别重复调 LLM —— 摘要很贵，而且重复跑只会产生噪声。
-  // `writeIfNew` 只挡住了"写"，挡不住前面的抓取和摘要。
-  if (!force) {
-    const done = await existingTargets(arg, date);
-    const wanted = digestTargets(arg, date);
-    if (done.length === wanted.length) {
-      console.log(`  → 当天产物已存在（${done.map((d) => d.stream).join(", ")}），跳过；要重跑加 --force`);
-      return;
-    }
-    if (done.length > 0) {
-      console.log(`  → 已有 ${done.map((d) => d.stream).join(", ")}，只补缺失的那一路`);
-    }
-  }
-
-  if (arg === "ai" || arg === "both") await buildAIDigest(date);
-  if (arg === "invest" || arg === "both") await buildInvestDigest(date);
+  // 幂等早退（第 106 轮）：重复触发不能重新抓源或重复调用 LLM。
+  await planDigestRuns({ mode: arg, date, force });
 
   console.log("\n[digest] done.");
 }

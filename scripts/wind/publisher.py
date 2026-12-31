@@ -86,9 +86,9 @@ def _build_sentiment_summary(data: dict, lang: str = "zh") -> str:
     return " · ".join(parts) if parts else fallback
 
 
-def _build_json_snapshot(data: dict) -> dict:
+def _build_json_snapshot(data: dict, as_of: Optional[datetime.datetime] = None) -> dict:
     """A 股市场看板的结构化 JSON（/invest/market 使用）"""
-    now = datetime.datetime.now()
+    now = as_of or datetime.datetime.now()
     return {
         "asOf": now.isoformat(),
         "date": now.strftime("%Y-%m-%d"),
@@ -101,9 +101,9 @@ def _build_json_snapshot(data: dict) -> dict:
     }
 
 
-def _build_hk_json_snapshot(data: dict) -> dict:
+def _build_hk_json_snapshot(data: dict, as_of: Optional[datetime.datetime] = None) -> dict:
     """港股市场看板的结构化 JSON（/invest/hk-market 使用）"""
-    now = datetime.datetime.now()
+    now = as_of or datetime.datetime.now()
     return {
         "asOf": now.isoformat(),
         "date": now.strftime("%Y-%m-%d"),
@@ -113,9 +113,9 @@ def _build_hk_json_snapshot(data: dict) -> dict:
     }
 
 
-def _build_details_json_snapshot(data: dict) -> dict:
+def _build_details_json_snapshot(data: dict, as_of: Optional[datetime.datetime] = None) -> dict:
     """单股深度数据的结构化 JSON（/invest/stock/[code] 使用）"""
-    now = datetime.datetime.now()
+    now = as_of or datetime.datetime.now()
     # 合并 A 股 + 港股 watchlist 的基础信息，再附加 details 字段
     stocks = {}
     for s in data.get("watchlist", []):
@@ -300,14 +300,14 @@ def publish_to_zorotreeking(title: str, content: str, data: dict,
         (f"src/content/invest/market-recap-{date_str}.zh.mdx", mdx),
         (f"src/content/invest/market-recap-{date_str}.en.mdx", en_mdx),
         ("src/data/wind-market-latest.json",
-         json.dumps(_build_json_snapshot(data), ensure_ascii=False, indent=2) + "\n"),
+         json.dumps(_build_json_snapshot(data, as_of=now), ensure_ascii=False, indent=2) + "\n"),
     ]
     if data.get("hk_indices") or data.get("hk_watchlist"):
         payloads.append(("src/data/wind-hk-market-latest.json",
-                          json.dumps(_build_hk_json_snapshot(data), ensure_ascii=False, indent=2) + "\n"))
+                          json.dumps(_build_hk_json_snapshot(data, as_of=now), ensure_ascii=False, indent=2) + "\n"))
     if data.get("details"):
         payloads.append(("src/data/wind-stock-details.json",
-                          json.dumps(_build_details_json_snapshot(data), ensure_ascii=False, indent=2) + "\n"))
+                          json.dumps(_build_details_json_snapshot(data, as_of=now), ensure_ascii=False, indent=2) + "\n"))
 
     # 模式选择：
     #   GITHUB_TOKEN  存在 → 走 GitHub Git Data API（避开 github.com:443，比如国内服务器）
@@ -361,11 +361,15 @@ def _publish_via_local_git(payloads: list, date_str: str,
         return False
 
     try:
+        written = 0
         for rel_path, text in payloads:
             p = repo / rel_path
+            if p.exists() and p.read_text(encoding="utf-8") == text:
+                continue
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text(text, encoding="utf-8")
-        log.info(f"📝 publisher (local-git): 写入 {len(payloads)} 个文件到 {repo}")
+            written += 1
+        log.info(f"📝 publisher (local-git): 检查 {len(payloads)} 个文件，写入 {written} 个到 {repo}")
         for p_rel, _ in payloads:
             log.info(f"   - {p_rel}")
     except Exception as e:

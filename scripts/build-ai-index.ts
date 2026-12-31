@@ -194,16 +194,30 @@ export function guessSource(url: string, metaLine: string): string {
 /** 中日韩统一表意文字：用来判断一个标题是不是真英文 */
 const CJK = /[\u4e00-\u9fff]/;
 
-async function main(): Promise<void> {
-  const files = (await readdir(AI_DIR)).filter((file) => /^digest-.*\.zh\.mdx$/.test(file)).sort();
+export type AiIndexInput = { file: string; zh: string; en?: string };
+export type AiIndexArtifacts = { index: string; archive: string; events: string };
+
+/** 内容完全相同就保留原文件，避免无意义 mtime 变化与自动提交噪声。 */
+export async function writeFileIfChanged(filePath: string, content: string): Promise<boolean> {
+  const current = await readFile(filePath, "utf8").catch((error: NodeJS.ErrnoException) => {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  });
+  if (current === content) return false;
+  await mkdir(path.dirname(filePath), { recursive: true });
+  await writeFile(filePath, content, "utf8");
+  return true;
+}
+
+/** 纯生成器：不读时钟、不读目录、不写盘；相同文档集合的字节输出稳定。 */
+export function buildAiIndexArtifacts(inputs: readonly AiIndexInput[]): AiIndexArtifacts {
+  const files = [...inputs].sort((a, b) => a.file < b.file ? -1 : a.file > b.file ? 1 : 0);
   const digests: { date: string; items: IndexItem[] }[] = [];
 
   // 英文标题：en 页面不能出现中文标题（check:i18n-leaks 会红），
   // 所以同一天的 .en.mdx 按 canonicalUrl 建一张表；查不到就不给，页面会跳过。
   const enTitles = new Map<string, string>();
-  for (const file of files) {
-    const enFile = file.replace(/\.zh\.mdx$/, ".en.mdx");
-    const raw = await readFile(path.join(AI_DIR, enFile), "utf8").catch(() => "");
+  for (const { en: raw = "" } of files) {
     if (!raw) continue;
     for (const chunk of raw.split(/\n## /).slice(1)) {
       const head = /^<a href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/.exec(chunk.trimStart());
@@ -216,8 +230,7 @@ async function main(): Promise<void> {
     }
   }
 
-  for (const file of files) {
-    const raw = await readFile(path.join(AI_DIR, file), "utf8");
+  for (const { zh: raw } of files) {
     const { date, items } = parseDigestMdx(raw);
     if (!date) continue;
     digests.push({
@@ -244,7 +257,7 @@ async function main(): Promise<void> {
 
   const all = digests.flatMap((digest) => digest.items);
   const eventsDocument = buildAiEvents(all);
-  await writeFile(EVENTS_OUT, `${JSON.stringify(eventsDocument, null, 2)}\n`, "utf8");
+  const events = `${JSON.stringify(eventsDocument, null, 2)}\n`;
   const latestDates = digests.map((digest) => digest.date).sort();
   const weekFrom = latestDates.at(-RECENT_DIGEST_WINDOW) ?? latestDates[0] ?? "";
 
@@ -380,9 +393,6 @@ async function main(): Promise<void> {
     weeklyObservations: all.filter((entry) => entry.d >= weekFrom),
   };
 
-  await mkdir(path.dirname(OUT), { recursive: true });
-  await writeFile(ARCHIVE_OUT, `${JSON.stringify(archive)}\n`, "utf8");
-
   const index: AiIndex = {
     meta: {
       digests: digests.length,
@@ -416,18 +426,39 @@ async function main(): Promise<void> {
     })),
   };
 
+  return {
+    index: `${JSON.stringify(index, null, 2)}\n`,
+    archive: `${JSON.stringify(archive)}\n`,
+    events,
+  };
+}
 
-  await writeFile(OUT, `${JSON.stringify(index, null, 2)}\n`, "utf8");
+async function main(): Promise<void> {
+  const files = (await readdir(AI_DIR)).filter((file) => /^digest-.*\.zh\.mdx$/.test(file)).sort();
+  const inputs = await Promise.all(files.map(async (file): Promise<AiIndexInput> => ({
+    file,
+    zh: await readFile(path.join(AI_DIR, file), "utf8"),
+    en: await readFile(path.join(AI_DIR, file.replace(/\.zh\.mdx$/, ".en.mdx")), "utf8").catch(() => ""),
+  })));
+  const artifacts = buildAiIndexArtifacts(inputs);
+  await mkdir(path.dirname(OUT), { recursive: true });
+  await writeFileIfChanged(EVENTS_OUT, artifacts.events);
+  await writeFileIfChanged(ARCHIVE_OUT, artifacts.archive);
+  await writeFileIfChanged(OUT, artifacts.index);
+
+  const index = JSON.parse(artifacts.index) as AiIndex;
+  const archive = JSON.parse(artifacts.archive) as { entities: Record<string, IndexItem[]> };
+  const eventsDocument = JSON.parse(artifacts.events) as ReturnType<typeof buildAiEvents>;
 
   console.log(
-    `[ai-index] ${digests.length} 期 / ${all.length} 条 → ${TOPICS.length} 个主题、${picks.length} 条近期必读、${repeats.length} 条跨期重复（诊断用）`,
+    `[ai-index] ${index.meta.digests} 期 / ${index.meta.items} 条 → ${TOPICS.length} 个主题、${index.picks.length} 条近期必读、${index.repeats.length} 条跨期重复（诊断用）`,
   );
   console.log(
-    `[ai-index] 归档层 ${all.length} 条 → 话题线 ${Object.keys(entityItems).length} 条（≥${MIN_ENTITY_MENTIONS} 次才建页）`,
+    `[ai-index] 归档层 ${index.meta.items} 条 → 话题线 ${Object.keys(archive.entities).length} 条（≥${MIN_ENTITY_MENTIONS} 次才建页）`,
   );
   console.log(`[ai-events] 最近 30 天保留 ${eventsDocument.meta.eventCount} 个多来源事件`);
   console.log(`[ai-index] 写入 ${path.relative(ROOT, OUT)} 与 ${path.relative(ROOT, ARCHIVE_OUT)}`);
-  for (const topic of topics) console.log(`  ${topic.zh.padEnd(7)} ${String(topic.count).padStart(5)} 条，本周 +${topic.week}`);
+  for (const topic of index.topics) console.log(`  ${topic.zh.padEnd(7)} ${String(topic.count).padStart(5)} 条，本周 +${topic.week}`);
 }
 
 const invokedDirectly = process.argv[1]

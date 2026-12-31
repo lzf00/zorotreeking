@@ -13,8 +13,12 @@ const TSX = path.join(ROOT, "node_modules", ".bin", "tsx");
 
 type TranslationRequest = { model: string; system: string; user: string };
 
-function zhMdx(key: string, body = "这是一段用于验证翻译镜像行为的中文正文，内容长度足以通过翻译结果检查。") {
-  return `---\nlang: zh\ntranslationKey: ${key}\ntitle: "原始标题 ${key}"\ndescription: "中文摘要"\ndate: 2026-12-31\n---\n\n${body}\n`;
+function zhMdx(
+  key: string,
+  body = "这是一段用于验证翻译镜像行为的中文正文，内容长度足以通过翻译结果检查。",
+  date = "2026-12-31",
+) {
+  return `---\nlang: zh\ntranslationKey: ${key}\ntitle: "原始标题 ${key}"\ndescription: "中文摘要"\ndate: ${date}\n---\n\n${body}\n`;
 }
 
 function legacyEnMdx(key: string, body?: string) {
@@ -208,25 +212,34 @@ test("中文修订会触发重译并更新英文标题", async (t) => {
   assert.notEqual(sourceHashOf(translated), firstHash);
 });
 
-test("--limit 对老镜像稳定逐篇回填，同 mtime 时按相对路径排序", async (t) => {
+test("--limit 按内容日期倒序、相对路径决胜，不受 mtime 影响", async (t) => {
   const h = await createHarness(t);
-  for (const key of ["digest-b", "digest-a", "digest-c"]) {
+  const entries = [
+    { key: "digest-old", date: "2026-12-30", mtime: "2027-01-04T00:00:00Z" },
+    { key: "digest-new-b", date: "2026-12-31", mtime: "2027-01-02T00:00:00Z" },
+    { key: "digest-new-a", date: "2026-12-31", mtime: "2027-01-03T00:00:00Z" },
+  ];
+  for (const { key, date, mtime } of entries) {
     const p = h.paths(key);
-    await Promise.all([writeFile(p.zh, zhMdx(key)), writeFile(p.en, legacyEnMdx(key))]);
-    const timestamp = new Date("2026-12-01T00:00:00Z");
+    await Promise.all([
+      writeFile(p.zh, zhMdx(key, undefined, date)),
+      writeFile(p.en, legacyEnMdx(key)),
+    ]);
+    const timestamp = new Date(mtime);
     await utimes(p.zh, timestamp, timestamp);
   }
 
   await h.runOk(["--limit=1"]);
   assert.equal(h.requests.length, 1);
-  assert.match(h.requests[0].user, /translationKey: digest-a/, "相同 mtime 必须用路径作稳定 tie-breaker");
-  assert.ok(sourceHashOf(await readFile(h.paths("digest-a").en, "utf8")));
-  assert.equal(sourceHashOf(await readFile(h.paths("digest-b").en, "utf8")), null);
+  assert.match(h.requests[0].user, /translationKey: digest-new-a/, "内容日期相同时必须按路径排序");
 
   await h.runOk(["--limit=1"]);
-  assert.equal(h.requests.length, 2, "下一次 limit 只回填下一篇，不做全量重译");
-  assert.match(h.requests[1].user, /translationKey: digest-b/);
-  assert.equal(sourceHashOf(await readFile(h.paths("digest-c").en, "utf8")), null);
+  assert.equal(h.requests.length, 2);
+  assert.match(h.requests[1].user, /translationKey: digest-new-b/, "较新内容必须先于 mtime 更新的旧内容");
+
+  await h.runOk(["--limit=1"]);
+  assert.equal(h.requests.length, 3);
+  assert.match(h.requests[2].user, /translationKey: digest-old/);
 });
 
 test("英文写盘使用同目录临时文件加 rename，成功目录不残留临时文件", async (t) => {
