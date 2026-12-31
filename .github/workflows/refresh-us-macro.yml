@@ -32,16 +32,36 @@ jobs:
           node-version: "22"
 
       - name: Refresh quotes (Eastmoney delayed)
+        id: quotes
         run: node scripts/fetch-us-quotes.mjs
         continue-on-error: true
 
       - name: Refresh macro block (BLS)
+        id: macro
         run: node scripts/fetch-us-macro.mjs
         continue-on-error: true
 
       - name: Commit if the numbers moved
         id: commit
+        env:
+          QUOTES_OUTCOME: ${{ steps.quotes.outcome }}
+          MACRO_OUTCOME: ${{ steps.macro.outcome }}
         run: |
+          set -euo pipefail
+          restore_last_good() {
+            git checkout -- src/data/us-market-latest.json
+            if [ -n "$(git ls-files -- src/data/us-market-watch/)" ]; then
+              git checkout -- src/data/us-market-watch/
+            fi
+            git clean -f -- src/data/us-market-watch/
+          }
+          if [ "$QUOTES_OUTCOME" != "success" ] || [ "$MACRO_OUTCOME" != "success" ]; then
+            restore_last_good
+            echo "degraded=true" >> "$GITHUB_OUTPUT"
+            echo "::error title=US market refresh degraded::quotes=${QUOTES_OUTCOME} macro=${MACRO_OUTCOME}；已保留旧好快照"
+            echo "status=degraded（quotes=${QUOTES_OUTCOME}，macro=${MACRO_OUTCOME}）；上游失败，本次结果未提交" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           if [ -z "$(git status --porcelain -- src/data/us-market-latest.json src/data/us-market-watch/)" ]; then
             echo "数据没有变化，不提交" >> "$GITHUB_STEP_SUMMARY"
             exit 0
@@ -52,11 +72,9 @@ jobs:
           if ! node scripts/verify-us-market-snapshot.mjs; then
             echo "::warning::这次抓取的快照不完整，已丢弃（保留仓库里原来那份）" >> "$GITHUB_STEP_SUMMARY"
             echo "::warning::美股快照抓取不完整，本次不提交"
-            git checkout -- src/data/us-market-latest.json
-            if [ -n "$(git ls-files -- src/data/us-market-watch/)" ]; then
-              git checkout -- src/data/us-market-watch/
-            fi
-            git clean -f -- src/data/us-market-watch/
+            restore_last_good
+            echo "degraded=true" >> "$GITHUB_OUTPUT"
+            echo "status=degraded（快照验收失败）；已恢复旧好快照，本次结果未提交" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           node -e "const d=require('./src/data/us-market-latest.json');console.log('行情',d.market.succeeded+'/'+d.market.requested,'SPX',d.market.indices[0]?.price,'CPI',d.macro.cpi.reference,d.macro.cpi.actual+'%','非农',d.macro.payroll.reference,d.macro.payroll.actual+'k')" >> "$GITHUB_STEP_SUMMARY"
@@ -71,34 +89,126 @@ jobs:
           echo "committed=true" >> "$GITHUB_OUTPUT"
 
       - name: Sync verified snapshot to production fallback
-        if: steps.commit.outputs.committed == 'true'
+        id: sync
+        if: steps.commit.outcome == 'success'
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_USER: ${{ secrets.SSH_USER }}
           SSH_DEPLOY_KEY: ${{ secrets.SSH_DEPLOY_KEY }}
         run: |
           set -euo pipefail
-          node scripts/verify-us-market-snapshot.mjs
+          # committed 只描述本轮 Git 事件，不代表生产已达到期望状态。始终从 main 的 HEAD
+          # 取已推送快照：上一轮 push 成功但 SCP 失败时，无 commit 的重跑也能补偿。
+          snapshot_tmp=$(mktemp)
+          trap 'rm -f "$snapshot_tmp"' EXIT
+          git show HEAD:src/data/us-market-latest.json > "$snapshot_tmp"
+          node scripts/verify-us-market-snapshot.mjs "$snapshot_tmp"
+          main_sha=$(sha256sum "$snapshot_tmp" | cut -d ' ' -f1)
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
           # 与部署工作流一致：secret 是 base64 编码的 OpenSSH 私钥，不记录密钥内容。
           echo "$SSH_DEPLOY_KEY" | base64 -d > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           ssh-keygen -y -f ~/.ssh/deploy_key >/dev/null
+          remote_sha=$(ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o ConnectTimeout=10 \
+            -o StrictHostKeyChecking=accept-new "$SSH_USER@$SSH_HOST" \
+            "sha256sum /opt/ai-agent/us-market-latest.json 2>/dev/null | cut -d ' ' -f1" || true)
+          echo "main_snapshot_sha=$main_sha" >> "$GITHUB_STEP_SUMMARY"
+          echo "production_fallback_sha_before=${remote_sha:-missing}" >> "$GITHUB_STEP_SUMMARY"
           # 临时文件与目标同目录，校验通过后的 mv 不会跨文件系统。
           remote_tmp=/opt/ai-agent/.us-market-latest.${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}.tmp
-          scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new \
-            src/data/us-market-latest.json "$SSH_USER@$SSH_HOST:$remote_tmp"
-          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new "$SSH_USER@$SSH_HOST" \
-            sh -s -- "$remote_tmp" <<'SH'
+          upload=false
+          if [ "$main_sha" != "$remote_sha" ]; then
+            scp -i ~/.ssh/deploy_key -o BatchMode=yes -o ConnectTimeout=10 \
+              -o StrictHostKeyChecking=accept-new \
+              "$snapshot_tmp" "$SSH_USER@$SSH_HOST:$remote_tmp"
+            upload=true
+          else
+            echo "main 与生产 fallback SHA 一致，不重复上传；仍执行读回与 loader 验收"
+          fi
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o ConnectTimeout=10 \
+            -o StrictHostKeyChecking=accept-new "$SSH_USER@$SSH_HOST" \
+            sh -s -- "$remote_tmp" "$main_sha" "$upload" <<'SH'
           set -eu
           remote_tmp=$1
+          expected_sha=$2
+          upload=$3
           target=/opt/ai-agent/us-market-latest.json
-          python3 -m json.tool "$remote_tmp" >/dev/null
-          backup="${target}.bak.$(date -u +%Y%m%dT%H%M%SZ)"
-          if [ -f "$target" ]; then
+          backup=""
+
+          accept_snapshot() {
+            wanted_sha=$1
+            actual_sha=$(sha256sum "$target" | cut -d ' ' -f1) || return 1
+            if [ "$actual_sha" != "$wanted_sha" ]; then
+              echo "fallback SHA 验收失败：expected=$wanted_sha actual=$actual_sha" >&2
+              return 1
+            fi
+            echo "fallback_sha=$actual_sha"
+            # 必须走生产真实 loader；JSON 合法但 loader 拒绝时同样回滚。
+            US_MACRO_FALLBACK_PATH="$target" /opt/ai-agent/venv/bin/python - <<'PY' || return 1
+          import sys
+          sys.path.insert(0, "/opt/ai-agent")
+          from deepseek_chat_app import _load_us_macro_fallback, _load_us_quote_fallback
+
+          if _load_us_macro_fallback() is None:
+              raise SystemExit("宏观 loader 拒绝 fallback 快照")
+          if _load_us_quote_fallback() is None:
+              raise SystemExit("行情 loader 拒绝 fallback 快照")
+          print("loader_acceptance=ok")
+          PY
+          }
+
+          if [ "$upload" = "true" ]; then
+            python3 -m json.tool "$remote_tmp" >/dev/null
+            backup="${target}.bak.$(date -u +%Y%m%dT%H%M%SZ)"
             cp -p "$target" "$backup"
+            chmod 0644 "$remote_tmp"
+            mv "$remote_tmp" "$target"
           fi
-          chmod 0644 "$remote_tmp"
-          mv "$remote_tmp" "$target"
+
+          if accept_snapshot "$expected_sha"; then
+            echo "fallback_acceptance=ok"
+            exit 0
+          fi
+
+          if [ "$upload" != "true" ]; then
+            echo "现有 fallback 的 SHA / loader 验收失败，未替换文件" >&2
+            exit 1
+          fi
+
+          echo "::error::新 fallback 验收失败，恢复备份并重新验收"
+          if [ -f "$backup" ]; then
+            cp -p "$backup" "$target"
+            backup_sha=$(sha256sum "$backup" | cut -d ' ' -f1)
+            accept_snapshot "$backup_sha"
+            echo "fallback_rollback=accepted sha=$backup_sha"
+          else
+            rm -f "$target"
+          fi
+          exit 1
           SH
+
+      - name: Report refresh status
+        id: status
+        if: always()
+        env:
+          QUOTES_OUTCOME: ${{ steps.quotes.outcome }}
+          MACRO_OUTCOME: ${{ steps.macro.outcome }}
+          COMMIT_OUTCOME: ${{ steps.commit.outcome }}
+          SYNC_OUTCOME: ${{ steps.sync.outcome }}
+          SNAPSHOT_DEGRADED: ${{ steps.commit.outputs.degraded }}
+        run: |
+          set -euo pipefail
+          refresh_status=success
+          if [ "$QUOTES_OUTCOME" != "success" ] || [ "$MACRO_OUTCOME" != "success" ] || [ "$SNAPSHOT_DEGRADED" = "true" ]; then
+            refresh_status=degraded
+          fi
+          if [ "$COMMIT_OUTCOME" = "failure" ] || [ "$SYNC_OUTCOME" = "failure" ]; then
+            refresh_status=failed
+          fi
+          echo "refresh_status=$refresh_status" >> "$GITHUB_OUTPUT"
+          echo "refresh_status=${refresh_status}（quotes=${QUOTES_OUTCOME}，macro=${MACRO_OUTCOME}，commit=${COMMIT_OUTCOME}，sync=${SYNC_OUTCOME}）" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$refresh_status" != "success" ]; then
+            echo "::error title=US market refresh $refresh_status::未达成完整成功，详见步骤日志与 summary"
+            exit 1
+          fi
