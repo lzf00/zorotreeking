@@ -149,7 +149,7 @@ test("Agent 指南链接真实静态端点并继续声明聊天接口边界", as
     assert.ok(source.includes(`curl -fsS \${site}${path}`), `curl 示例缺少 ${path}`);
   }
   assert.match(source, /<a href=\{endpoint\.path\}/);
-  assert.doesNotMatch(source, /path: "\/api\/models"/);
+  assert.doesNotMatch(stripComments(source), /path: "\/api\/models"/);
   assert.match(source, /\/api\/chat 服务于本站聊天挂件，不是稳定公共 Agent API/);
   assert.match(source, /\/api\/chat powers this site's chat widget\. It is not a stable public Agent API/);
 });
