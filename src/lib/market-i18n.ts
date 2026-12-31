@@ -230,6 +230,20 @@ const SECTOR_NAMES_EN: Record<string, string> = {
   "膜材料": "Membrane Materials",
   "调味发酵品Ⅲ": "Seasonings & Fermented Products III",
   "调味发酵品Ⅱ": "Seasonings & Fermented Products II",
+  "铜": "Copper",
+  "视频媒体": "Video Media",
+  "垂直应用软件": "Vertical Application Software",
+  "IT服务Ⅲ": "IT Services III",
+  "IT服务Ⅱ": "IT Services II",
+  "通信应用增值服务": "Telecom Value-Added Services",
+  "其他小金属": "Other Minor Metals",
+  "航空装备Ⅲ": "Aerospace Equipment III",
+  "航空装备Ⅱ": "Aerospace Equipment II",
+  "半导体": "Semiconductors",
+  "其他汽车零部件": "Other Auto Parts",
+  "油气开采Ⅲ": "Oil & Gas Extraction III",
+  "油气开采Ⅱ": "Oil & Gas Extraction II",
+  "房产租赁经纪": "Real Estate Leasing & Brokerage",
 };
 
 /** 申万板块名 → 目标语言。英文页查不到译文时回落到中文原名。 */

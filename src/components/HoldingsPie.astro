@@ -16,9 +16,10 @@ interface Holding {
 
 interface Props {
   holdings: Holding[];
+  lang?: "zh" | "en";
 }
 
-const { holdings } = Astro.props;
+const { holdings, lang = "zh" } = Astro.props;
 
 const COLORS = [
   "#2563eb",
@@ -43,7 +44,7 @@ const slices = top.map((holding) => ({
 }));
 if (rest.length > 0) {
   slices.push({
-    label: `其他 (${rest.length})`,
+    label: `${lang === "en" ? "Other" : "其他"} (${rest.length})`,
     value: rest.reduce((sum, item) => sum + item.marketValue, 0),
     weight: rest.reduce((sum, item) => sum + item.weight, 0),
   });
@@ -90,10 +91,10 @@ const arcs = slices.map((slice, index) => {
 <div class="w-full">
   {
     slices.length === 0 || total <= 0 ? (
-      <div class="text-sm text-[var(--text-tertiary)] py-6 text-center">无持仓数据</div>
+      <div class="text-sm text-[var(--text-tertiary)] py-6 text-center">{lang === "en" ? "No holdings data" : "无持仓数据"}</div>
     ) : (
       <div class="flex flex-col sm:flex-row items-center gap-4">
-        <svg viewBox={`0 0 ${SIZE} ${SIZE}`} width={SIZE} height={SIZE} role="img" aria-label="持仓占比环形图">
+        <svg viewBox={`0 0 ${SIZE} ${SIZE}`} width={SIZE} height={SIZE} role="img" aria-label={lang === "en" ? "Portfolio allocation donut chart" : "持仓占比环形图"}>
           {arcs.map((arc) => (
             <path d={arc.path} fill={arc.color} stroke="transparent">
               <title>{`${arc.label}：¥${arc.value.toLocaleString()} · ${(arc.weight * 100).toFixed(1)}%`}</title>
@@ -106,7 +107,7 @@ const arcs = slices.map((slice, index) => {
             font-size="12"
             fill="var(--text-tertiary)"
           >
-            总市值
+            {lang === "en" ? "Total market value" : "总市值"}
           </text>
           <text
             x={CX}

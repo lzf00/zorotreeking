@@ -16,9 +16,10 @@ interface SeriesPoint {
 
 interface Props {
   data: SeriesPoint[];
+  lang?: "zh" | "en";
 }
 
-const { data } = Astro.props;
+const { data, lang = "zh" } = Astro.props;
 
 const W = 640;
 const H = 280;
@@ -57,14 +58,16 @@ const readyLine = 1 >= min && 1 <= max ? yAt(1) : null;
 <div class="w-full" style={`height:${H}px`}>
   {
     points.length === 0 ? (
-      <div class="text-sm text-[var(--text-tertiary)] py-6 text-center">无历史数据</div>
+      <div class="text-sm text-[var(--text-tertiary)] py-6 text-center">{lang === "en" ? "No historical data" : "无历史数据"}</div>
     ) : (
       <svg
         viewBox={`0 0 ${W} ${H}`}
         width="100%"
         height={H}
         role="img"
-        aria-label={`净值曲线：${points.length} 期，从 ${points[0].netValue.toFixed(4)} 到 ${points[points.length - 1].netValue.toFixed(4)}`}
+        aria-label={lang === "en"
+          ? `Net value curve: ${points.length} periods, from ${points[0].netValue.toFixed(4)} to ${points[points.length - 1].netValue.toFixed(4)}`
+          : `净值曲线：${points.length} 期，从 ${points[0].netValue.toFixed(4)} 到 ${points[points.length - 1].netValue.toFixed(4)}`}
         preserveAspectRatio="none"
       >
         <defs>
