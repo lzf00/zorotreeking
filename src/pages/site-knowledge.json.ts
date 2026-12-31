@@ -50,7 +50,16 @@ export async function GET(context: APIContext) {
     .at(-1);
 
   const payload = {
+    schema_version: 1,
+    content_date: newestDay ?? null,
     generated_at: newestDay ? `${newestDay}T00:00:00+08:00` : null,
+    language: "zh-CN",
+    // 内容不是站点代码，不能沿用代码仓库的 MIT 许可。
+    license: {
+      name: "All rights reserved",
+      url: `${site}/terms/`,
+      note: "转载文章请联系站长并保留原文链接；第三方内容权利归原权利人。",
+    },
     site: {
       title: "ZoroTreeking",
       tagline: "在代码与山林之间，留一份缓慢的笔记。",

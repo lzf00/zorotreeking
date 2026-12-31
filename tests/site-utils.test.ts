@@ -424,3 +424,17 @@ test("行情快页面里慢接口的 island 不在首屏抢带宽", async () => 
   assert.match(component, /widgetShell\("holdings", holdingsHtml, holdingsBaseline\)/, "持仓块要走共享渲染器 + JSON 基线");
   assert.match(component, /renderLiveHoldings\(/, "持仓块要有 SSR 内容");
 });
+
+test("site-knowledge 声明 schema、内容日期、语言与真实内容许可", () => {
+  const source = stripComments(readFileSync(
+    new URL("../src/pages/site-knowledge.json.ts", import.meta.url),
+    "utf8",
+  ));
+  assert.match(source, /schema_version:\s*1/);
+  assert.match(source, /content_date:\s*newestDay\s*\?\?\s*null/);
+  assert.match(source, /generated_at:\s*newestDay/);
+  assert.match(source, /language:\s*"zh-CN"/);
+  assert.match(source, /license:\s*\{[\s\S]*?name:\s*"All rights reserved"/);
+  assert.match(source, /license:\s*\{[\s\S]*?url:\s*`\$\{site\}\/terms\/`/);
+  assert.doesNotMatch(source, /license:\s*\{[\s\S]*?MIT/, "站点代码的 MIT 许可不能错误套用到文章内容");
+});
