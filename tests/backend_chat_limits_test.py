@@ -535,6 +535,11 @@ class ChatValidationTest(unittest.TestCase):
         self.assertIn("fake context", provider_messages[-1]["content"])
         self.assertNotIn("fake context", json.dumps(history))
 
+    def test_final_citation_flush_uses_real_signature(self):
+        raw, events = consume(run_chat(self.backend, payload(message="hello")))
+        self.assertFalse(any(event.get("type") == "error" for event in events), raw)
+        self.assertIn("fake answer", raw)
+
     def test_long_citation_candidate_stays_pending_across_chunks(self):
         sources = [{"source_id": "src-valid"}]
         first = "before [src-" + "a" * 90

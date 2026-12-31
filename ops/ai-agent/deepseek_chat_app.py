@@ -1410,7 +1410,7 @@ async def chat(req: ChatRequest, request: Request):
                         yield f"data: {json.dumps(out, ensure_ascii=False)}\n\n"
                 # 先 flush 最后的候选片段，再对原始全文终检并生成会话引用元数据。
                 visible, citation_pending, _ = _scan_citations(
-                    citation_pending, "", sources, final=True,
+                    citation_pending, sources, final=True,
                 )
                 if visible:
                     out = {"type": "content", "text": visible}
