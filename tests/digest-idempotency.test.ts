@@ -98,7 +98,7 @@ test("force 重跑两路并把 force 传给执行器", async () => {
   assert.deepEqual(calls, [
     { stream: "ai", date: "2026-11-21", force: true },
     { stream: "invest", date: "2026-11-21", force: true },
-  ]);
+  ], `force 执行顺序不符合预期：${JSON.stringify(calls)}`);
 });
 
 test("Wind 一次发布只读取一个 as_of，并传透所有 MDX/JSON", () => {
