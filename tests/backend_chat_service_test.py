@@ -51,6 +51,24 @@ class SessionStoreTest(unittest.TestCase):
         self.assertFalse(appended)
         self.assertNotIn("session-a", store.sessions)
 
+    def test_default_store_wrappers_share_owner_and_tombstone(self):
+        from chat import session_store as module
+
+        module.default_store.sessions.clear()
+        module.default_store.session_owners.clear()
+        try:
+            self.assertEqual(module.create_session("default-session"), "default-session")
+            module.claim_session("default-session", "owner-a")
+            pending = [{"role": "user", "content": "question"}]
+            module.set_pending_session("default-session", pending)
+            self.assertTrue(module.can_access_session("default-session", "owner-a"))
+            self.assertFalse(module.can_access_session("default-session", "owner-b"))
+            self.assertTrue(module.clear_session("default-session", "owner-a"))
+            self.assertFalse(module.can_access_session("default-session", "owner-b"))
+        finally:
+            module.default_store.sessions.clear()
+            module.default_store.session_owners.clear()
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
