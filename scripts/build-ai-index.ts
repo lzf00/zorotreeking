@@ -63,6 +63,10 @@ export type IndexItem = {
   e: string[];
   /** 英文标题（来自同日的 .en.mdx）。en 页面用它，绝不回退中文 */
   tEn?: string;
+  /** 来源明确给出的发布日期；未知时保持缺省，不能用收录日倒填 */
+  publishedAt?: string;
+  /** 来源明确给出的 IANA 时区 */
+  sourceTimeZone?: string;
 };
 
 export type IndexTopic = {
@@ -141,7 +145,10 @@ export function parseDigestMdx(mdx: string): { date: string; items: ParsedDigest
     const rawSummary =
       body
         .split("\n")
-        .find((line) => line.trim() && !line.trimStart().startsWith("*") && !line.trimStart().startsWith("<")) ?? "";
+        .find((line) => {
+          const trimmed = line.trimStart();
+          return line.trim() && !trimmed.startsWith("*") && !trimmed.startsWith("<") && !trimmed.startsWith("#");
+        }) ?? "";
     // 老日报没有证据元数据；其正文是历史 LLM 摘要。新 fallback 必须显式标成 source-excerpt。
     const summaryKind = (evidence?.[1] as SummaryKind | undefined) ?? (rawSummary ? "llm" : "none");
     const summary = summaryKind === "source-excerpt" ? rawSummary.replace(/^原文摘录：/, "") : rawSummary;
@@ -369,6 +376,8 @@ async function main(): Promise<void> {
       .map(({ slug, zh, en, zhNote, enNote }) => ({ slug, zh, en, zhNote, enNote })),
     topics: topicItems,
     entities: entityItems,
+    // 周报必须先拿到近期每期原始观测，再按本周日期与 canonical 去重；不能复用上方归档代表记录。
+    weeklyObservations: all.filter((entry) => entry.d >= weekFrom),
   };
 
   await mkdir(path.dirname(OUT), { recursive: true });

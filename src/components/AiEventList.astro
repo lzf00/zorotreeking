@@ -10,12 +10,19 @@ const txt = (zh: string, en: string) => lang === "zh" ? zh : en;
 <section class="ai-events" aria-labelledby="ai-events-heading">
   <div class="ai-events-intro">
     <h2 id="ai-events-heading">{txt("保守归组结果", "Conservative grouping results")}</h2>
-    <p>{txt("事件按共享实体、72 小时窗口和标题相似度归组；所有日期均为日报收录日期。", "Events are grouped by shared entities, a 72-hour window, and title similarity; every date is a digest discovery date.")}</p>
+    <p>{txt("事件按共享实体、72 小时窗口和标题相似度归组；发布日期仅在来源明确提供时展示，收录日期单独保留。", "Events are grouped by shared entities, a 72-hour window, and title similarity; publication dates appear only when explicitly supplied, separately from discovery dates.")}</p>
     <p class="ai-events-caveat">{txt("出版方数只统计不同 URL hostname；不是独立求证，也不是全网热度。", "Publisher count reflects distinct URL hostnames only; it is not independent verification or sitewide popularity.")}</p>
   </div>
 
   <div class="ai-event-list">
-    {aiEvents.map((event) => (
+    {aiEvents.length === 0 ? (
+      <p class="ai-events-empty" role="status">
+        {txt(
+          "当前没有可发布的多来源事件；不会制造占位事件。",
+          "No multi-source events are currently available. No placeholder events are created.",
+        )}
+      </p>
+    ) : aiEvents.map((event) => (
       <article class="ai-event-card" aria-labelledby={`${event.id}-title`}>
         <header class="ai-event-header">
           <div>
@@ -63,6 +70,14 @@ const txt = (zh: string, en: string) => lang === "zh" ? zh : en;
               <p class="ai-source-date">
                 {txt("收录日期", "Discovered")}：<time datetime={source.discoveredAt}>{source.discoveredAt}</time>
               </p>
+              {source.publishedAt && (
+                <p class="ai-source-date">
+                  {txt("发布日期", "Published")}：<time datetime={source.publishedAt}>{source.publishedAt}</time>
+                </p>
+              )}
+              {source.sourceTimeZone && (
+                <p class="ai-source-date">{txt("来源时区", "Source time zone")}：{source.sourceTimeZone}</p>
+              )}
             </li>
           ))}
         </ol>
@@ -105,6 +120,15 @@ const txt = (zh: string, en: string) => lang === "zh" ? zh : en;
     display: grid;
     gap: 1.25rem;
     margin-top: 1.25rem;
+  }
+
+  .ai-events-empty {
+    margin: 0;
+    padding: 1.25rem;
+    border: 1px dashed var(--border);
+    border-radius: 0.75rem;
+    color: var(--text-secondary);
+    line-height: 1.7;
   }
 
   .ai-event-card {

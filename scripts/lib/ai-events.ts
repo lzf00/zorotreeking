@@ -6,6 +6,7 @@ export type RawEventItem = {
   canonicalId: string;
   publisher: string;
   publishedAt?: string;
+  sourceTimeZone?: string;
   discoveredAt: string;
   originalTitle: string;
   translatedTitle?: string;
@@ -21,16 +22,26 @@ export type RawEventItem = {
 export type AiEventSource = {
   canonicalId: string;
   publisher: string;
+  publishedAt?: string;
+  sourceTimeZone?: string;
   discoveredAt: string;
   originalTitle: string;
   translatedTitle?: string;
   url: string;
 };
 
+export type AiEventObservation = AiEventSource & {
+  topic: string;
+  entities: string[];
+  score: number;
+};
+
 export type AiEvent = {
   id: string;
   originalTitle: string;
   translatedTitle?: string;
+  publishedAt?: string;
+  sourceTimeZone?: string;
   topic: string;
   entities: string[];
   firstSeen: string;
@@ -38,6 +49,9 @@ export type AiEvent = {
   publisherCount: number;
   sources: AiEventSource[];
   possibleMirror: boolean;
+  latestObservation: AiEventObservation;
+  bestScore: number;
+  /** 事件排序分；与原始条目的 bestScore 不是同一口径。 */
   score: number;
 };
 
@@ -47,7 +61,10 @@ export type AiEventsDocument = {
   events: AiEvent[];
 };
 
-type ObservedEventItem = RawEventItem & { observedDates: string[] };
+type ObservedEventItem = RawEventItem & {
+  bestObservation: RawEventItem;
+  observedDates: string[];
+};
 
 const NON_LATIN = /[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af\u0400-\u04ff\u0600-\u06ff\u0900-\u097f]/u;
 const STOP_WORDS = new Set("the a an and or of to in on for with from by is are was were be been being this that these those it its as at into over after before new latest how what why can could will would should ai openai chatgpt gpt gemini google deepmind claude anthropic deepseek model models llm agent agents".split(" "));
@@ -71,6 +88,8 @@ export function toRawEventItem(item: IndexItem): RawEventItem {
   return {
     canonicalId: item.id,
     publisher: publisherOf(item.u),
+    ...(item.publishedAt ? { publishedAt: item.publishedAt } : {}),
+    ...(item.sourceTimeZone ? { sourceTimeZone: item.sourceTimeZone } : {}),
     discoveredAt: item.d,
     originalTitle: item.t,
     ...(item.tEn ? { translatedTitle: item.tEn } : {}),
@@ -161,6 +180,8 @@ function toSource(item: RawEventItem): AiEventSource {
   return {
     canonicalId: item.canonicalId,
     publisher: item.publisher,
+    ...(item.publishedAt ? { publishedAt: item.publishedAt } : {}),
+    ...(item.sourceTimeZone ? { sourceTimeZone: item.sourceTimeZone } : {}),
     discoveredAt: item.discoveredAt,
     originalTitle: item.originalTitle,
     ...(item.translatedTitle ? { translatedTitle: item.translatedTitle } : {}),
@@ -168,21 +189,40 @@ function toSource(item: RawEventItem): AiEventSource {
   };
 }
 
-/** 每个 canonical 只产生一个观测项；代表记录用于比较与展示，日期用于保留全部观测。 */
+function toObservation(item: RawEventItem): AiEventObservation {
+  return {
+    ...toSource(item),
+    topic: item.topic,
+    entities: [...item.entities],
+    score: item.score,
+  };
+}
+
+/** 每个 canonical 分别保留最新观测与最高分观测，日期集合保留完整生命周期。 */
 function mergeObservations(items: RawEventItem[]): ObservedEventItem[] {
-  const byCanonicalId = new Map<string, { representative: RawEventItem; observedDates: Set<string> }>();
+  const byCanonicalId = new Map<string, {
+    latest: RawEventItem;
+    best: RawEventItem;
+    observedDates: Set<string>;
+  }>();
   for (const item of items) {
     const existing = byCanonicalId.get(item.canonicalId);
     if (!existing) {
-      byCanonicalId.set(item.canonicalId, { representative: item, observedDates: new Set([item.discoveredAt]) });
+      byCanonicalId.set(item.canonicalId, {
+        latest: item,
+        best: item,
+        observedDates: new Set([item.discoveredAt]),
+      });
       continue;
     }
     existing.observedDates.add(item.discoveredAt);
-    if (compareObservationRepresentative(item, existing.representative) < 0) existing.representative = item;
+    if (compareObservationRepresentative(item, existing.latest) < 0) existing.latest = item;
+    if (compareRepresentative(item, existing.best) < 0) existing.best = item;
   }
   return [...byCanonicalId.values()]
-    .map(({ representative, observedDates }) => ({
-      ...representative,
+    .map(({ latest, best, observedDates }) => ({
+      ...latest,
+      bestObservation: best,
       observedDates: [...observedDates].sort(compareText),
     }))
     .sort(compareObserved);
@@ -207,9 +247,11 @@ export function buildAiEvents(items: readonly (IndexItem | RawEventItem)[]): AiE
   const events = groups
     .filter((members) => new Set(members.map((member) => member.publisher)).size >= 2)
     .map((members): AiEvent | null => {
-      const ordered = [...members].sort(compareRepresentative);
+      const orderedSources = [...members].sort(compareRepresentative);
+      const bestObservations = members.map((member) => member.bestObservation).sort(compareRepresentative);
       const seed = [...members].sort(compareObserved)[0];
-      const representative = ordered[0];
+      const representative = bestObservations[0];
+      const latestObservation = [...members].sort(compareObservationRepresentative)[0];
       const firstSeen = seed.observedDates[0];
       const lastSeen = members.reduce(
         (latest, member) => {
@@ -226,13 +268,17 @@ export function buildAiEvents(items: readonly (IndexItem | RawEventItem)[]): AiE
         id: `evt-${createHash("sha1").update(seed.canonicalId).digest("hex").slice(0, 12)}`,
         originalTitle: representative.originalTitle,
         ...(representative.translatedTitle ? { translatedTitle: representative.translatedTitle } : {}),
+        ...(representative.publishedAt ? { publishedAt: representative.publishedAt } : {}),
+        ...(representative.sourceTimeZone ? { sourceTimeZone: representative.sourceTimeZone } : {}),
         topic: representative.topic,
         entities: [...new Set(members.flatMap((member) => member.entities))].sort(compareText),
         firstSeen,
         lastSeen,
         publisherCount,
-        sources: ordered.slice(0, MAX_SOURCES).map(toSource),
+        sources: orderedSources.slice(0, MAX_SOURCES).map(toSource),
         possibleMirror,
+        latestObservation: toObservation(latestObservation),
+        bestScore: representative.score,
         score: (possibleMirror ? 0.5 : 1) * publisherCount * Math.exp(-ageDays / 7),
       };
     })

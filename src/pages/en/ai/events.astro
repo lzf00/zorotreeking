@@ -1,13 +1,13 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import AiEventList from "@/components/AiEventList.astro";
-import { assertAiResource } from "@/lib/ai-section-items";
+import { aiResourceAvailability } from "@/lib/ai-section-items";
 
 const lang = "en" as const;
-assertAiResource("events");
 ---
 
 <BaseLayout
+  noindex={!aiResourceAvailability.events}
   title="Multi-source AI event tracking"
   description="Conservative grouping of pre-deduplication digest items using entities, time, and titles, with original sources and discovery dates."
   schemaType="CollectionPage"

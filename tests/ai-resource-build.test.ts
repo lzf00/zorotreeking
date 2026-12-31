@@ -24,6 +24,7 @@ const productionFiles = [
   "src/pages/ai/models.astro",
   "src/pages/ai/free.astro",
   "src/pages/ai/events.astro",
+  "src/components/AiEventList.astro",
   "src/lib/ai-section-items.ts",
   "src/lib/ai-resource-schema.ts",
   "src/lib/zoned-time.ts",
@@ -94,7 +95,7 @@ async function astroBuild(fixture: string, key: ResourceKey) {
 }
 
 for (const key of resourceKeys) {
-  test(`真实 Astro 生产数据链在 ${key} 为空时构建失败且不得产出页面`, { timeout: 90_000 }, async () => {
+  test(`真实 Astro 生产数据链在 ${key} 为空时遵循 availability`, { timeout: 90_000 }, async () => {
     const prefix = `ai-resource-empty-${key}-`;
     const tempBase = await realpath(tmpdir());
     const fixture = await mkdtemp(join(tempBase, prefix));
@@ -109,14 +110,22 @@ for (const key of resourceKeys) {
       await mkdir(join(fixture, "src", "components"), { recursive: true });
       await writeFile(
         join(fixture, "src", "layouts", "BaseLayout.astro"),
-        "<html><head><title>{Astro.props.title}</title></head><body><slot /></body></html>\n",
+        [
+          "<html><head><title>{Astro.props.title}</title>",
+          "{Astro.props.noindex && <meta name=\"robots\" content=\"noindex, nofollow\" />}",
+          "</head><body><slot /></body></html>",
+          "",
+        ].join("\n"),
       );
       for (const component of ["AiModelCatalog", "AiFreeResources", "AiEventList"]) {
+        if (key === "events" && component === "AiEventList") continue;
         await writeFile(
           join(fixture, "src", "components", `${component}.astro`),
           `<div>${component} stub</div>\n`,
         );
       }
+      await mkdir(join(fixture, "src", "i18n"), { recursive: true });
+      await writeFile(join(fixture, "src", "i18n", "ui.ts"), 'export type Lang = "zh" | "en";\n');
       await symlink(join(repoRoot, "node_modules"), join(fixture, "node_modules"), "dir");
       await writeFile(join(fixture, "package.json"), JSON.stringify({ private: true, type: "module" }));
       await writeFile(join(fixture, "astro.config.mjs"), [
@@ -130,6 +139,16 @@ for (const key of resourceKeys) {
 
       const result = await astroBuild(fixture, key);
       assert.equal(typeof result.code, "number", "Astro 构建进程必须正常退出");
+      if (key === "events") {
+        assert.equal(result.code, 0, `空 events 必须诚实渲染而不是中断构建：${result.output}`);
+        assert.doesNotMatch(result.output, /AI resource unavailable: events/);
+        const html = await readFile(join(fixture, "dist", "ai", "events", "index.html"), "utf8");
+        assert.match(html, /当前没有可发布的多来源事件/);
+        assert.match(html, /不会制造占位事件/);
+        assert.match(html, /<meta name="robots" content="noindex, nofollow"/);
+        assert.doesNotMatch(html, /ai-event-card/);
+        return;
+      }
       assert.notEqual(result.code, 0, `生产数据链中的空 ${key} 不得构建成功`);
       assert.match(result.output, new RegExp(`AI resource unavailable: ${key}`));
       assert.doesNotMatch(

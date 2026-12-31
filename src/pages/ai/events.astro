@@ -1,13 +1,13 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import AiEventList from "@/components/AiEventList.astro";
-import { assertAiResource } from "@/lib/ai-section-items";
+import { aiResourceAvailability } from "@/lib/ai-section-items";
 
 const lang = "zh" as const;
-assertAiResource("events");
 ---
 
 <BaseLayout
+  noindex={!aiResourceAvailability.events}
   title="多来源 AI 事件追踪"
   description="以保守的实体、时间和标题规则归组去重前日报条目，保留原始来源与收录日期。"
   schemaType="CollectionPage"

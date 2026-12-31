@@ -66,6 +66,30 @@ test("精选只属于本期，canonical URL 去重，同源最多两条", async 
   assert.ok(picked.filter((entry) => entry.s === "arxiv").length <= 2);
 });
 
+test("周报先选本周原始观测再 canonical 去重，不沿用归档的跨期代表记录", async () => {
+  const { selectWeeklyHighlights } = await loadRoundup();
+  const archive = {
+    topics: {
+      agents: [item("2026-12-21", "https://a.test/p?id=1", "arxiv", 100)],
+    },
+    weeklyObservations: [
+      item("2026-12-14", "https://a.test/p?id=1", "arxiv", 90),
+      item("2026-12-15", "https://a.test/p?id=1&utm_source=x", "arxiv", 91),
+      item("2026-12-16", "https://a.test/2", "arxiv", 89),
+      item("2026-12-21", "https://a.test/outside", "arxiv", 100),
+    ],
+  };
+  const picked = selectWeeklyHighlights(
+    archive,
+    new Set(["2026-12-14", "2026-12-15", "2026-12-16"]),
+    3,
+  );
+  assert.deepEqual(picked.map((entry) => entry.score), [91, 89]);
+  assert.ok(picked.every((entry) => entry.d <= "2026-12-16"));
+  const builder = await readFile(new URL("../scripts/build-ai-index.ts", import.meta.url), "utf8");
+  assert.match(builder, /weeklyObservations:\s*all\.filter\(\(entry\) => entry\.d >= weekFrom\)/);
+});
+
 test("单一来源不足时不溢出补位，严格保持每源最多两条", async () => {
   const { selectWeeklyHighlights } = await loadRoundup();
   const archive = {

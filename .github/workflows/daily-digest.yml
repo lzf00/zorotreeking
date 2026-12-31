@@ -153,7 +153,7 @@ jobs:
           git config user.name "zorotreeking-bot"
           git config user.email "bot@zorotreeking.online"
           git add src/content/ai/digest-*.mdx src/content/invest/digest-*.mdx \
-                  src/data/ai-index.json src/data/ai-archive.json
+                  src/data/ai-index.json src/data/ai-archive.json src/data/ai-events.json
           if git diff --cached --quiet; then
             echo "No new digest files. Nothing to commit."
             echo "committed=false" >> "$GITHUB_OUTPUT"
@@ -252,6 +252,7 @@ jobs:
                   src/content/ai/*.en.mdx src/content/invest/*.en.mdx src/content/photo/*.en.mdx src/content/hike/*.en.mdx \
                   src/content/ai/digest-*.zh.mdx src/content/invest/digest-*.zh.mdx \
                   src/data/ai-index.json src/data/ai-archive.json \
+                  src/data/ai-events.json \
                   2>/dev/null || true
           if git diff --cached --quiet; then
             echo "embeddings + 翻译都没变化，跳过"

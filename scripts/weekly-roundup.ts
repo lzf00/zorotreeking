@@ -54,12 +54,17 @@ function parseFrontmatter(raw: string): Record<string, string> | null {
 }
 
 export function selectWeeklyHighlights(
-  archive: { topics: Record<string, WeeklyArchiveItem[]> },
+  archive: {
+    topics: Record<string, WeeklyArchiveItem[]>;
+    weeklyObservations?: WeeklyArchiveItem[];
+  },
   digestDates: ReadonlySet<string>,
   limit = 6,
 ): WeeklyArchiveItem[] {
   const byUrl = new Map<string, WeeklyArchiveItem>();
-  for (const item of Object.values(archive.topics).flat()) {
+  // 新 archive 保留原始观测；topics 仅是旧产物回退，里面已经跨期去重，不能作为首选输入。
+  const observations = archive.weeklyObservations ?? Object.values(archive.topics).flat();
+  for (const item of observations) {
     if (!digestDates.has(item.d) || item.band !== "must") continue;
     const key = canonicalUrl(item.u);
     const seen = byUrl.get(key);
@@ -182,7 +187,10 @@ async function main() {
 
   const archive = JSON.parse(
     await fs.readFile(path.join(ROOT, "src/data/ai-archive.json"), "utf8"),
-  ) as { topics: Record<string, WeeklyArchiveItem[]> };
+  ) as {
+    topics: Record<string, WeeklyArchiveItem[]>;
+    weeklyObservations?: WeeklyArchiveItem[];
+  };
   const digestDates = new Set(
     items
       .filter((item) => item.collection === "ai" && item.key.startsWith("digest-"))
