@@ -70,7 +70,7 @@ test("静态 AI JSON 使用链接，动态后端只读 API 仅展示代码文本
   const branches = readOnlySection.match(/\{endpoint\.static \? \(([\s\S]*?)\) : \(([\s\S]*?)\)\}/);
   assert.ok(branches, "静态与动态端点必须分支渲染");
   const [, staticBranch, dynamicBranch] = branches;
-  assert.match(staticBranch, /<a href=\{endpoint\.path\}[^>]*><code>\{endpoint\.path\}<\/code><\/a>/);
+  assert.match(staticBranch, /<a href=\{endpoint\.path\}[^>]*>\{endpoint\.path\}<\/a>/);
   assert.match(dynamicBranch, /<code[^>]*>\{endpoint\.path\}<\/code>/);
   assert.doesNotMatch(stripComments(dynamicBranch), /<a\b/, "动态后端 API 不得发布为站内锚点");
   assert.match(source, /<a href=\{feed\.path\}/, "RSS/Atom/site-knowledge 必须保留真实静态链接");
