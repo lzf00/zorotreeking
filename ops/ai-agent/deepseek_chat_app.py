@@ -87,6 +87,29 @@ MODELS_YAML_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mod
 DEFAULT_MODEL_TEMPERATURE = 0.6
 DEFAULT_MODEL_MAX_TOKENS = 8192
 
+# 公共聊天入口的应用层上限。反向代理限制不能替代进程内的成本与内存保护。
+MAX_MESSAGE_CHARS = 8_000
+MAX_SYSTEM_PROMPT_CHARS = 4_000
+MAX_ATTACHMENTS = 4
+MAX_ATTACHMENT_BYTES = 4 * 1024 * 1024
+MAX_ATTACHMENT_TOTAL_BYTES = 8 * 1024 * 1024
+MAX_ATTACHMENT_TEXT_CHARS = 80_000
+MAX_HISTORY_MESSAGES = 20
+MAX_HISTORY_CHARS = 100_000
+MAX_CONTEXT_CHARS = 120_000
+MAX_CONTEXT_TOKENS = 30_000
+MAX_REQUEST_BODY_BYTES = 12 * 1024 * 1024
+CHAT_RATE_WINDOW_SECONDS = 60
+CHAT_IP_LIMIT = int(os.getenv("CHAT_IP_LIMIT", "30"))
+CHAT_SESSION_LIMIT = int(os.getenv("CHAT_SESSION_LIMIT", "12"))
+DAILY_TOKEN_BUDGET = int(os.getenv("CHAT_DAILY_TOKEN_BUDGET", "500000"))
+PROVIDER_CONNECT_TIMEOUT = float(os.getenv("PROVIDER_CONNECT_TIMEOUT", "5"))
+PROVIDER_READ_TIMEOUT = float(os.getenv("PROVIDER_READ_TIMEOUT", "45"))
+PROVIDER_OVERALL_TIMEOUT = float(os.getenv("PROVIDER_OVERALL_TIMEOUT", "90"))
+PROVIDER_MAX_ATTEMPTS = int(os.getenv("PROVIDER_MAX_ATTEMPTS", "2"))
+PROVIDER_RETRY_BACKOFF = float(os.getenv("PROVIDER_RETRY_BACKOFF", "0.5"))
+PROVIDER_MAX_CONCURRENCY = int(os.getenv("PROVIDER_MAX_CONCURRENCY", "4"))
+
 
 def _load_models_config() -> Tuple[Dict[str, Dict[str, Any]], str]:
     import yaml  # 延迟导入，未安装时给出明确报错
@@ -123,7 +146,7 @@ def compute_cost_cny(model_key: str, prompt_tokens: int, completion_tokens: int)
     pi = float(cfg.get("price_input") or 0.0)
     po = float(cfg.get("price_output") or 0.0)
     return (prompt_tokens or 0) / 1_000_000 * pi + (completion_tokens or 0) / 1_000_000 * po
-MAX_UPLOAD_BYTES = 20 * 1024 * 1024  # 20MB
+MAX_UPLOAD_BYTES = MAX_ATTACHMENT_BYTES
 TEXT_EXTS = (
     ".txt", ".md", ".markdown", ".py", ".js", ".ts", ".tsx", ".jsx", ".vue",
     ".json", ".csv", ".tsv", ".html", ".htm", ".xml", ".yml", ".yaml", ".toml",
@@ -480,12 +503,84 @@ def record_filtered_chat(
 
 
 app = FastAPI(title="DeepSeek V4 Chat")
+CHAT_ALLOWED_ORIGINS = [
+    origin.strip().rstrip("/")
+    for origin in os.getenv(
+        "CHAT_ALLOWED_ORIGINS",
+        "https://zorotreeking.online,https://www.zorotreeking.online,http://localhost:4321,http://127.0.0.1:4321",
+    ).split(",")
+    if origin.strip()
+]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=CHAT_ALLOWED_ORIGINS,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "X-Admin-Token", "X-Request-ID"],
 )
+
+
+def _request_id(request: Request) -> str:
+    state = getattr(request, "state", None)
+    existing = getattr(state, "request_id", "")
+    if existing:
+        return existing
+    supplied = request.headers.get("x-request-id", "")
+    if re.fullmatch(r"[A-Za-z0-9._:-]{1,64}", supplied or ""):
+        request_id = supplied
+    else:
+        request_id = f"req-{uuid.uuid4()}"
+    if state is not None:
+        state.request_id = request_id
+    return request_id
+
+
+def _error_response(
+    status_code: int,
+    code: str,
+    message: str,
+    request: Request,
+    retry_after: Optional[int] = None,
+) -> JSONResponse:
+    request_id = _request_id(request)
+    headers = {"X-Request-ID": request_id, "Cache-Control": "no-store"}
+    if retry_after is not None:
+        headers["Retry-After"] = str(max(1, int(retry_after)))
+    return JSONResponse(
+        status_code=status_code,
+        content={"error": message, "code": code, "request_id": request_id},
+        headers=headers,
+    )
+
+
+@app.middleware("http")
+async def limit_public_request_body(request: Request, call_next):
+    """Bound both declared and streamed bodies before FastAPI parses JSON/files."""
+    if request.url.path not in {"/api/chat", "/api/upload"}:
+        return await call_next(request)
+    declared = request.headers.get("content-length", "")
+    if declared:
+        try:
+            declared_size = int(declared)
+        except ValueError:
+            return _error_response(400, "invalid_request", "Invalid Content-Length", request)
+        if declared_size < 0:
+            return _error_response(400, "invalid_request", "Invalid Content-Length", request)
+        if declared_size > MAX_REQUEST_BODY_BYTES:
+            return _error_response(413, "request_too_large", "Request body is too large", request)
+
+    body = bytearray()
+    async for chunk in request.stream():
+        if len(body) + len(chunk) > MAX_REQUEST_BODY_BYTES:
+            return _error_response(413, "request_too_large", "Request body is too large", request)
+        body.extend(chunk)
+    cached_body = bytes(body)
+    request._body = cached_body
+
+    async def receive():
+        return {"type": "http.request", "body": cached_body, "more_body": False}
+
+    request._receive = receive
+    return await call_next(request)
 
 
 class Attachment(BaseModel):
@@ -503,6 +598,195 @@ class ChatRequest(BaseModel):
     attachments: List[Attachment] = []
     web_search: bool = False
     yingji_enabled: bool = False  # 用户显式开启 AI Yingji 知识库注入（C 方案）
+
+
+class ProviderError(RuntimeError):
+    """Stable, deliberately sanitized error crossing the provider boundary."""
+
+    PUBLIC_MESSAGES = {
+        "unknown_model": "The requested model is not supported",
+        "model_disabled": "The requested model is disabled",
+        "provider_timeout": "The model provider timed out",
+        "provider_rate_limited": "The model provider is rate limited",
+        "provider_unavailable": "The model provider is temporarily unavailable",
+        "provider_busy": "The model service is busy",
+        "provider_error": "The model provider request failed",
+        "daily_token_budget": "The daily model token budget is exhausted",
+    }
+
+    def __init__(self, code: str, retry_after: Optional[int] = None):
+        self.code = code if code in self.PUBLIC_MESSAGES else "provider_error"
+        self.retry_after = retry_after
+        super().__init__(self.PUBLIC_MESSAGES[self.code])
+
+
+_chat_rate_windows: Dict[Tuple[str, str], Tuple[int, int]] = {}
+_chat_rate_lock = threading.Lock()
+_provider_semaphore = threading.BoundedSemaphore(PROVIDER_MAX_CONCURRENCY)
+_token_budget_day = 0
+_token_budget_used = 0
+_token_budget_lock = threading.Lock()
+
+
+def _check_rate_limit(request: Request, session_id: str) -> Optional[Tuple[str, int]]:
+    """Atomically apply independent fixed windows to source IP and session."""
+    now = time.time()
+    window = int(now // CHAT_RATE_WINDOW_SECONDS)
+    retry_after = max(1, int((window + 1) * CHAT_RATE_WINDOW_SECONDS - now))
+    ip = _visitor_ip(request) or "unknown"
+    with _chat_rate_lock:
+        if len(_chat_rate_windows) > 10_000:
+            for key, (entry_window, _) in list(_chat_rate_windows.items()):
+                if entry_window != window:
+                    _chat_rate_windows.pop(key, None)
+        for kind, value, limit in (
+            ("ip", ip, CHAT_IP_LIMIT),
+            ("session", session_id, CHAT_SESSION_LIMIT),
+        ):
+            key = (kind, value)
+            entry_window, count = _chat_rate_windows.get(key, (window, 0))
+            if entry_window != window:
+                count = 0
+            if count >= limit:
+                return (f"rate_limit_{kind}", retry_after)
+            _chat_rate_windows[key] = (window, count + 1)
+    return None
+
+
+def _attachment_size(item: Attachment) -> int:
+    if item.type == "text":
+        return len(item.data.encode("utf-8"))
+    if item.type != "image":
+        raise ValueError("unsupported attachment type")
+    head, separator, encoded = item.data.partition(",")
+    if not separator or not head.startswith("data:image/") or ";base64" not in head:
+        raise ValueError("image attachment must be a base64 data URL")
+    # Check the decoded length before allocating a decoded copy.
+    decoded_size = (len(encoded) * 3) // 4 - encoded[-2:].count("=")
+    if decoded_size > MAX_ATTACHMENT_BYTES:
+        return decoded_size
+    base64.b64decode(encoded, validate=True)
+    return decoded_size
+
+
+def _validate_attachments(attachments: List[Attachment]) -> Optional[str]:
+    if len(attachments) > MAX_ATTACHMENTS:
+        return "attachment_limit"
+    total_bytes = 0
+    for item in attachments:
+        if len(item.name or "") > 200:
+            return "invalid_attachment"
+        if item.type == "text" and len(item.data or "") > MAX_ATTACHMENT_TEXT_CHARS:
+            return "attachment_too_large"
+        try:
+            size = _attachment_size(item)
+        except (ValueError, TypeError, base64.binascii.Error):
+            return "invalid_attachment"
+        if size > MAX_ATTACHMENT_BYTES:
+            return "attachment_too_large"
+        total_bytes += size
+        if total_bytes > MAX_ATTACHMENT_TOTAL_BYTES:
+            return "attachment_too_large"
+    return None
+
+
+def _check_request_limits(req: ChatRequest) -> Optional[str]:
+    if len(req.message or "") > MAX_MESSAGE_CHARS:
+        return "message_too_long"
+    if len(req.system_prompt or "") > MAX_SYSTEM_PROMPT_CHARS:
+        return "system_prompt_too_long"
+    if len(req.session_id or "") > 128:
+        return "invalid_session"
+    return _validate_attachments(req.attachments)
+
+
+def _context_chars(value: Any) -> int:
+    if isinstance(value, str):
+        return len(value)
+    if isinstance(value, list):
+        return sum(_context_chars(item) for item in value)
+    if isinstance(value, dict):
+        if value.get("type") == "image_url" or "image_url" in value:
+            return 0
+        return sum(_context_chars(item) for item in value.values())
+    return 0
+
+
+def _estimate_tokens(value: Any) -> int:
+    """Conservative dependency-free estimate: ASCII ~4 chars/token, other chars ~1."""
+    if isinstance(value, str):
+        units = sum(1 if ord(char) > 127 else 0.25 for char in value)
+        return max(1, int(units + 0.999)) if value else 0
+    if isinstance(value, list):
+        return sum(_estimate_tokens(item) for item in value)
+    if isinstance(value, dict):
+        if value.get("type") == "image_url" or "image_url" in value:
+            return 1_024
+        return sum(_estimate_tokens(item) for item in value.values())
+    return 0
+
+
+def _validate_history(history: List[dict], new_message: str) -> Optional[str]:
+    non_system = sum(1 for message in history if message.get("role") != "system")
+    if non_system + 2 > MAX_HISTORY_MESSAGES:
+        return "history_limit"
+    if _context_chars(history) + _context_chars(new_message) > MAX_HISTORY_CHARS:
+        return "history_limit"
+    return None
+
+
+def _resolve_requested_model(requested: str) -> Tuple[Optional[str], Optional[str]]:
+    if requested not in MODELS:
+        return None, "unknown_model"
+    if not _model_has_api_key(MODELS[requested]):
+        return None, "model_disabled"
+    return requested, None
+
+
+def _log_model_resolution(
+    requested: str,
+    resolved: Optional[str],
+    fallback_reason: Optional[str],
+    request_id: str,
+    rejected_reason: Optional[str] = None,
+) -> None:
+    print(json.dumps({
+        "event": "model_resolution",
+        "request_id": request_id,
+        "requested_model": (requested or "")[:128],
+        "resolved_model": resolved,
+        "fallback_reason": fallback_reason,
+        "rejected_reason": rejected_reason,
+    }, ensure_ascii=False, sort_keys=True))
+
+
+def _daily_budget_retry_after() -> int:
+    return max(1, 86_400 - int(time.time()) % 86_400)
+
+
+def _reserve_token_budget(amount: int) -> Dict[str, int]:
+    global _token_budget_day, _token_budget_used
+    day = int(time.time() // 86_400)
+    amount = max(0, int(amount))
+    with _token_budget_lock:
+        if _token_budget_day != day:
+            _token_budget_day = day
+            _token_budget_used = 0
+        if _token_budget_used + amount > DAILY_TOKEN_BUDGET:
+            raise ProviderError("daily_token_budget", retry_after=_daily_budget_retry_after())
+        _token_budget_used += amount
+        return {"day": day, "amount": amount}
+
+
+def _settle_token_budget(reservation: Dict[str, int], actual: int) -> None:
+    """Replace the worst-case reservation with observed/estimated real usage."""
+    global _token_budget_used
+    with _token_budget_lock:
+        if _token_budget_day == reservation["day"]:
+            _token_budget_used = max(
+                0,
+                _token_budget_used - reservation["amount"] + max(0, int(actual)),
+            )
 
 
 def extract_text_from_pdf(data: bytes) -> str:
@@ -848,14 +1132,106 @@ def _data_url_to_parts(url: str) -> Tuple[str, str]:
     return mime, payload
 
 
-def _stream_openai(cfg: Dict[str, Any], api_key: str, messages: List[dict]):
+def _check_provider_deadline(deadline: Optional[float]) -> None:
+    if deadline is not None and time.monotonic() >= deadline:
+        raise ProviderError("provider_timeout")
+
+
+def _provider_timeouts(deadline: Optional[float]) -> Tuple[float, float]:
+    _check_provider_deadline(deadline)
+    remaining = PROVIDER_OVERALL_TIMEOUT if deadline is None else max(0.001, deadline - time.monotonic())
+    return (
+        min(PROVIDER_CONNECT_TIMEOUT, remaining),
+        min(PROVIDER_READ_TIMEOUT, remaining),
+    )
+
+
+def _provider_post(
+    url: str,
+    *,
+    headers: Dict[str, str],
+    json_body: Dict[str, Any],
+    deadline: Optional[float],
+):
+    response = requests.post(
+        url,
+        headers=headers,
+        json=json_body,
+        stream=True,
+        timeout=_provider_timeouts(deadline),
+    )
+    try:
+        response.raise_for_status()
+        return response
+    except Exception:
+        close = getattr(response, "close", None)
+        if close:
+            close()
+        raise
+
+
+def _iter_provider_lines(response, deadline: Optional[float]):
+    try:
+        for line in response.iter_lines():
+            _check_provider_deadline(deadline)
+            yield line
+    finally:
+        close = getattr(response, "close", None)
+        if close:
+            close()
+
+
+def _public_provider_error(exc: Exception) -> ProviderError:
+    if isinstance(exc, ProviderError):
+        return exc
+    class_name = exc.__class__.__name__.lower()
+    if "timeout" in class_name:
+        return ProviderError("provider_timeout")
+    response = getattr(exc, "response", None)
+    try:
+        status = int(getattr(response, "status_code", 0) or 0)
+    except (TypeError, ValueError):
+        status = 0
+    if status == 429:
+        return ProviderError("provider_rate_limited")
+    if status in {500, 502, 503, 504}:
+        return ProviderError("provider_unavailable")
+    return ProviderError("provider_error")
+
+
+def _retryable_provider_error(exc: Exception) -> bool:
+    public = _public_provider_error(exc)
+    if public.code == "provider_timeout":
+        return True
+    response = getattr(exc, "response", None)
+    return getattr(response, "status_code", None) in {429, 500, 502, 503, 504}
+
+
+def _retry_delay(attempt: int, exc: Exception) -> float:
+    delay = min(5.0, PROVIDER_RETRY_BACKOFF * (2 ** max(0, attempt - 1)))
+    response = getattr(exc, "response", None)
+    retry_after = getattr(response, "headers", {}).get("Retry-After", "")
+    try:
+        delay = max(delay, min(5.0, float(retry_after)))
+    except (TypeError, ValueError):
+        pass
+    return delay
+
+
+def _stream_openai(
+    cfg: Dict[str, Any],
+    api_key: str,
+    messages: List[dict],
+    deadline: Optional[float] = None,
+):
+    deadline = deadline if deadline is not None else time.monotonic() + PROVIDER_OVERALL_TIMEOUT
     headers = {"Content-Type": "application/json"}
     if not cfg.get("no_auth"):
         headers["Authorization"] = f"Bearer {api_key}"
-    resp = requests.post(
+    resp = _provider_post(
         cfg["url"],
         headers=headers,
-        json={
+        json_body={
             "model": cfg["model"],
             "messages": messages,
             "temperature": cfg.get("temperature", DEFAULT_MODEL_TEMPERATURE),
@@ -863,10 +1239,10 @@ def _stream_openai(cfg: Dict[str, Any], api_key: str, messages: List[dict]):
             "stream": True,
             "stream_options": {"include_usage": True},
         },
-        stream=True,
+        deadline=deadline,
     )
     resp.raise_for_status()
-    for line in resp.iter_lines():
+    for line in _iter_provider_lines(resp, deadline):
         if not line:
             continue
         text = line.decode("utf-8")
@@ -911,7 +1287,13 @@ def _openai_content_to_anthropic(content: Union[str, List[Dict[str, Any]]]) -> L
     return out
 
 
-def _stream_anthropic(cfg: Dict[str, Any], api_key: str, messages: List[dict]):
+def _stream_anthropic(
+    cfg: Dict[str, Any],
+    api_key: str,
+    messages: List[dict],
+    deadline: Optional[float] = None,
+):
+    deadline = deadline if deadline is not None else time.monotonic() + PROVIDER_OVERALL_TIMEOUT
     system, rest = _split_system(messages)
     anthro_messages = [
         {"role": m["role"], "content": _openai_content_to_anthropic(m.get("content", ""))}
@@ -930,20 +1312,20 @@ def _stream_anthropic(cfg: Dict[str, Any], api_key: str, messages: List[dict]):
         body["thinking"] = {"type": "enabled", "budget_tokens": 4096}
         # Claude 启用 thinking 时 temperature 必须为 1
         body["temperature"] = 1.0
-    resp = requests.post(
+    resp = _provider_post(
         cfg["url"],
         headers={
             "x-api-key": api_key,
             "anthropic-version": "2023-06-01",
             "Content-Type": "application/json",
         },
-        json=body,
-        stream=True,
+        json_body=body,
+        deadline=deadline,
     )
     resp.raise_for_status()
     prompt_tokens = 0
     completion_tokens = 0
-    for line in resp.iter_lines():
+    for line in _iter_provider_lines(resp, deadline):
         if not line:
             continue
         text = line.decode("utf-8")
@@ -994,7 +1376,13 @@ def _openai_content_to_gemini(content: Union[str, List[Dict[str, Any]]]) -> List
     return out
 
 
-def _stream_gemini(cfg: Dict[str, Any], api_key: str, messages: List[dict]):
+def _stream_gemini(
+    cfg: Dict[str, Any],
+    api_key: str,
+    messages: List[dict],
+    deadline: Optional[float] = None,
+):
+    deadline = deadline if deadline is not None else time.monotonic() + PROVIDER_OVERALL_TIMEOUT
     system, rest = _split_system(messages)
     contents = [
         {
@@ -1015,15 +1403,15 @@ def _stream_gemini(cfg: Dict[str, Any], api_key: str, messages: List[dict]):
     if cfg.get("supports_reasoning"):
         body["generationConfig"]["thinkingConfig"] = {"includeThoughts": True}
     url = cfg["url"].replace("{model}", cfg["model"])
-    resp = requests.post(
+    resp = _provider_post(
         url,
         headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
-        json=body,
-        stream=True,
+        json_body=body,
+        deadline=deadline,
     )
     resp.raise_for_status()
     final_usage: Dict[str, int] = {}
-    for line in resp.iter_lines():
+    for line in _iter_provider_lines(resp, deadline):
         if not line:
             continue
         text = line.decode("utf-8")
@@ -1066,15 +1454,46 @@ _PROTOCOL_DISPATCH = {
 def call_model_stream(messages: List[dict], model_key: str):
     """流式调用指定模型，逐 token 返回 (chunk_type, payload) 元组。
     chunk_type 取值 'reasoning' / 'content' / 'usage'（payload 为 dict）。"""
-    cfg = MODELS.get(model_key) or MODELS[DEFAULT_MODEL]
+    if model_key not in MODELS:
+        raise ProviderError("unknown_model")
+    cfg = MODELS[model_key]
+    if not _model_has_api_key(cfg):
+        raise ProviderError("model_disabled")
     api_key = os.getenv(cfg["api_key_env"], "") if cfg.get("api_key_env") else API_KEY
     if not api_key and not cfg.get("no_auth"):
-        raise RuntimeError(f"missing API key for model {model_key} (env: {cfg.get('api_key_env') or 'ARK_API_KEY'})")
+        raise ProviderError("model_disabled")
     protocol = cfg.get("protocol", "openai")
     handler = _PROTOCOL_DISPATCH.get(protocol)
     if not handler:
-        raise RuntimeError(f"unknown protocol '{protocol}' for model {model_key}")
-    yield from handler(cfg, api_key, messages)
+        raise ProviderError("provider_error")
+
+    if not _provider_semaphore.acquire(blocking=False):
+        raise ProviderError("provider_busy", retry_after=1)
+    deadline = time.monotonic() + PROVIDER_OVERALL_TIMEOUT
+    body_started = False
+    try:
+        for attempt in range(1, PROVIDER_MAX_ATTEMPTS + 1):
+            try:
+                for chunk_type, payload in handler(cfg, api_key, messages, deadline=deadline):
+                    if chunk_type in {"content", "reasoning"}:
+                        body_started = True
+                    yield chunk_type, payload
+                return
+            except Exception as exc:
+                public = _public_provider_error(exc)
+                if (
+                    body_started
+                    or attempt >= PROVIDER_MAX_ATTEMPTS
+                    or not _retryable_provider_error(exc)
+                ):
+                    raise public from None
+                delay = _retry_delay(attempt, exc)
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise ProviderError("provider_timeout") from None
+                time.sleep(min(delay, remaining))
+    finally:
+        _provider_semaphore.release()
 
 
 def _model_has_api_key(cfg: Dict[str, Any]) -> bool:
@@ -1241,6 +1660,28 @@ def _build_system_prompt(user_prompt: str) -> str:
 
 @app.post("/api/chat")
 async def chat(req: ChatRequest, request: Request):
+    request_id = _request_id(request)
+    limit_error = _check_request_limits(req)
+    if limit_error:
+        return _error_response(400, limit_error, "Chat request limits exceeded", request)
+
+    resolved_model, rejected_reason = _resolve_requested_model(req.model)
+    _log_model_resolution(
+        req.model,
+        resolved_model,
+        None,
+        request_id,
+        rejected_reason=rejected_reason,
+    )
+    if rejected_reason or not resolved_model:
+        return _error_response(400, rejected_reason or "unknown_model", "The requested model cannot be used", request)
+
+    sid = req.session_id or str(uuid.uuid4())
+    limited = _check_rate_limit(request, sid)
+    if limited:
+        code, retry_after = limited
+        return _error_response(429, code, "Too many chat requests", request, retry_after=retry_after)
+
     # ── 合规：先做敏感词过滤，命中则直接拒绝并记录 ──
     hits = check_sensitive(req.message or "")
     if hits:
@@ -1253,17 +1694,18 @@ async def chat(req: ChatRequest, request: Request):
             hits=hits,
             model=req.model,
         )
-        return JSONResponse(
-            status_code=400,
-            content={
-                "error": "您的消息含有不允许的内容，请调整后重试。如有疑问请联系站点负责人。",
-                "code": "content_filter",
-            },
+        return _error_response(
+            400,
+            "content_filter",
+            "您的消息含有不允许的内容，请调整后重试。如有疑问请联系站点负责人。",
+            request,
         )
 
-    sid = req.session_id or str(uuid.uuid4())
-    if sid not in sessions:
-        sessions[sid] = [{"role": "system", "content": _build_system_prompt(req.system_prompt)}]
+    history = sessions.get(sid)
+    if history is None:
+        history = [{"role": "system", "content": _build_system_prompt(req.system_prompt)}]
+    if _validate_history(history, req.message):
+        return _error_response(400, "history_limit", "Session history limit exceeded", request)
 
     # 联网搜索（仅当用户开启且后端配置了 key 时生效）→ 多源召集：意图分类 + 行情 + 网搜
     sources: List[Dict[str, str]] = []
@@ -1316,7 +1758,21 @@ async def chat(req: ChatRequest, request: Request):
             )
 
     user_content = build_user_content(enriched_message, req.attachments)
-    sessions[sid].append({"role": "user", "content": user_content})
+    pending_messages = history + [{"role": "user", "content": user_content}]
+    if _context_chars(pending_messages) > MAX_HISTORY_CHARS:
+        return _error_response(400, "history_limit", "Session history limit exceeded", request)
+    if _context_chars(pending_messages) > MAX_CONTEXT_CHARS:
+        return _error_response(400, "context_char_limit", "Chat context is too large", request)
+    input_tokens = sum(_estimate_tokens(message) + 4 for message in pending_messages)
+    if input_tokens > MAX_CONTEXT_TOKENS:
+        return _error_response(400, "context_token_limit", "Chat context token limit exceeded", request)
+    try:
+        token_reservation = _reserve_token_budget(
+            input_tokens + int(MODELS[resolved_model].get("max_tokens", DEFAULT_MODEL_MAX_TOKENS))
+        )
+    except ProviderError as exc:
+        return _error_response(429, exc.code, str(exc), request, retry_after=exc.retry_after)
+    sessions[sid] = pending_messages
 
     has_image = any(a.type == "image" for a in req.attachments)
     has_attachment = bool(req.attachments)
@@ -1326,54 +1782,73 @@ async def chat(req: ChatRequest, request: Request):
         usage_info: Dict[str, int] = {}
         err_msg: Optional[str] = None
         t0 = time.time()
-        # 先发送 session_id
-        yield f"data: {json.dumps({'session_id': sid}, ensure_ascii=False)}\n\n"
-        # 应急知识库命中信息（C 方案：让前端展示"已注入 / 失败"徽标）
-        if yingji_meta:
-            yield f"data: {json.dumps({'type': 'yingji', **yingji_meta}, ensure_ascii=False)}\n\n"
-        # 然后把搜索来源和意图信息发给前端展示
-        if sources or intent_meta:
-            payload = {"type": "sources", "sources": sources}
-            if intent_meta:
-                payload["intent"] = intent_meta.get("intent")
-                payload["intent_label"] = intent_meta.get("intent_label")
-                payload["intent_emoji"] = intent_meta.get("intent_emoji")
-                payload["panels"] = intent_meta.get("panels", [])
-            yield f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
         try:
-            for chunk_type, payload in call_model_stream(sessions[sid], req.model):
-                if chunk_type == "usage":
-                    # usage 仅落库，不向前端传输
-                    usage_info = payload or {}
-                    continue
-                out = {"type": chunk_type, "text": payload}
-                yield f"data: {json.dumps(out, ensure_ascii=False)}\n\n"
-                if chunk_type == "content":
-                    content_buf.append(payload)
-        except Exception as e:
-            err_msg = str(e)
-            yield f"data: {json.dumps({'type': 'error', 'text': err_msg}, ensure_ascii=False)}\n\n"
-        # 仅保存最终 content（reasoning 不进入下一轮上下文）
-        sessions[sid].append({"role": "assistant", "content": "".join(content_buf)})
-        # 落库统计
-        pt = usage_info.get("prompt_tokens", 0) or 0
-        ct = usage_info.get("completion_tokens", 0) or 0
-        record_llm_call(
-            session_id=sid,
-            model=req.model,
-            prompt_tokens=pt,
-            completion_tokens=ct,
-            total_tokens=usage_info.get("total_tokens", 0),
-            duration_ms=int((time.time() - t0) * 1000),
-            web_search=bool(sources),
-            has_image=has_image,
-            has_attachment=has_attachment,
-            cost_cny=compute_cost_cny(req.model, pt, ct),
-            error=err_msg,
-        )
+            # 先发送 session_id
+            yield f"data: {json.dumps({'session_id': sid}, ensure_ascii=False)}\n\n"
+            # 应急知识库命中信息（C 方案：让前端展示"已注入 / 失败"徽标）
+            if yingji_meta:
+                yield f"data: {json.dumps({'type': 'yingji', **yingji_meta}, ensure_ascii=False)}\n\n"
+            # 然后把搜索来源和意图信息发给前端展示
+            if sources or intent_meta:
+                payload = {"type": "sources", "sources": sources}
+                if intent_meta:
+                    payload["intent"] = intent_meta.get("intent")
+                    payload["intent_label"] = intent_meta.get("intent_label")
+                    payload["intent_emoji"] = intent_meta.get("intent_emoji")
+                    payload["panels"] = intent_meta.get("panels", [])
+                yield f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
+            try:
+                for chunk_type, payload in call_model_stream(sessions[sid], resolved_model):
+                    if chunk_type == "usage":
+                        # usage 仅落库，不向前端传输
+                        usage_info = payload or {}
+                        continue
+                    out = {"type": chunk_type, "text": payload}
+                    yield f"data: {json.dumps(out, ensure_ascii=False)}\n\n"
+                    if chunk_type == "content":
+                        content_buf.append(payload)
+            except Exception as exc:
+                public = _public_provider_error(exc)
+                err_msg = public.code
+                error_event = {
+                    "type": "error",
+                    "text": str(public),
+                    "code": public.code,
+                    "request_id": request_id,
+                }
+                if public.retry_after is not None:
+                    error_event["retry_after"] = public.retry_after
+                yield f"data: {json.dumps(error_event, ensure_ascii=False)}\n\n"
+        finally:
+            # 仅保存最终 content（reasoning 不进入下一轮上下文）
+            sessions[sid].append({"role": "assistant", "content": "".join(content_buf)})
+            pt = usage_info.get("prompt_tokens", 0) or 0
+            ct = usage_info.get("completion_tokens", 0) or 0
+            total_tokens = usage_info.get("total_tokens", 0) or (
+                pt + ct or input_tokens + _estimate_tokens("".join(content_buf))
+            )
+            _settle_token_budget(token_reservation, total_tokens)
+            # 落库只保留稳定错误码，不保存上游原文、URL 或凭证。
+            record_llm_call(
+                session_id=sid,
+                model=resolved_model,
+                prompt_tokens=pt,
+                completion_tokens=ct,
+                total_tokens=usage_info.get("total_tokens", 0),
+                duration_ms=int((time.time() - t0) * 1000),
+                web_search=bool(sources),
+                has_image=has_image,
+                has_attachment=has_attachment,
+                cost_cny=compute_cost_cny(resolved_model, pt, ct),
+                error=err_msg,
+            )
         yield "data: [DONE]\n\n"
 
-    return StreamingResponse(event_stream(), media_type="text/event-stream")
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={"X-Request-ID": request_id, "Cache-Control": "no-store"},
+    )
 
 
 @app.post("/api/new_session")
