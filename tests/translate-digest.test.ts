@@ -33,7 +33,7 @@ function sourceHashOf(mdx: string) {
   return mdx.match(/^sourceHash: "([a-f0-9]{64})"$/m)?.[1] ?? null;
 }
 
-async function createHarness(t: TestContext) {
+async function createHarness(t: TestContext, options: { failRequests?: boolean } = {}) {
   const root = await mkdtemp(path.join(tmpdir(), "translate-digest-test-"));
   await mkdir(path.join(root, "scripts", "lib"), { recursive: true });
   await mkdir(path.join(root, "src", "content", "ai"), { recursive: true });
@@ -57,6 +57,11 @@ async function createHarness(t: TestContext) {
       const system = payload.messages.find((message) => message.role === "system")?.content ?? "";
       const user = payload.messages.find((message) => message.role === "user")?.content ?? "";
       requests.push({ model: payload.model, system, user });
+      if (options.failRequests) {
+        res.writeHead(500, { "content-type": "application/json" });
+        res.end(JSON.stringify({ error: "deterministic local fixture failure" }));
+        return;
+      }
       // 保留输入中的链接和标题，便于断言删除/修订后的真实 CLI 输出；不访问外部模型。
       const translated = user.replace("lang: zh", "lang: en") + "\nDeterministic local English translation.\n";
       res.writeHead(200, { "content-type": "application/json" });
@@ -175,6 +180,68 @@ test("无 API key 且指定 --expect 时非零退出且不调用模型", async (
   const result = await h.run(["--expect=digest-no-key"], false);
   assert.equal(result.code, 2, `${result.stdout}\n${result.stderr}`);
   assert.equal(h.requests.length, 0);
+});
+
+test("未指定 --expect 时全部翻译失败也必须非零退出", async (t) => {
+  const h = await createHarness(t, { failRequests: true });
+  const p = h.paths("digest-total-failure");
+  await writeFile(p.zh, zhMdx("digest-total-failure"));
+
+  const result = await h.run();
+  assert.equal(result.code, 1, `失败不能被 exit 0 吞掉：\n${result.stdout}\n${result.stderr}`);
+  assert.equal(h.requests.length, 2, "真实 CLI 应保留现有的一次重试行为");
+  assert.match(result.stdout, /成功 0 · 失败 1/);
+  await assert.rejects(readFile(p.en, "utf8"), { code: "ENOENT" });
+});
+
+test("localizeWeeklyEnglish 实现指纹变化会使 weekly 镜像失效且重复运行零调用", async (t) => {
+  const h = await createHarness(t);
+  const p = h.paths("weekly-2026-W52");
+  await writeFile(p.zh, zhMdx("weekly-2026-W52", "正文用于验证 weekly 链接后处理。\n[AI](/ai/)"));
+
+  await h.runOk();
+  const firstHash = sourceHashOf(await readFile(p.en, "utf8"));
+  assert.match(await readFile(p.en, "utf8"), /\]\(\/en\/ai\/\)/);
+  await h.runOk();
+  assert.equal(h.requests.length, 1, "未改任何输入时必须保持幂等");
+
+  const linksPath = path.join(h.root, "scripts", "lib", "weekly-links.ts");
+  const links = await readFile(linksPath, "utf8");
+  const changedLinks = links.replace("](/en/$1/", "](/en/$1/?v=2");
+  assert.notEqual(changedLinks, links, "fixture 必须真实改变链接规则实现");
+  await writeFile(linksPath, changedLinks);
+  await h.runOk();
+  assert.equal(h.requests.length, 2, "链接规则实现变化必须使旧 sourceHash 失效");
+  const translated = await readFile(p.en, "utf8");
+  assert.match(translated, /\]\(\/en\/ai\/\?v=2\)/);
+  assert.notEqual(sourceHashOf(translated), firstHash);
+  await h.runOk();
+  assert.equal(h.requests.length, 2, "新链接规则下重复运行仍应零调用");
+});
+
+test("英文后处理函数实现指纹变化会使镜像失效且重复运行零调用", async (t) => {
+  const h = await createHarness(t);
+  const p = h.paths("digest-postprocess-hash");
+  await writeFile(p.zh, zhMdx("digest-postprocess-hash"));
+
+  await h.runOk();
+  const firstHash = sourceHashOf(await readFile(p.en, "utf8"));
+  await h.runOk();
+  assert.equal(h.requests.length, 1, "未改后处理时必须保持幂等");
+
+  const scriptPath = path.join(h.root, "scripts", "translate-digest.ts");
+  const script = await readFile(scriptPath, "utf8");
+  const changedScript = script.replace(
+    "const withLang = out\n",
+    'const withLang = out.replace("lang: en", "lang: en")\n',
+  );
+  assert.notEqual(changedScript, script, "fixture 必须真实改变后处理函数实现");
+  await writeFile(scriptPath, changedScript);
+  await h.runOk();
+  assert.equal(h.requests.length, 2, "后处理实现变化必须使旧 sourceHash 失效");
+  assert.notEqual(sourceHashOf(await readFile(p.en, "utf8")), firstHash);
+  await h.runOk();
+  assert.equal(h.requests.length, 2, "新后处理实现下重复运行仍应零调用");
 });
 
 test("中文删除条目会使英文失效，重译后移除失效链接", async (t) => {

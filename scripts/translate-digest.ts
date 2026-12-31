@@ -1,13 +1,13 @@
 /**
  * 把 src/content/{ai,invest,photo,hike}/*.zh.mdx 翻译成对应 .en.mdx。
  *
- * 增量：sourceHash=sha256(zh + 最终 prompt/glossary + 翻译模型)，缺失或不同才翻译。
+ * 增量：sourceHash=sha256(zh + prompt/glossary + 模型 + 后处理实现)，缺失或不同才翻译。
  * daily-digest cron 跑完后立即处理新增/修订的 zh 文章（包括人工写的非 digest 文章）。
  * 老文件用 --limit 分批回填；--all 仅为兼容保留，也不能绕过 sourceHash 全量重译。
  *
  * 并发：默认 1（避免触发豆包 QPS）；用 --concurrency=N 提高（建议 ≤ 3）。
  *
- * 失败处理：单篇翻译失败跳过（下次重试），不阻塞整个流程。
+ * 失败处理：单篇翻译失败仍处理其他文章，但任何失败都会让最终退出码非零。
  * 缺 DOUBAO_API_KEY 通常跳过；指定 --expect 时必须非零退出，不能假装目标已完成。
  */
 import { createHash, randomUUID } from "node:crypto";
@@ -94,6 +94,45 @@ async function translateOne(srcText: string): Promise<string> {
   );
 }
 
+function postprocessEnglish(out: string, rel: string): string {
+  // 英文页的按钮 aria-label 不能是中文（第 168 轮）：翻译产物统一补 lang="en"。
+  // 放在 JSX 守门之前，保证豆包不管怎么改写属性都不会把语言弄丢。
+  const withLang = out
+    .replace(/<FeedbackButtons\s+(?!lang=)/g, '<FeedbackButtons lang="en" ')
+    .replace(/<StarRating\s+(?!lang=)/g, '<StarRating lang="en" ');
+  // 损坏 JSX 守门：豆包偶尔产出 <FeedbackButtons ... client:visiblevisible}}
+  // 这种垃圾，MDX 编译期才报错；这里提前 reject 让重试或跳过
+  const damagedMatch = out.match(/<\w[^>]*(?:visiblevisible|client:visible[^/>][^>]{0,40}[}{]{2}|<\w[^>]*\}\})/);
+  if (damagedMatch) {
+    throw new Error(`损坏 JSX 片段：${damagedMatch[0].slice(0, 80)}`);
+  }
+  // 兜底：mdx 里出现连续 `}}` 几乎都是 jsx attr 被搞坏（合法 mdx 里很少见连续大括号）
+  if (/[^\\\\]\}\}/.test(out) && !/^\s*\{\{/m.test(out)) {
+    const m = out.match(/.{0,40}\}\}.{0,20}/);
+    throw new Error(`可疑 }} 输出：${m?.[0]?.replace(/\n/g, " ")}`);
+  }
+  // 自动修：正文引号内的 <XXX> 被 MDX 当 JSX 标签（如 "《破局》"→"<Breaking>"）
+  //   - 只在段落中间（非 <a>/<FeedbackButtons> 白名单）出现的 `<Capitalized...>` 转成 &lt;&gt;
+  //   - 白名单：a/FeedbackButtons/div/span/ul/li/img/code/strong/em/br/hr
+  const JSX_WHITELIST = /^(a|div|span|ul|li|img|code|strong|em|br|hr|p|Fragment|FeedbackButtons)(\s|>|\/)/;
+  // 兜底：模型会把 arXiv 作者名里的 LaTeX 原样抄回来（`Rafa{\l} Stachowiak`）。
+  // MDX 会把 `{...}` 当 JS 表达式编译，`\l` 不是合法 JS → **整个站构建失败**
+  // （第 1216 轮真实事故：12-17 的 en 日报把全站构建卡了两天）。
+  // 只转义"花括号里带反斜杠命令"这种 LaTeX 形态，不动正常的 JSX/MDX 表达式。
+  const latexSafe = withLang.replace(/\{([^{}\n]*\\[a-zA-Z'^_][^{}\n]*)\}/g, "\\{$1\\}");
+  const sanitized = latexSafe.replace(/<([A-Z][a-zA-Z0-9]*)(\s[^>\n]{0,200})?(>|\/>)/g, (m, tag, attrs, close) => {
+    if (JSX_WHITELIST.test(tag + (close === ">" ? ">" : "/"))) return m;
+    // 未闭合且是段落中间的（引号包着的书名/剧名之类），转 &lt;
+    return `&lt;${tag}${attrs || ""}&gt;`;
+  });
+  const residual = sanitized.match(/(?<!\\)\{[^{}\n]*\\[a-zA-Z'^_][^{}\n]*(?<!\\)\}/);
+  if (residual) {
+    throw new Error(`残留 LaTeX 花括号（会让 MDX 全站构建失败）：${residual[0].slice(0, 60)}`);
+  }
+  const localized = rel.startsWith("ai/weekly-") ? localizeWeeklyEnglish(sanitized) : sanitized;
+  return localized;
+}
+
 /** llm.ts 尚未导出模型名；从同一运行副本读取，避免哈希记录与实际请求模型漂移。 */
 async function translationModel(): Promise<string> {
   const source = await fs.readFile(path.join(ROOT, "scripts", "lib", "llm.ts"), "utf-8");
@@ -104,7 +143,14 @@ async function translationModel(): Promise<string> {
 
 function computeSourceHash(srcText: string, model: string): string {
   return createHash("sha256")
-    .update(JSON.stringify({ version: 1, zh: srcText, prompt: SYS_PROMPT, model }))
+    .update(JSON.stringify({
+      version: 2,
+      zh: srcText,
+      prompt: SYS_PROMPT,
+      model,
+      postprocessEnglish: postprocessEnglish.toString(),
+      localizeWeeklyEnglish: localizeWeeklyEnglish.toString(),
+    }))
     .digest("hex");
 }
 
@@ -240,41 +286,7 @@ async function main() {
           // 打印前 200 字符方便诊断
           throw new Error(`缺 frontmatter，前 200B: ${out.slice(0, 200).replace(/\n/g, " ")}`);
         }
-        // 英文页的按钮 aria-label 不能是中文（第 168 轮）：翻译产物统一补 lang="en"。
-        // 放在 JSX 守门之前，保证豆包不管怎么改写属性都不会把语言弄丢。
-        const withLang = out
-          .replace(/<FeedbackButtons\s+(?!lang=)/g, '<FeedbackButtons lang="en" ')
-          .replace(/<StarRating\s+(?!lang=)/g, '<StarRating lang="en" ');
-        // 损坏 JSX 守门：豆包偶尔产出 <FeedbackButtons ... client:visiblevisible}}
-        // 这种垃圾，MDX 编译期才报错；这里提前 reject 让重试或跳过
-        const damagedMatch = out.match(/<\w[^>]*(?:visiblevisible|client:visible[^/>][^>]{0,40}[}{]{2}|<\w[^>]*\}\})/);
-        if (damagedMatch) {
-          throw new Error(`损坏 JSX 片段：${damagedMatch[0].slice(0, 80)}`);
-        }
-        // 兜底：mdx 里出现连续 `}}` 几乎都是 jsx attr 被搞坏（合法 mdx 里很少见连续大括号）
-        if (/[^\\\\]\}\}/.test(out) && !/^\s*\{\{/m.test(out)) {
-          const m = out.match(/.{0,40}\}\}.{0,20}/);
-          throw new Error(`可疑 }} 输出：${m?.[0]?.replace(/\n/g, " ")}`);
-        }
-        // 自动修：正文引号内的 <XXX> 被 MDX 当 JSX 标签（如 "《破局》"→"<Breaking>"）
-        //   - 只在段落中间（非 <a>/<FeedbackButtons> 白名单）出现的 `<Capitalized...>` 转成 &lt;&gt;
-        //   - 白名单：a/FeedbackButtons/div/span/ul/li/img/code/strong/em/br/hr
-        const JSX_WHITELIST = /^(a|div|span|ul|li|img|code|strong|em|br|hr|p|Fragment|FeedbackButtons)(\s|>|\/)/;
-        // 兜底：模型会把 arXiv 作者名里的 LaTeX 原样抄回来（`Rafa{\l} Stachowiak`）。
-        // MDX 会把 `{...}` 当 JS 表达式编译，`\l` 不是合法 JS → **整个站构建失败**
-        // （第 1216 轮真实事故：12-17 的 en 日报把全站构建卡了两天）。
-        // 只转义"花括号里带反斜杠命令"这种 LaTeX 形态，不动正常的 JSX/MDX 表达式。
-        const latexSafe = withLang.replace(/\{([^{}\n]*\\[a-zA-Z'^_][^{}\n]*)\}/g, "\\{$1\\}");
-        const sanitized = latexSafe.replace(/<([A-Z][a-zA-Z0-9]*)(\s[^>\n]{0,200})?(>|\/>)/g, (m, tag, attrs, close) => {
-          if (JSX_WHITELIST.test(tag + (close === ">" ? ">" : "/"))) return m;
-          // 未闭合且是段落中间的（引号包着的书名/剧名之类），转 &lt;
-          return `&lt;${tag}${attrs || ""}&gt;`;
-        });
-        const residual = sanitized.match(/(?<!\\)\{[^{}\n]*\\[a-zA-Z'^_][^{}\n]*(?<!\\)\}/);
-        if (residual) {
-          throw new Error(`残留 LaTeX 花括号（会让 MDX 全站构建失败）：${residual[0].slice(0, 60)}`);
-        }
-        const localized = rel.startsWith("ai/weekly-") ? localizeWeeklyEnglish(sanitized) : sanitized;
+        const localized = postprocessEnglish(out, rel);
         const withHash = upsertSourceHash(localized, sourceHash);
         await atomicWriteFile(dstPath, withHash + (withHash.endsWith("\n") ? "" : "\n"));
         ok++;
@@ -303,6 +315,7 @@ async function main() {
   await Promise.all(Array.from({ length: CONCURRENCY }, () => spawn()));
   console.log(`\n[translate] 成功 ${ok} · 失败 ${failed}`);
   if (!(await expectSatisfied(model))) process.exit(2);
+  if (failed > 0) process.exit(1);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });
