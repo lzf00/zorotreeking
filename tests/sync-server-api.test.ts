@@ -16,6 +16,8 @@ import * as sync from "../scripts/sync-server-api.mjs";
 
 const { backupStamp, decide, DEFAULT_HOST, DEFAULT_REMOTE, LOCAL_FILE, parseArgs, sha256 } = sync;
 const SCRIPT_PATH = fileURLToPath(new URL("../scripts/sync-server-api.mjs", import.meta.url));
+const REAL_BACKEND = fileURLToPath(new URL("../ops/ai-agent/", import.meta.url));
+const FRAMEWORK_FAKES = fileURLToPath(new URL("./backend_chat_modular_test.py", import.meta.url));
 const source = await readFile(SCRIPT_PATH, "utf8");
 
 const fakeTransport = String.raw`#!/usr/bin/env node
@@ -43,9 +45,12 @@ if (tool === "scp") {
   const target = args.findIndex((arg) => arg.includes("@"));
   const command = target >= 0 ? args[target + 1] || "" : "";
   let action = "other-ssh";
-  if (command.includes("sha256sum")) action = "remote-state";
+  if (command.includes("'state'")) action = "remote-state";
   else if (command.includes("'backup'")) action = "backup";
   else if (command.includes("'prepare'")) action = "prepare";
+  else if (command.includes("'import-probe'")) action = "import-probe";
+  else if (command.includes("'chat-probe'")) action = "chat-probe";
+  else if (command.includes("'publish'")) action = "publish";
   else if (command.includes("'activate'")) action = "activate";
   else if (command.includes("'rollback'")) action = "rollback";
   else if (command.includes("py_compile")) action = "compile";
@@ -57,11 +62,17 @@ if (tool === "scp") {
   } else if (action === "remote-state") {
     if (!state.remoteAvailable) finish(255, "", "fake ssh unavailable");
     else {
-      let output = "";
-      if (state.remoteEntrySha) output += state.remoteEntrySha + "  /fake/deepseek_chat_app.py\n";
-      if (state.remoteManifestSha) output += state.remoteManifestSha + "  /fake/.sync-manifest.json\n";
-      finish(0, output);
+      finish(0, JSON.stringify({
+        entrySha: state.remoteEntrySha || "",
+        manifestSha: state.remoteManifestSha || "",
+        actualDrift: state.remoteActualDrift || [],
+        extraPaths: state.remoteExtraPaths || [],
+      }) + "\n");
     }
+  } else if (action === "import-probe") {
+    finish(0, "SYNC_IMPORT_PROBE_OK {\"modules\":3}\n");
+  } else if (action === "chat-probe") {
+    finish(0, "SYNC_CHAT_SSE_PROBE_OK {\"content\":\"deploy-probe-content\"}\n");
   } else if (action === "activate") {
     state.activePackage = "new";
     save();
@@ -137,6 +148,7 @@ async function makeHarness(t, options: Record<string, unknown> = {}) {
     ...options,
   };
   delete state.withChat;
+  delete state.remoteName;
   const statePath = join(root, "fake-state.json");
   await writeFile(statePath, JSON.stringify(state));
   const key = join(root, "fake deploy key");
@@ -150,7 +162,7 @@ async function makeHarness(t, options: Record<string, unknown> = {}) {
       scriptPath,
       "--host=fake.invalid",
       "--user=fake-user",
-      `--remote=${join(root, "remote/deepseek_chat_app.py")}`,
+      `--remote=${join(root, "remote", options.remoteName || "deepseek_chat_app.py")}`,
       `--key=${key}`,
       `--known-hosts=${knownHosts}`,
       ...extraArgs,
@@ -168,7 +180,11 @@ async function makeHarness(t, options: Record<string, unknown> = {}) {
     },
   );
   const readState = async () => JSON.parse(await readFile(statePath, "utf8"));
-  return { root, backend, run, readState };
+  const updateState = async (patch) => {
+    const current = await readState();
+    await writeFile(statePath, JSON.stringify({ ...current, ...patch }));
+  };
+  return { root, backend, run, readState, updateState };
 }
 
 function actions(state) {
@@ -177,6 +193,34 @@ function actions(state) {
 
 function assertSuccess(result) {
   assert.equal(result.status, 0, `stdout:\n${result.stdout}\nstderr:\n${result.stderr}\nerror:${result.error ?? ""}`);
+}
+
+function embeddedPython(name) {
+  const marker = `const ${name} = String.raw\``;
+  const start = source.indexOf(marker);
+  assert.ok(start >= 0, `缺少嵌入式 Python：${name}`);
+  const contentStart = start + marker.length;
+  const end = source.indexOf("`;", contentStart);
+  assert.ok(end > contentStart);
+  return source.slice(contentStart, end);
+}
+
+async function writePythonPackage(root, pkg, directoryName) {
+  const directory = join(root, directoryName);
+  await mkdir(directory, { recursive: true });
+  for (const item of pkg.sources) {
+    const path = join(directory, ...item.path.split("/"));
+    await mkdir(join(path, ".."), { recursive: true });
+    await writeFile(path, item.data);
+  }
+  await writeFile(join(directory, ".sync-manifest.json"), pkg.manifestText);
+  return directory;
+}
+
+function runPython(script, args, hint = "Python helper") {
+  const result = spawnSync("python3", [script, ...args], { encoding: "utf8", timeout: 30_000 });
+  assert.equal(result.status, 0, `${hint}\nstdout:\n${result.stdout}\nstderr:\n${result.stderr}\nerror:${result.error ?? ""}`);
+  return result;
 }
 
 test("sha 一致就跳过：不做无意义的重启", () => {
@@ -282,6 +326,24 @@ test("manifest 一致时真实入口跳过备份、上传、重启和探针", as
   assert.match(result.stdout, /无需同步|内容一致/);
 });
 
+for (const kind of ["modified", "deleted"]) {
+  test(`manifest 不变但远端模块被${kind === "modified" ? "修改" : "删除"}时，--check 与普通同步都必须修复`, async (t) => {
+    const h = await makeHarness(t);
+    const pkg = await sync.buildPackageManifest(h.backend);
+    await h.updateState({ remoteManifestSha: pkg.manifestSha, remoteActualDrift: [`chat/service.py:${kind}`] });
+    const check = h.run(["--check"]);
+    assert.equal(check.status, 1, "manifest SHA 相同不能掩盖实际文件漂移");
+    assert.deepEqual(actions(await h.readState()), ["remote-state"]);
+
+    await h.updateState({ operations: [] });
+    const result = h.run();
+    assertSuccess(result);
+    const state = await h.readState();
+    assert.ok(actions(state).includes("backup"), "实际漂移必须进入备份和同步，不能直接跳过");
+    assert.ok(actions(state).includes("activate"));
+  });
+}
+
 test("--check 区分一致、旧单文件漂移与 SSH 不可用，且不触发任何写操作", async (t) => {
   const matching = await makeHarness(t);
   assert.equal(typeof sync.buildPackageManifest, "function");
@@ -314,6 +376,9 @@ test("fake SSH/SCP 验证整包备份、临时上传、版本化解包、原子�
     "upload",
     "prepare",
     "compile",
+    "import-probe",
+    "chat-probe",
+    "publish",
     "activate",
     "restart",
     "health",
@@ -328,8 +393,30 @@ test("fake SSH/SCP 验证整包备份、临时上传、版本化解包、原子�
   const pkg = await sync.buildPackageManifest(h.backend);
   const prepare = state.operations.find((operation) => operation.action === "prepare");
   assert.ok(prepare.command.includes(pkg.manifestSha), "版本化 release 路径必须包含 manifest SHA");
+  for (const action of ["import-probe", "chat-probe"]) {
+    const operation = state.operations.find((item) => item.action === action);
+    assert.ok(operation.command.includes("/opt/ai-agent/venv/bin/python"), `${action} 必须使用 venv Python`);
+    assert.ok(operation.command.includes(".sync/incoming/"), `${action} 必须在 incoming 目录执行`);
+  }
   assert.match(result.stdout, /同步完成/);
 });
+
+for (const failedAction of ["import-probe", "chat-probe"]) {
+  test(`${failedAction} 失败时不得激活新包，必须回滚并复检旧包`, async (t) => {
+    const h = await makeHarness(t, { failActions: [failedAction] });
+    const result = h.run();
+    assert.equal(result.status, 1, `stdout:\n${result.stdout}\nstderr:\n${result.stderr}`);
+    const state = await h.readState();
+    const sequence = actions(state);
+    const expected = ["remote-state", "backup", "upload", "prepare", "compile", "import-probe"];
+    if (failedAction === "chat-probe") expected.push("chat-probe");
+    expected.push("rollback", "restart", "health", "probe");
+    assert.deepEqual(sequence, expected);
+    assert.ok(!sequence.includes("publish"));
+    assert.ok(!sequence.includes("activate"));
+    assert.equal(state.activePackage, "old");
+  });
+}
 
 test("接口探针失败后恢复旧整包，并重新跑 restart、健康检查和接口探针", async (t) => {
   const h = await makeHarness(t, { failProbeCalls: [1] });
@@ -342,6 +429,9 @@ test("接口探针失败后恢复旧整包，并重新跑 restart、健康检查
     "upload",
     "prepare",
     "compile",
+    "import-probe",
+    "chat-probe",
+    "publish",
     "activate",
     "restart",
     "health",
@@ -358,6 +448,19 @@ test("接口探针失败后恢复旧整包，并重新跑 restart、健康检查
   assert.match(result.stderr, /回滚/);
 });
 
+test("--remote=/tmp/x.py 时 backup/activate/rollback 都使用 x.py 而不是固定入口名", async (t) => {
+  const h = await makeHarness(t, { remoteName: "x.py", failProbeCalls: [1] });
+  const result = h.run();
+  assert.equal(result.status, 1);
+  const state = await h.readState();
+  for (const action of ["backup", "activate", "rollback"]) {
+    const operation = state.operations.find((item) => item.action === action);
+    assert.ok(operation, `缺少 ${action}`);
+    assert.ok(operation.command.includes("'x.py'"), `${action} 未使用自定义 basename：${operation.command.slice(-180)}`);
+    assert.ok(!operation.command.includes("'deepseek_chat_app.py'"), `${action} 不应固定 deepseek_chat_app.py`);
+  }
+});
+
 test("上传失败不激活新包，仍恢复旧包并验证健康与接口面", async (t) => {
   const h = await makeHarness(t, { failUpload: true });
   const result = h.run();
@@ -367,6 +470,82 @@ test("上传失败不激活新包，仍恢复旧包并验证健康与接口面",
   assert.equal(state.activePackage, "old");
   assert.equal(state.calls.health, 1);
   assert.equal(state.calls.probe, 1);
+});
+
+test("真实备份 helper 容忍旧 manifest 漂移，并备份当前实际 entry/chat 内容", async (t) => {
+  const h = await makeHarness(t);
+  const runner = join(h.root, "remote_package_runner.py");
+  await writeFile(runner, embeddedPython("REMOTE_PACKAGE_RUNNER"));
+  const remote = join(h.root, "drift-remote");
+  await mkdir(join(remote, "chat"), { recursive: true });
+  await writeFile(join(remote, "deepseek_chat_app.py"), "ACTUAL = 'hotfix'\n");
+  await writeFile(join(remote, "chat/service.py"), "ACTUAL = 'module-hotfix'\n");
+  await writeFile(join(remote, ".sync-manifest.json"), JSON.stringify({
+    schemaVersion: 1,
+    entry: "deepseek_chat_app.py",
+    files: [{ path: "deepseek_chat_app.py", sha256: "0".repeat(64), size: 1, mode: "0644" }],
+  }));
+  const backup = join(remote, ".sync/backups/drift");
+  runPython(runner, ["backup", remote, backup, "deepseek_chat_app.py"], "旧文件漂移不应阻止修复性备份");
+  const manifest = JSON.parse(await readFile(join(backup, ".sync-manifest.json"), "utf8"));
+  const entry = manifest.files.find((file) => file.path === "deepseek_chat_app.py");
+  const module = manifest.files.find((file) => file.path === "chat/service.py");
+  assert.equal(entry.sha256, sha256("ACTUAL = 'hotfix'\n"));
+  assert.equal(module.sha256, sha256("ACTUAL = 'module-hotfix'\n"));
+  assert.equal(await readFile(join(backup, "deepseek_chat_app.py"), "utf8"), "ACTUAL = 'hotfix'\n");
+  assert.equal(await readFile(join(backup, "chat/service.py"), "utf8"), "ACTUAL = 'module-hotfix'\n");
+});
+
+test("legacy 目录的 chat 文件与自定义 x.py 在激活失败后完整回滚，.env 不变", async (t) => {
+  const h = await makeHarness(t);
+  const runner = join(h.root, "remote_package_runner.py");
+  await writeFile(runner, embeddedPython("REMOTE_PACKAGE_RUNNER"));
+  const remote = join(h.root, "legacy-remote");
+  await mkdir(join(remote, "chat"), { recursive: true });
+  await writeFile(join(remote, "x.py"), "CUSTOM = 'legacy'\n");
+  await writeFile(join(remote, "chat/service.py"), "LEGACY = 'restore-me'\n");
+  await writeFile(join(remote, "chat/legacy_only.py"), "KEEP = True\n");
+  await writeFile(join(remote, ".env"), "SECRET=keep\n");
+  const backup = join(remote, ".sync/backups/legacy");
+  const pkg = await sync.buildPackageManifest(h.backend);
+  const release = await writePythonPackage(h.root, pkg, join("release-root", pkg.manifestSha));
+
+  runPython(runner, ["backup", remote, backup, "x.py"], "legacy 整包备份");
+  runPython(runner, ["activate", remote, release, "x.py"], "自定义 basename 激活");
+  assert.equal(await readFile(join(remote, "x.py"), "utf8"), "# single-file FastAPI entry\nAPP = 'old-compatible'\n");
+  assert.equal(await readFile(join(remote, "chat/service.py"), "utf8"), "ANSWER = 'first'\n");
+  runPython(runner, ["rollback", remote, backup, release, "x.py"], "legacy 整包回滚");
+  assert.equal(await readFile(join(remote, "x.py"), "utf8"), "CUSTOM = 'legacy'\n");
+  assert.equal(await readFile(join(remote, "chat/service.py"), "utf8"), "LEGACY = 'restore-me'\n");
+  assert.equal(await readFile(join(remote, "chat/legacy_only.py"), "utf8"), "KEEP = True\n");
+  assert.equal(await readFile(join(remote, ".env"), "utf8"), "SECRET=keep\n");
+  await assert.rejects(readFile(join(remote, ".sync-manifest.json"), "utf8"), { code: "ENOENT" });
+});
+
+test("部署 SSE 探针执行真实后端 chat 链路，fake provider 不触网且输出 session/content/DONE", async (t) => {
+  const h = await makeHarness(t);
+  const pkg = await sync.buildPackageManifest(REAL_BACKEND);
+  const incoming = await writePythonPackage(h.root, pkg, "incoming");
+  const probe = join(h.root, "deploy_probe.py");
+  const driver = join(h.root, "deploy_probe_driver.py");
+  await writeFile(probe, embeddedPython("REMOTE_DEPLOY_PROBE"));
+  await writeFile(driver, [
+    "import importlib.util",
+    "import runpy",
+    "import sys",
+    "probe, fakes, backend = sys.argv[1:4]",
+    "spec = importlib.util.spec_from_file_location('_framework_fakes', fakes)",
+    "module = importlib.util.module_from_spec(spec)",
+    "spec.loader.exec_module(module)",
+    "sys.modules.update(module.framework_fakes())",
+    "sys.argv = [probe, 'chat-probe', backend]",
+    "runpy.run_path(probe, run_name='__main__')",
+    "",
+  ].join("\n"));
+  const result = runPython(driver, [probe, FRAMEWORK_FAKES, incoming], "真实 chat SSE 部署探针");
+  assert.match(result.stdout, /SYNC_CHAT_SSE_PROBE_OK/);
+  assert.match(result.stdout, /deploy-probe-content/);
+  assert.doesNotMatch(result.stdout, /provider\.invalid.*(GET|POST)|real model/i);
 });
 
 test("SSH/SCP 固定 host key、连接超时与权限；远端激活使用同目录临时文件原子替换", () => {

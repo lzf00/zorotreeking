@@ -57,7 +57,10 @@ export function sha256(text) {
   return createHash("sha256").update(text).digest("hex");
 }
 
-export function decide({ localSha, remoteSha, force = false }) {
+export function decide({ localSha, remoteSha, force = false, actualDrift = [] }) {
+  if (actualDrift.length) {
+    return { action: "sync", reason: `远端实际文件漂移（${actualDrift.join("、")}），manifest SHA 不能代替逐文件校验` };
+  }
   if (!remoteSha) return { action: "sync", reason: "读不到服务器 manifest（旧单文件尚未迁移或首次部署）" };
   if (localSha === remoteSha) {
     return force
@@ -122,6 +125,7 @@ export async function buildPackageManifest(packageRoot = LOCAL_PACKAGE_ROOT) {
 
 /** 远端仅执行固定动作；包内每个文件都以同目录临时文件 + os.replace 原子替换。 */
 const REMOTE_PACKAGE_RUNNER = String.raw`
+import base64
 import hashlib
 import json
 import os
@@ -196,35 +200,79 @@ def verify_files(root, doc, entry_name=ENTRY):
         if len(data) != item["size"] or hashlib.sha256(data).hexdigest() != item["sha256"]:
             fail("package content does not match manifest: " + item["path"])
 
-def verify_release(root):
+def verify_package(root):
     doc, raw = load_manifest(root)
     verify_files(root, doc)
-    digest = hashlib.sha256(raw).hexdigest()
+    return doc, raw, hashlib.sha256(raw).hexdigest()
+
+def verify_release(root):
+    doc, raw, digest = verify_package(root)
     if os.path.basename(root) != digest:
         fail("release directory is not its manifest SHA")
     return doc, raw
 
+def read_regular(path):
+    if os.path.islink(path) or not os.path.isfile(path):
+        return None
+    with open(path, "rb") as handle:
+        return handle.read()
+
+def file_entry(root, relative, entry_name):
+    data = read_regular(live_path(root, relative, entry_name))
+    if data is None:
+        return None
+    return {
+        "path": relative,
+        "sha256": hashlib.sha256(data).hexdigest(),
+        "size": len(data),
+        "mode": "0644",
+    }
+
+def scan_current_files(root, entry_name):
+    paths = {ENTRY}
+    chat_root = os.path.join(root, "chat")
+    for parent, directories, files in os.walk(chat_root, followlinks=False):
+        directories[:] = [name for name in directories if name != "__pycache__" and not os.path.islink(os.path.join(parent, name))]
+        for name in files:
+            relative = os.path.relpath(os.path.join(parent, name), root).replace(os.sep, "/")
+            if authorized(relative) and relative != ENTRY:
+                paths.add(relative)
+    entries = [file_entry(root, relative, entry_name) for relative in sorted(paths)]
+    return [item for item in entries if item is not None]
+
+def state(root, entry_name, expected_base64):
+    expected = decode_manifest(base64.b64decode(expected_base64))
+    actual_entries = scan_current_files(root, entry_name)
+    actual_by_path = {item["path"]: item for item in actual_entries}
+    expected_paths = {item["path"] for item in expected["files"]}
+    actual_drift = []
+    for item in expected["files"]:
+        actual = actual_by_path.get(item["path"])
+        if actual is None:
+            actual_drift.append(item["path"] + ":deleted")
+        elif actual["sha256"] != item["sha256"]:
+            actual_drift.append(item["path"] + ":modified")
+    extra_paths = sorted(set(actual_by_path) - expected_paths)
+    manifest_data = read_regular(os.path.join(root, MANIFEST))
+    entry_data = read_regular(live_path(root, ENTRY, entry_name))
+    print(json.dumps({
+        "entrySha": hashlib.sha256(entry_data).hexdigest() if entry_data is not None else "",
+        "manifestSha": hashlib.sha256(manifest_data).hexdigest() if manifest_data is not None else "",
+        "actualDrift": actual_drift,
+        "extraPaths": extra_paths,
+    }, sort_keys=True))
+
 def load_current(root, entry_name):
+    # 备份必须记录磁盘上的实际旧状态，而不是信任可能已漂移的 manifest。
+    # 无 manifest 的 legacy chat 目录也由同一个扫描器完整纳入。
     manifest_path = os.path.join(root, MANIFEST)
-    if os.path.exists(manifest_path):
-        doc, raw = load_manifest(root)
-        verify_files(root, doc, entry_name)
-        return doc, raw, True
-    files = []
-    entry_path = live_path(root, ENTRY, entry_name)
-    if os.path.lexists(entry_path):
-        if os.path.islink(entry_path) or not os.path.isfile(entry_path):
-            fail("legacy entry is not a regular file")
-        with open(entry_path, "rb") as handle:
-            data = handle.read()
-        files.append({
-            "path": ENTRY,
-            "sha256": hashlib.sha256(data).hexdigest(),
-            "size": len(data),
-            "mode": "0644",
-        })
-    doc = {"schemaVersion": 1, "entry": ENTRY, "files": files}
-    return doc, canonical(doc), False
+    had_manifest = os.path.isfile(manifest_path) and not os.path.islink(manifest_path)
+    original_raw = None
+    if had_manifest:
+        with open(manifest_path, "rb") as handle:
+            original_raw = handle.read()
+    doc = {"schemaVersion": 1, "entry": ENTRY, "files": scan_current_files(root, entry_name)}
+    return doc, canonical(doc), had_manifest, original_raw
 
 def write_atomic(root, target, data):
     parent = os.path.dirname(target)
@@ -264,7 +312,7 @@ def remove_file(root, path):
         parent = os.path.dirname(parent)
 
 def backup(root, backup_root, entry_name):
-    doc, raw, had_manifest = load_current(root, entry_name)
+    doc, raw, had_manifest, original_manifest_raw = load_current(root, entry_name)
     sync_root = os.path.dirname(os.path.dirname(backup_root))
     for name in ("incoming", "releases"):
         directory = os.path.join(sync_root, name)
@@ -278,14 +326,20 @@ def backup(root, backup_root, entry_name):
         target = live_path(backup_root, item["path"], ENTRY)
         copy_atomic(backup_root, source, target)
     write_atomic(backup_root, os.path.join(backup_root, MANIFEST), raw)
-    write_atomic(backup_root, os.path.join(backup_root, ".sync-backup-meta.json"), canonical({"hadManifest": had_manifest}))
+    metadata = {
+        "hadManifest": had_manifest,
+        "liveManifestBase64": base64.b64encode(original_manifest_raw).decode("ascii") if original_manifest_raw is not None else "",
+    }
+    write_atomic(backup_root, os.path.join(backup_root, ".sync-backup-meta.json"), canonical(metadata))
     verify_files(backup_root, doc)
 
-def prepare(archive, release):
+def prepare(archive, incoming, expected_sha):
     os.chmod(archive, 0o600)
-    stage = release + ".tmp-" + str(os.getpid())
+    stage = incoming + ".tmp-" + str(os.getpid())
     if os.path.exists(stage):
         shutil.rmtree(stage)
+    if os.path.exists(incoming):
+        fail("incoming package already exists")
     os.makedirs(stage, mode=0o755)
     seen = set()
     try:
@@ -308,16 +362,10 @@ def prepare(archive, release):
                     fail("cannot read archive member")
                 target = os.path.join(stage, *name.split("/"))
                 write_atomic(stage, target, extracted.read())
-        doc, raw = load_manifest(stage)
-        verify_files(stage, doc)
-        digest = hashlib.sha256(raw).hexdigest()
-        if os.path.basename(release) != digest:
+        _, _, digest = verify_package(stage)
+        if digest != expected_sha:
             fail("uploaded manifest SHA does not match release path")
-        if os.path.exists(release):
-            verify_release(release)
-            shutil.rmtree(stage)
-        else:
-            os.replace(stage, release)
+        os.replace(stage, incoming)
     except Exception:
         shutil.rmtree(stage, ignore_errors=True)
         raise
@@ -325,9 +373,19 @@ def prepare(archive, release):
         if os.path.exists(archive):
             os.unlink(archive)
 
+def publish(incoming, release):
+    _, _, digest = verify_package(incoming)
+    if os.path.basename(release) != digest:
+        fail("incoming manifest SHA does not match release path")
+    if os.path.exists(release):
+        verify_release(release)
+        shutil.rmtree(incoming)
+    else:
+        os.replace(incoming, release)
+
 def activate(root, release, entry_name):
     doc, raw = verify_release(release)
-    old_doc, _, _ = load_current(root, entry_name)
+    old_doc, _, _, _ = load_current(root, entry_name)
     os.makedirs(root, mode=0o755, exist_ok=True)
     new_paths = {item["path"] for item in doc["files"]}
     for item in doc["files"]:
@@ -339,13 +397,17 @@ def activate(root, release, entry_name):
             remove_file(root, live_path(root, item["path"], entry_name))
     write_atomic(root, os.path.join(root, MANIFEST), raw)
 
-def rollback(root, backup_root, release, entry_name):
-    backup_doc, backup_raw = load_manifest(backup_root)
+def rollback(root, backup_root, release, entry_name, incoming=""):
+    backup_doc, _ = load_manifest(backup_root)
     verify_files(backup_root, backup_doc)
     with open(os.path.join(backup_root, ".sync-backup-meta.json"), "rb") as handle:
-        had_manifest = bool(json.loads(handle.read().decode("utf-8"))["hadManifest"])
+        metadata = json.loads(handle.read().decode("utf-8"))
+    had_manifest = bool(metadata["hadManifest"])
+    original_manifest_raw = base64.b64decode(metadata.get("liveManifestBase64", ""))
     if os.path.exists(release):
         attempted_doc, _ = verify_release(release)
+    elif incoming and os.path.exists(incoming):
+        attempted_doc, _, _ = verify_package(incoming)
     else:
         attempted_doc = {"files": []}
     old_paths = {item["path"] for item in backup_doc["files"]}
@@ -358,31 +420,214 @@ def rollback(root, backup_root, release, entry_name):
             remove_file(root, live_path(root, item["path"], entry_name))
     manifest_path = os.path.join(root, MANIFEST)
     if had_manifest:
-        write_atomic(root, manifest_path, backup_raw)
+        write_atomic(root, manifest_path, original_manifest_raw)
     elif os.path.exists(manifest_path):
         os.unlink(manifest_path)
+    if incoming and os.path.exists(incoming):
+        shutil.rmtree(incoming)
 
 action = sys.argv[1]
-if action == "backup":
+if action == "state":
+    state(sys.argv[2], sys.argv[3], sys.argv[4])
+elif action == "backup":
     backup(sys.argv[2], sys.argv[3], sys.argv[4])
 elif action == "prepare":
-    prepare(sys.argv[2], sys.argv[3])
+    prepare(sys.argv[2], sys.argv[3], sys.argv[4])
+elif action == "publish":
+    publish(sys.argv[2], sys.argv[3])
 elif action == "activate":
     activate(sys.argv[2], sys.argv[3], sys.argv[4])
 elif action == "rollback":
-    rollback(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5])
+    rollback(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5], sys.argv[6] if len(sys.argv) > 6 else "")
 else:
     fail("unknown package action")
-print("SYNC_" + action.upper() + "_OK")
+if action != "state":
+    print("SYNC_" + action.upper() + "_OK")
 `;
 const REMOTE_RUNNER_BASE64 = Buffer.from(REMOTE_PACKAGE_RUNNER).toString("base64");
 
-function shellQuote(value) {
-  return `'${String(value).replaceAll("'", `'"'"'`)}'`;
+/**
+ * 在 incoming 的真实目录包上执行导入与 chat SSE 链路探针。
+ * provider、网络、检索、敏感词记录和统计写库全部替换；生产 venv 中运行真实入口，
+ * 本地回归则复用仓库 framework fakes。不会启动 HTTP 服务或调用真实模型。
+ */
+const REMOTE_DEPLOY_PROBE = String.raw`
+import asyncio
+import builtins
+import importlib
+import io
+import json
+import os
+import socket
+import sys
+import types
+
+mode = sys.argv[1]
+root = os.path.abspath(sys.argv[2])
+if root not in sys.path:
+    sys.path.insert(0, root)
+with open(os.path.join(root, ".sync-manifest.json"), "r", encoding="utf-8") as handle:
+    manifest = json.load(handle)
+
+def network_blocked(*args, **kwargs):
+    raise RuntimeError("deployment probe network access is blocked")
+
+import requests
+requests.get = network_blocked
+requests.post = network_blocked
+try:
+    requests.sessions.Session.request = network_blocked
+except AttributeError:
+    pass
+socket.create_connection = network_blocked
+os.environ["ARK_API_KEY"] = ""
+os.environ["DOUBAO_API_KEY"] = ""
+os.environ["BOCHA_API_KEY"] = ""
+
+def module_name(path):
+    if path == "deepseek_chat_app.py":
+        return "deepseek_chat_app"
+    name = path[:-3].replace("/", ".")
+    return name[:-9] if name.endswith(".__init__") else name
+
+chat_modules = sorted(
+    module_name(item["path"])
+    for item in manifest["files"]
+    if item["path"] != "deepseek_chat_app.py"
+)
+for name in chat_modules:
+    importlib.import_module(name)
+
+fake_model = {
+    "model": "deploy-probe-upstream",
+    "protocol": "openai",
+    "url": "https://provider.invalid/v1/chat",
+    "no_auth": True,
+    "max_tokens": 16,
+    "temperature": 0,
+    "price_input": 0,
+    "price_output": 0,
 }
 
-function remoteManifestPath(remote) {
-  return posix.join(posix.dirname(remote), PACKAGE_MANIFEST);
+def fake_models():
+    return {"fake": dict(fake_model)}, "fake"
+
+# models.yaml 是服务器配置而不是授权代码包内容；探针使用显式 fake 配置。
+# 同时覆盖旧单文件的内部加载器与新 chat.providers 加载器，不往包内补配置文件。
+model_path = os.path.join(root, "models.yaml")
+model_yaml = """default: fake
+models:
+  fake:
+    model: deploy-probe-upstream
+    protocol: openai
+    url: https://provider.invalid/v1/chat
+    no_auth: true
+    max_tokens: 16
+    price_input: 0
+    price_output: 0
+"""
+real_exists = os.path.exists
+real_open = builtins.open
+os.path.exists = lambda path: True if os.fspath(path) == model_path else real_exists(path)
+builtins.open = lambda path, *args, **kwargs: (
+    io.StringIO(model_yaml) if os.fspath(path) == model_path else real_open(path, *args, **kwargs)
+)
+try:
+    if "chat.providers" in chat_modules:
+        providers = importlib.import_module("chat.providers")
+        providers._load_models_config = fake_models
+    entry = importlib.import_module("deepseek_chat_app")
+finally:
+    os.path.exists = real_exists
+    builtins.open = real_open
+if mode == "import-probe":
+    print("SYNC_IMPORT_PROBE_OK " + json.dumps({"modules": len(chat_modules) + 1}))
+    raise SystemExit(0)
+if mode != "chat-probe":
+    raise RuntimeError("unknown deployment probe mode: " + mode)
+
+entry.MODELS, entry.DEFAULT_MODEL = fake_models()
+entry.API_KEY = ""
+entry.DAILY_TOKEN_BUDGET = 1_000_000
+entry._check_rate_limit = lambda request, session_id: None
+entry._visitor_fingerprint = lambda request: "deploy-probe-visitor"
+entry._visitor_ip = lambda request: "127.0.0.1"
+entry.check_sensitive = lambda text: []
+entry.record_filtered_chat = lambda **kwargs: None
+entry.record_llm_call = lambda **kwargs: None
+entry._build_system_prompt = lambda prompt="": ""
+entry.compute_cost_cny = lambda model, prompt_tokens, completion_tokens: 0.0
+entry.gather_context = network_blocked
+
+def probe_provider_error(exc):
+    raise RuntimeError("chat probe provider chain failed: " + type(exc).__name__ + ": " + str(exc)) from exc
+
+entry._public_provider_error = probe_provider_error
+provider_calls = []
+
+def fake_provider(messages, model_key):
+    provider_calls.append({"messages": messages, "model": model_key})
+    yield "content", "deploy-probe-content"
+    yield "usage", {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}
+
+entry.call_model_stream = fake_provider
+request_payload = types.SimpleNamespace(
+    session_id="deploy-probe-session",
+    message="deployment probe",
+    model="fake",
+    system_prompt="",
+    attachments=[],
+    web_search=False,
+    yingji_enabled=False,
+)
+request = types.SimpleNamespace(
+    headers={"x-request-id": "deploy-probe-request", "x-real-ip": "127.0.0.1"},
+    client=types.SimpleNamespace(host="127.0.0.1"),
+    state=types.SimpleNamespace(),
+)
+response = asyncio.run(entry.chat(request_payload, request))
+if not str(getattr(response, "media_type", "")).startswith("text/event-stream"):
+    raise RuntimeError("chat probe did not return text/event-stream")
+if int(getattr(response, "status_code", 200)) != 200:
+    raise RuntimeError("chat probe returned non-200 response")
+
+async def collect_body():
+    chunks = []
+    if hasattr(response, "body_iterator"):
+        async for chunk in response.body_iterator:
+            chunks.append(chunk.decode("utf-8") if isinstance(chunk, bytes) else str(chunk))
+    else:
+        for chunk in response.content:
+            chunks.append(chunk.decode("utf-8") if isinstance(chunk, bytes) else str(chunk))
+    return "".join(chunks)
+
+raw = asyncio.run(collect_body())
+frames = [frame.strip() for frame in raw.split("\n\n") if frame.strip()]
+if not frames or frames[-1] != "data: [DONE]":
+    raise RuntimeError("chat SSE probe is missing terminal [DONE]")
+events = []
+for frame in frames:
+    if not frame.startswith("data: "):
+        raise RuntimeError("invalid SSE frame in chat probe")
+    payload = frame[6:]
+    if payload != "[DONE]":
+        events.append(json.loads(payload))
+if not any(event.get("session_id") == "deploy-probe-session" for event in events):
+    raise RuntimeError("chat SSE probe is missing session_id")
+if any(event.get("type") == "error" for event in events):
+    codes = [event.get("code", "unknown") for event in events if event.get("type") == "error"]
+    raise RuntimeError("chat SSE probe emitted an error event: " + ",".join(codes))
+content = "".join(event.get("text", "") for event in events if event.get("type") == "content")
+if "deploy-probe-content" not in content:
+    raise RuntimeError("chat SSE probe is missing fake provider content")
+if len(provider_calls) != 1 or provider_calls[0]["model"] != "fake":
+    raise RuntimeError("fake provider was not called exactly once")
+print("SYNC_CHAT_SSE_PROBE_OK " + json.dumps({"content": content, "events": len(events), "providerCalls": len(provider_calls)}))
+`;
+const REMOTE_DEPLOY_PROBE_BASE64 = Buffer.from(REMOTE_DEPLOY_PROBE).toString("base64");
+
+function shellQuote(value) {
+  return `'${String(value).replaceAll("'", `'"'"'`)}'`;
 }
 
 function remoteLayout(args, pkg) {
@@ -393,6 +638,7 @@ function remoteLayout(args, pkg) {
     release: posix.join(syncRoot, "releases", pkg.manifestSha),
     backup: posix.join(syncRoot, "backups", `${backupStamp()}-${process.pid}`),
     archive: posix.join(syncRoot, "incoming", `${pkg.manifestSha}-${process.pid}.tar.gz.tmp`),
+    incomingPackage: posix.join(syncRoot, "incoming", `${pkg.manifestSha}-${process.pid}.package`),
   };
 }
 
@@ -455,18 +701,28 @@ function remoteAction(args, action, actionArgs) {
   return runRemote(args, command);
 }
 
-async function remoteState(args) {
-  const result = await runRemote(args, `sha256sum -- ${shellQuote(args.remote)} ${shellQuote(remoteManifestPath(args.remote))} 2>/dev/null || true`);
-  if (result.code !== 0) return { available: false, entrySha: "", manifestSha: "" };
-  let entrySha = "";
-  let manifestSha = "";
-  for (const line of result.stdout.split("\n")) {
-    const match = line.match(/^(\S+)\s+(.+)$/);
-    if (!match) continue;
-    if (match[2].trim().endsWith(PACKAGE_MANIFEST)) manifestSha = match[1];
-    else entrySha = match[1];
+function remoteDeployProbe(args, mode, incoming) {
+  const bootstrap = `import base64;exec(base64.b64decode('${REMOTE_DEPLOY_PROBE_BASE64}'))`;
+  const command = [REMOTE_PYTHON, "-c", shellQuote(bootstrap), shellQuote(mode), shellQuote(incoming)].join(" ");
+  return runRemote(args, command);
+}
+
+async function remoteState(args, pkg) {
+  const expectedManifest = Buffer.from(pkg.manifestText).toString("base64");
+  const result = await remoteAction(args, "state", [posix.dirname(args.remote), basename(args.remote), expectedManifest]);
+  if (result.code !== 0) return { available: false, entrySha: "", manifestSha: "", actualDrift: [], extraPaths: [] };
+  try {
+    const state = JSON.parse(result.stdout.split("\n").find((line) => line.trim().startsWith("{")) ?? "{}");
+    return {
+      available: true,
+      entrySha: state.entrySha ?? "",
+      manifestSha: state.manifestSha ?? "",
+      actualDrift: Array.isArray(state.actualDrift) ? state.actualDrift : ["state_invalid"],
+      extraPaths: Array.isArray(state.extraPaths) ? state.extraPaths : [],
+    };
+  } catch {
+    return { available: false, entrySha: "", manifestSha: "", actualDrift: [], extraPaths: [] };
   }
-  return { available: true, entrySha, manifestSha };
 }
 
 async function stagePackageArchive(pkg, workDirectory) {
@@ -527,10 +783,12 @@ async function main() {
   if (!posix.isAbsolute(args.remote) || !basename(args.remote)) {
     throw new Error("远端目标必须是带文件名的绝对路径");
   }
+  const remoteEntryName = basename(args.remote);
 
   const pkg = await buildPackageManifest();
-  const remote = await remoteState(args);
-  const plan = decide({ localSha: pkg.manifestSha, remoteSha: remote.manifestSha, force: args.force });
+  const remote = await remoteState(args, pkg);
+  const actualDrift = [...remote.actualDrift, ...remote.extraPaths.map((path) => `${path}:extra`)];
+  const plan = decide({ localSha: pkg.manifestSha, remoteSha: remote.manifestSha, force: args.force, actualDrift });
   console.log(`目录包：${LOCAL_FILE} + chat/**/*.py  manifest=${pkg.manifestSha.slice(0, 12)}  files=${pkg.manifest.files.length}`);
   console.log(`服务器：${args.user}@${args.host}:${args.remote}  manifest=${remote.manifestSha ? remote.manifestSha.slice(0, 12) : "(旧单文件/读不到)"}`);
   console.log(`判定：${plan.reason}`);
@@ -554,8 +812,8 @@ async function main() {
   try {
     const archive = await stagePackageArchive(pkg, workDirectory);
 
-    console.log(`\n[1/7] 备份远端旧整包 → ${layout.backup}`);
-    const backup = await remoteAction(args, "backup", [layout.root, layout.backup, ENTRY_NAME]);
+    console.log(`\n[1/9] 备份远端旧整包 → ${layout.backup}`);
+    const backup = await remoteAction(args, "backup", [layout.root, layout.backup, remoteEntryName]);
     if (backup.code !== 0) {
       console.error(`✗ 整包备份失败，未上传新包：${backup.stderr || backup.stdout}`);
       return 1;
@@ -563,7 +821,7 @@ async function main() {
 
     const rollback = async (why) => {
       console.error(`\n✗ ${why} —— 开始整包回滚`);
-      const restored = await remoteAction(args, "rollback", [layout.root, layout.backup, layout.release, ENTRY_NAME]);
+      const restored = await remoteAction(args, "rollback", [layout.root, layout.backup, layout.release, remoteEntryName, layout.incomingPackage]);
       if (restored.code !== 0) {
         console.error(`✗ 旧包恢复失败：${restored.stderr || restored.stdout}`);
         return 3;
@@ -587,34 +845,48 @@ async function main() {
       return 1;
     };
 
-    console.log("[2/7] 整包上传至远端临时文件");
+    console.log("[2/9] 整包上传至远端临时文件");
     const uploaded = await run("scp", [...commonOptions(args), archive, `${args.user}@${args.host}:${layout.archive}`], {
       capture: true,
       timeoutMs: SSH_TIMEOUT_MS,
     });
     if (uploaded.code !== 0) return rollback(`上传失败：${uploaded.stderr || uploaded.stdout}`);
 
-    console.log("[3/7] 校验并原子生成版本化 release");
-    const prepared = await remoteAction(args, "prepare", [layout.archive, layout.release]);
+    console.log("[3/9] 在 incoming 解包并校验目录包");
+    const prepared = await remoteAction(args, "prepare", [layout.archive, layout.incomingPackage, pkg.manifestSha]);
     if (prepared.code !== 0) return rollback(`版本化解包/校验失败：${prepared.stderr || prepared.stdout}`);
 
-    console.log("[4/7] 对 release 内所有 Python 文件执行 py_compile");
-    const compilePaths = pkg.manifest.files.map((file) => shellQuote(posix.join(layout.release, ...file.path.split("/"))));
+    console.log("[4/9] 对 incoming 内所有 Python 文件执行 py_compile");
+    const compilePaths = pkg.manifest.files.map((file) => shellQuote(posix.join(layout.incomingPackage, ...file.path.split("/"))));
     const compiled = await runRemote(args, `set -eu; ${REMOTE_PYTHON} -m py_compile ${compilePaths.join(" ")}`);
     if (compiled.code !== 0) return rollback(`语法检查失败：${compiled.stderr || compiled.stdout}`);
 
-    console.log("[5/7] 同目录临时文件原子替换并更新 manifest");
-    const activated = await remoteAction(args, "activate", [layout.root, layout.release, ENTRY_NAME]);
+    console.log("[5/9] 用 venv Python 导入 manifest 全部模块");
+    const imported = await remoteDeployProbe(args, "import-probe", layout.incomingPackage);
+    if (imported.code !== 0 || !imported.stdout.includes("SYNC_IMPORT_PROBE_OK")) {
+      return rollback(`模块导入探针失败：${imported.stderr || imported.stdout}`);
+    }
+
+    console.log("[6/9] fake provider 真实 chat SSE 探针（禁止网络）");
+    const chatProbe = await remoteDeployProbe(args, "chat-probe", layout.incomingPackage);
+    if (chatProbe.code !== 0 || !chatProbe.stdout.includes("SYNC_CHAT_SSE_PROBE_OK")) {
+      return rollback(`chat SSE 探针失败：${chatProbe.stderr || chatProbe.stdout}`);
+    }
+
+    console.log("[7/9] 探针通过，发布版本化 release 并原子激活");
+    const published = await remoteAction(args, "publish", [layout.incomingPackage, layout.release]);
+    if (published.code !== 0) return rollback(`release 发布失败：${published.stderr || published.stdout}`);
+    const activated = await remoteAction(args, "activate", [layout.root, layout.release, remoteEntryName]);
     if (activated.code !== 0) return rollback(`目录包激活失败：${activated.stderr || activated.stdout}`);
 
-    console.log("[6/7] restart 与本机健康检查");
+    console.log("[8/9] restart 与本机健康检查");
     const restarted = await restartService(args);
     if (!serviceActive(restarted)) return rollback(`服务没起来（${restarted.stdout || restarted.stderr}）`);
     const health = await healthCheck(args);
     if (!healthy(health)) return rollback(`本机接口自检没过：${health.stdout.slice(0, 200) || health.stderr}`);
     console.log("  /api/market/indices → ok:true");
 
-    console.log("[7/7] 接口面探针（12 条）");
+    console.log("[9/9] 接口面探针（12 条）");
     const probe = await surfaceProbe();
     if (probe.code !== 0) return rollback("接口面探针没过");
 
