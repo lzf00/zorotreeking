@@ -34,6 +34,7 @@ FUNCTIONS = {
     "_estimate_tokens",
     "_log_model_resolution",
     "_model_has_api_key",
+    "_next_provider_chunk",
     "_provider_post",
     "_provider_timeouts",
     "_iter_provider_lines",
@@ -184,6 +185,7 @@ def load_backend(*, provider_handler=None, provider_failures=None):
         "Union": Union,
         "asyncio": asyncio,
         "base64": __import__("base64"),
+        "queue": __import__("queue"),
         "json": json,
         "os": types.SimpleNamespace(getenv=lambda key, default="": {"FAKE_KEY": "fake-key"}.get(key, default)),
         "re": re,
@@ -216,11 +218,16 @@ def load_backend(*, provider_handler=None, provider_failures=None):
         "DEFAULT_MODEL_MAX_TOKENS": 8192,
         "API_KEY": "fake-key",
         "sessions": {},
+        "session_owners": {},
         "SENSITIVE_WORDS": set(),
         "check_sensitive": lambda text: [],
         "record_filtered_chat": lambda **kwargs: None,
         "record_llm_call": lambda **kwargs: None,
-        "_build_system_prompt": lambda prompt: prompt or "system",
+        "_build_system_prompt": lambda prompt=None: prompt or "system",
+        "_normalize_sources": lambda sources: sources,
+        "_citation_metadata": lambda source: source,
+        "_scan_citations": lambda text, sources, final=False: (text, "", []),
+        "validate_citations": lambda text, sources: (text, []),
         "_visitor_fingerprint": lambda request: "visitor",
         "gather_context": lambda query, session_id: ("", [], {}),
         "YingjiPlugin": None,
@@ -508,7 +515,10 @@ class ChatValidationTest(unittest.TestCase):
         self.assertEqual(records[0]["total_tokens"], 5)
         history = self.backend["sessions"]["session-a"]
         self.assertEqual(history[-1], {"role": "assistant", "content": "fake answer"})
-        self.assertIn("fake context", history[-2]["content"])
+        self.assertEqual(history[-2], {"role": "user", "content": "hello"})
+        provider_messages = self.backend["_provider_calls"][0][0]
+        self.assertIn("fake context", provider_messages[-1]["content"])
+        self.assertNotIn("fake context", json.dumps(history))
 
     def test_retry_usage_is_accumulated_in_stats_and_budget(self):
         attempts = []
@@ -536,15 +546,17 @@ class ChatValidationTest(unittest.TestCase):
 
     def test_missing_usage_settles_full_reservation(self):
         backend = load_backend()
+        captured = []
 
         def no_usage(messages, model_key):
+            captured.append(messages)
             yield "content", "answer without usage"
 
         backend["call_model_stream"] = no_usage
         response = run_chat(backend)
-        pending = backend["sessions"]["session-a"]
-        expected = sum(backend["_estimate_tokens"](message) + 4 for message in pending) + 10
         consume(response)
+        provider_messages = captured[0]
+        expected = sum(backend["_estimate_tokens"](message) + 4 for message in provider_messages) + 10
         self.assertEqual(backend["_token_budget_used"], expected)
 
     def test_closing_before_first_iteration_never_reserves_budget(self):
@@ -552,6 +564,19 @@ class ChatValidationTest(unittest.TestCase):
         response = run_chat(backend)
         response.content.close()
         self.assertEqual(backend["_token_budget_used"], 0)
+
+    def test_cancel_after_session_id_does_not_reserve_or_store_empty_assistant(self):
+        backend = load_backend()
+        response = run_chat(backend)
+        first = next(response.content)
+        self.assertEqual(json.loads(first[6:])["session_id"], "session-a")
+        response.content.close()
+        self.assertEqual(backend["_token_budget_used"], 0)
+        self.assertEqual(backend["_provider_calls"], [])
+        self.assertEqual(
+            [message["role"] for message in backend["sessions"]["session-a"]],
+            ["user"],
+        )
 
     def test_clear_race_uses_pending_messages_and_still_settles_usage(self):
         backend = load_backend()
@@ -703,6 +728,58 @@ class ProviderPolicyTest(unittest.TestCase):
             self.assertEqual(getattr(exc, "code", None), "provider_timeout")
         self.assertEqual(response.consumed, 2)
         self.assertTrue(response.closed)
+
+    def test_permanently_blocked_next_times_out_and_releases_semaphore(self):
+        backend = load_backend(provider_failures=lambda *args, **kwargs: iter(()))
+        real_time = __import__("time")
+        backend["time"] = real_time
+        backend["PROVIDER_OVERALL_TIMEOUT"] = 0.05
+        backend["PROVIDER_MAX_ATTEMPTS"] = 1
+
+        class BlockingResponse:
+            def __init__(self):
+                self.closed = threading.Event()
+
+            def iter_content(self, chunk_size=8192):
+                self.closed.wait()
+                if False:
+                    yield b""
+
+            def close(self):
+                self.closed.set()
+
+        response = BlockingResponse()
+
+        def blocking_handler(cfg, key, messages, **kwargs):
+            yield from backend["_iter_provider_lines"](response, kwargs["deadline"])
+
+        backend["_PROTOCOL_DISPATCH"] = {"openai": blocking_handler}
+        errors = []
+
+        def invoke():
+            try:
+                list(backend["call_model_stream"]([], "fake"))
+            except Exception as exc:
+                errors.append(exc)
+
+        caller = threading.Thread(target=invoke, daemon=True)
+        started = real_time.monotonic()
+        caller.start()
+        caller.join(1)
+        self.assertFalse(caller.is_alive(), "permanently blocked next outlived the overall deadline")
+        self.assertLess(real_time.monotonic() - started, 0.75)
+        self.assertEqual(len(errors), 1)
+        self.assertEqual(getattr(errors[0], "code", None), "provider_timeout")
+        self.assertTrue(response.closed.is_set())
+
+        def released(cfg, key, messages, **kwargs):
+            yield "content", "released"
+
+        backend["_PROTOCOL_DISPATCH"] = {"openai": released}
+        self.assertEqual(
+            list(backend["call_model_stream"]([], "fake")),
+            [("content", "released")],
+        )
 
     def test_429_and_selected_5xx_retry_with_bounded_backoff(self):
         for status in (429, 500, 502, 503, 504):

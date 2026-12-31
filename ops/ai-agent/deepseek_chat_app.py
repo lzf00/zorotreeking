@@ -10,6 +10,7 @@ import hmac
 import json
 import re
 import os
+import queue
 import secrets
 import sqlite3
 import sys
@@ -1454,11 +1455,43 @@ def _provider_post(
         raise
 
 
+def _next_provider_chunk(iterator: Any, deadline: Optional[float]) -> Tuple[bool, Any]:
+    """Bound one blocking next(); never join a thread that outlives the deadline."""
+    deadline = deadline if deadline is not None else time.monotonic() + PROVIDER_OVERALL_TIMEOUT
+    _check_provider_deadline(deadline)
+    result_queue = queue.Queue(maxsize=1)
+
+    def read_next():
+        try:
+            result_queue.put(("chunk", next(iterator)))
+        except StopIteration:
+            result_queue.put(("done", None))
+        except Exception as exc:
+            result_queue.put(("error", exc))
+
+    # Per-read queues provide backpressure without leaving an idle reader thread.
+    threading.Thread(target=read_next, daemon=True).start()
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise ProviderError("provider_timeout")
+    try:
+        kind, value = result_queue.get(timeout=remaining)
+    except queue.Empty:
+        raise ProviderError("provider_timeout") from None
+    if kind == "error":
+        raise value
+    return kind == "chunk", value
+
+
 def _iter_provider_lines(response, deadline: Optional[float]):
     buffered = bytearray()
     try:
-        for chunk in response.iter_content(chunk_size=8192):
+        iterator = response.iter_content(chunk_size=8192)
+        while True:
             _check_provider_deadline(deadline)
+            has_chunk, chunk = _next_provider_chunk(iterator, deadline)
+            if not has_chunk:
+                break
             if not chunk:
                 continue
             buffered.extend(chunk)
@@ -2147,20 +2180,6 @@ async def chat(req: ChatRequest, request: Request):
         token_reservation: Optional[Dict[str, int]] = None
         t0 = time.time()
         try:
-            try:
-                token_reservation = _reserve_token_budget(reservation_amount)
-            except ProviderError as exc:
-                err_msg = exc.code
-                error_event = {
-                    "type": "error",
-                    "text": str(exc),
-                    "code": exc.code,
-                    "request_id": request_id,
-                    "retry_after": exc.retry_after,
-                }
-                yield f"data: {json.dumps(error_event, ensure_ascii=False)}\n\n"
-                yield "data: [DONE]\n\n"
-                return
             # 先发送 session_id
             yield f"data: {json.dumps({'session_id': sid}, ensure_ascii=False)}\n\n"
             # 应急知识库命中信息（C 方案：让前端展示"已注入 / 失败"徽标）
@@ -2175,6 +2194,20 @@ async def chat(req: ChatRequest, request: Request):
                     payload["intent_emoji"] = intent_meta.get("intent_emoji")
                     payload["panels"] = intent_meta.get("panels", [])
                 yield f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
+            try:
+                token_reservation = _reserve_token_budget(reservation_amount)
+            except ProviderError as exc:
+                err_msg = exc.code
+                error_event = {
+                    "type": "error",
+                    "text": str(exc),
+                    "code": exc.code,
+                    "request_id": request_id,
+                    "retry_after": exc.retry_after,
+                }
+                yield f"data: {json.dumps(error_event, ensure_ascii=False)}\n\n"
+                yield "data: [DONE]\n\n"
+                return
             try:
                 for chunk_type, payload in call_model_stream(provider_messages, resolved_model):
                     if chunk_type == "usage":
@@ -2237,7 +2270,7 @@ async def chat(req: ChatRequest, request: Request):
                 error=err_msg,
             )
             # clear 后不回建会话；其他同 session 请求替换列表时也不写入旧快照。
-            if token_reservation is not None and sessions.get(sid) is pending_messages:
+            if answer_text and sessions.get(sid) is pending_messages:
                 assistant_message = {"role": "assistant", "content": answer_text}
                 if cited_ids:
                     by_id = {source["source_id"]: source for source in sources}
