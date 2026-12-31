@@ -30,7 +30,8 @@ on:
         default: "3"
 
 permissions:
-  contents: write   # 记戳记要提交
+  contents: write   # 仅 SITE_AUDIT_COMMIT_STAMP=true 的旧兼容路径需要；默认只写 artifact
+  actions: read     # 恢复上一轮报告 / 未投递 payload
 
 concurrency:
   group: site-audit
@@ -48,6 +49,30 @@ jobs:
         with:
           node-version: '22'
           cache: 'npm'
+
+      - name: Restore the previous completion artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          mkdir -p /tmp/site-audit-previous
+          archive_url=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts?per_page=100" | node -e '
+              const fs = require("node:fs");
+              try {
+                const data = JSON.parse(fs.readFileSync(0, "utf8"));
+                const artifact = (data.artifacts || []).find((item) => item.name === "site-audit-report" && !item.expired);
+                process.stdout.write(artifact ? artifact.archive_download_url : "");
+              } catch {}
+            ')
+          if [ -n "$archive_url" ]; then
+            curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+              "$archive_url" -o /tmp/site-audit-previous.zip && \
+              unzip -oq /tmp/site-audit-previous.zip -d /tmp/site-audit-previous
+            if [ "$?" -ne 0 ]; then echo "::warning::上一轮审计 artifact 恢复失败，本轮按仓库兼容戳判旧"; fi
+          fi
+          exit 0
+
       - name: Decide whether this run is due
         id: due
         run: |
@@ -60,7 +85,9 @@ jobs:
             echo "due=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          node scripts/audit-due.mjs --stamp=src/data/site-audit.json --max-age-days=7 $FORCE
+          STAMP=src/data/site-audit.json
+          if [ -f /tmp/site-audit-previous/site-audit-stamp.json ]; then STAMP=/tmp/site-audit-previous/site-audit-stamp.json; fi
+          node scripts/audit-due.mjs --stamp="$STAMP" --max-age-days=7 $FORCE
 
       - name: Install deps
         if: steps.due.outputs.due == 'true'
@@ -69,6 +96,33 @@ jobs:
       - name: Install Chromium
         if: steps.due.outputs.due == 'true' 
         run: npx playwright install chromium || echo "::warning::playwright chromium 安装失败，巡检将跳过"
+
+      - name: Record the audit attempt
+        id: attempt
+        if: steps.due.outputs.due == 'true'
+        env:
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/site-audit-artifact
+          LIMIT="${{ github.event.inputs.limit }}"
+          if [ -z "$LIMIT" ]; then LIMIT="0"; fi
+          export LIMIT
+          node -e '
+            const fs = require("node:fs");
+            const attemptedAt = new Date().toISOString();
+            const attempt = {
+              schemaVersion: 1,
+              attemptedAt,
+              expectedPages: null,
+              limit: Number(process.env.LIMIT || 0),
+              runId: Number(process.env.RUN_ID),
+              runAttempt: Number(process.env.RUN_ATTEMPT),
+              artifactVersion: "site-audit-v1",
+            };
+            fs.writeFileSync("/tmp/site-audit-artifact/site-audit-attempt.json", JSON.stringify(attempt, null, 2) + "\n");
+          '
 
       # 用线上 sitemap 而不是本地构建：要查的就是「用户实际拿到的那份」，
       # 包括 nginx / CDN 层的 404、压缩、缓存问题。
@@ -263,20 +317,124 @@ jobs:
           fi
           node scripts/summarize-site-audit.mjs reports/site-audit.jsonl >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Finalize attempted and completed audit evidence
+        id: completion
+        if: always() && steps.due.outputs.due == 'true' && steps.attempt.outcome == 'success'
+        env:
+          AUDIT_OUTCOME: ${{ steps.audit.outcome }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/site-audit-artifact
+          node --input-type=module -e '
+            import fs from "node:fs";
+            import { completionRecord } from "./scripts/check-automation-health.mjs";
+            const read = (file) => { try { return fs.readFileSync(file, "utf8"); } catch { return ""; } };
+            const attemptFile = "/tmp/site-audit-artifact/site-audit-attempt.json";
+            const attempt = JSON.parse(read(attemptFile));
+            const sitemap = read("/tmp/sitemap.xml");
+            const totalPages = (sitemap.match(/<loc>/g) || []).length;
+            const expectedPages = attempt.limit > 0 ? Math.min(attempt.limit, totalPages) : totalPages;
+            const actualPages = read("reports/site-audit.jsonl").split("\n").filter((line) => {
+              try { return typeof JSON.parse(line)?.url === "string"; } catch { return false; }
+            }).length;
+            const completion = completionRecord({
+              ...attempt,
+              expectedPages,
+              actualPages,
+              now: new Date(),
+              interrupted: ["cancelled", "skipped"].includes(process.env.AUDIT_OUTCOME),
+            });
+            const evidence = { ...completion, artifactVersion: attempt.artifactVersion };
+            fs.writeFileSync(attemptFile, JSON.stringify({ ...attempt, expectedPages }, null, 2) + "\n");
+            fs.writeFileSync("/tmp/site-audit-artifact/site-audit-completion.json", JSON.stringify(evidence, null, 2) + "\n");
+            if (fs.existsSync("reports/site-audit.jsonl")) fs.copyFileSync("reports/site-audit.jsonl", "/tmp/site-audit-artifact/site-audit.jsonl");
+            if (completion.status === "completed") {
+              const stamp = { ...evidence, ranAt: completion.completedAt };
+              fs.writeFileSync("/tmp/site-audit-artifact/site-audit-stamp.json", JSON.stringify(stamp, null, 2) + "\n");
+            } else {
+              console.log(`::warning::巡检覆盖不完整（${actualPages}/${expectedPages}），不写 completedAt / 完成戳`);
+            }
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `completed=${completion.status === "completed"}\nstatus=${completion.status}\nactual_pages=${actualPages}\nexpected_pages=${expectedPages}\n`);
+          '
+
       - name: Upload report artifact
         if: always() && steps.due.outputs.due == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: site-audit-report
-          path: reports/site-audit.jsonl
+          path: |
+            /tmp/site-audit-artifact/site-audit-attempt.json
+            /tmp/site-audit-artifact/site-audit-completion.json
+            /tmp/site-audit-artifact/site-audit-stamp.json
+            /tmp/site-audit-artifact/site-audit.jsonl
+          if-no-files-found: ignore
           retention-days: 30
 
-      # 记「这周巡检过了」。放最后、只要巡检真的跑过就记 —— 巡检发现问题（continue-on-error）
-      # 也要记账，否则下一小时又会重跑一遍 1186 页。
+      # 默认只使用上面的 artifact 完成戳。这个旧路径必须显式打开，且只有完整覆盖才允许写 main。
       - name: Record the audit stamp
-        if: always() && steps.audit.outcome != 'skipped' && steps.due.outputs.due == 'true'
+        if: vars.SITE_AUDIT_COMMIT_STAMP == 'true' && steps.completion.outputs.completed == 'true' && steps.due.outputs.due == 'true'
         run: |
           node scripts/record-audit-stamp.mjs \
             --stamp=src/data/site-audit.json \
             --pages="$(grep -c . reports/site-audit.jsonl 2>/dev/null || echo '')" \
-            --violations="$(node -e 'const fs=require("node:fs");const lines=fs.readFileSync("reports/site-audit.jsonl","utf8").trim().split("\n").filter(Boolean);console.log(lines.filter((l)=>{try{const r=JSON.parse(l);return r.errors||r.status>=400}catch{return false}}).length)' 2>/dev/null || echo '')"
+            --violations="$(node -e 'const fs=require("node:fs");const lines=fs.readFileSync("reports/site-audit.jsonl","utf8").trim().split("\n").filter(Boolean);console.log(lines.filter((l)=>{try{const r=JSON.parse(l);return r.errors||r.status>=400}catch{return false}}).length)' 2>/dev/null || echo '')" \
+            --note="legacy-only; artifact attemptedAt/completedAt is authoritative"
+
+  # API 数据陈旧是生产抓取链路问题，不是网站发布结论；独立 job 严格失败并单独留回执。
+  api-freshness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Restore the undelivered API alert payload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          mkdir -p /tmp/api-freshness-artifact
+          archive_url=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts?per_page=100" | node -e '
+              const fs = require("node:fs");
+              try {
+                const data = JSON.parse(fs.readFileSync(0, "utf8"));
+                const artifact = (data.artifacts || []).find((item) => item.name === "api-freshness-delivery" && !item.expired);
+                process.stdout.write(artifact ? artifact.archive_download_url : "");
+              } catch {}
+            ')
+          if [ -n "$archive_url" ]; then
+            curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+              "$archive_url" -o /tmp/api-freshness-previous.zip && \
+              unzip -oq /tmp/api-freshness-previous.zip -d /tmp/api-freshness-artifact
+            if [ "$?" -ne 0 ]; then echo "::warning::上一轮 API 告警 outbox 恢复失败，本轮仍执行严格巡检"; fi
+          fi
+          exit 0
+
+      - name: Strict API data freshness and independent issue receipt
+        id: api_freshness
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          node scripts/check-api-freshness.mjs \
+            --base=https://www.zorotreeking.online \
+            --strict \
+            --sync-issue \
+            --out=/tmp/api-freshness-artifact/report.json \
+            --outbox=/tmp/api-freshness-artifact/outbox.json
+
+      - name: Upload API freshness report and retry payload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-freshness-delivery
+          path: /tmp/api-freshness-artifact/
+          if-no-files-found: ignore
+          retention-days: 30

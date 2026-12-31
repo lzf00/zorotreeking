@@ -11,11 +11,41 @@
  *
  * 这里只放纯逻辑，网络请求在 publish-freshness-issue.mjs 里，方便单测。
  */
+import { createHash } from "node:crypto";
 
 export const ISSUE_LABEL = "content/freshness";
 export const ISSUE_TITLE = "内容流水线停更（自动维护，请勿手动改名）";
+const FINGERPRINT_MARKER = "automation-fingerprint";
 
 /** @typedef {{ stream: string, newest: string|null, level: "ok"|"warn"|"fail", message?: string }} Row */
+
+/**
+ * 告警身份只看来源、参考期和错误类别，不看运行 ID 或正文排版。
+ * 同一个事故连续巡检时 fingerprint 不变，已经打开的 issue 就不会被无意义地 PATCH。
+ */
+export function fingerprintOf({ source, referencePeriod, errorCategory }) {
+  return createHash("sha256")
+    .update(JSON.stringify([String(source ?? ""), String(referencePeriod ?? ""), String(errorCategory ?? "")]))
+    .digest("hex");
+}
+
+/** 从已有 issue 正文里恢复 fingerprint；没有标记的旧 issue 仍走兼容刷新逻辑。 */
+export function fingerprintFromBody(body) {
+  return String(body ?? "").match(new RegExp(`<!--\\s*${FINGERPRINT_MARKER}:([a-f0-9]{64})\\s*-->`))?.[1] ?? null;
+}
+
+function issueIdentity(summary) {
+  const errorCategory = summary.errorCategory ?? (summary.ok
+    ? "recovered"
+    : summary.rows
+      .filter((row) => row.level !== "ok")
+      .map((row) => `${row.stream}:${row.level}`)
+      .sort()
+      .join("|") || "unknown");
+  const source = summary.source ?? ISSUE_LABEL;
+  const referencePeriod = summary.referencePeriod ?? summary.today;
+  return { source, referencePeriod, errorCategory, fingerprint: fingerprintOf({ source, referencePeriod, errorCategory }) };
+}
 
 /**
  * @param {{ ok: boolean, today: string, rows: Row[] }} summary
@@ -25,12 +55,16 @@ export function buildIssue(summary) {
   const stale = summary.rows.filter((row) => row.level === "fail");
   const warn = summary.rows.filter((row) => row.level === "warn");
   const action = summary.ok ? "close" : "open";
+  const identity = issueIdentity(summary);
+  const marker = `<!-- ${FINGERPRINT_MARKER}:${identity.fingerprint} -->`;
 
   if (action === "close") {
     return {
       action,
       title: ISSUE_TITLE,
+      ...identity,
       body: [
+        marker,
         `## ✓ 已恢复（${summary.today}）`,
         "",
         "所有内容流水线都在阈值内，这条 issue 由 `freshness-watch` 自动关闭。",
@@ -43,7 +77,9 @@ export function buildIssue(summary) {
   return {
     action,
     title: ISSUE_TITLE,
+    ...identity,
     body: [
+      marker,
       `## ✗ 有内容流水线停更（检查于 ${summary.today}）`,
       "",
       stale.map((row) => `- **${row.stream}**：最新 ${row.newest ?? "无"}${row.message ? `（${row.message}）` : ""}`).join("\n"),
@@ -88,7 +124,12 @@ export function pickIssue(issues, title = ISSUE_TITLE) {
  */
 export function decide(desired, existing) {
   if (desired.action === "close" && (!existing || existing.state === "closed")) return { method: "none" };
-  if (desired.action === "open" && existing?.state === "open") return { method: "PATCH", reason: "refresh-body" };
+  if (desired.action === "open" && existing?.state === "open") {
+    const desiredFingerprint = desired.fingerprint ?? fingerprintFromBody(desired.body);
+    const existingFingerprint = existing.fingerprint ?? fingerprintFromBody(existing.body);
+    if (desiredFingerprint && desiredFingerprint === existingFingerprint) return { method: "none", reason: "same-fingerprint" };
+    return { method: "PATCH", reason: "refresh-body" };
+  }
   if (desired.action === "open") return { method: existing ? "PATCH" : "POST", reason: existing ? "reopen" : "create" };
   return { method: "PATCH", reason: "close" };
 }

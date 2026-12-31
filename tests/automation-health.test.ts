@@ -13,6 +13,11 @@ import { test } from "node:test";
 import { parse } from "yaml";
 
 import { auditAutomation, cadenceDaysOf, expectationOf } from "../scripts/check-automation-health.mjs";
+import * as automationHealth from "../scripts/check-automation-health.mjs";
+import * as apiFreshness from "../scripts/check-api-freshness.mjs";
+
+const health = automationHealth as any;
+const api = apiFreshness as any;
 
 const NOW = new Date("2026-11-23T00:00:00Z");
 const read = (p: string) => readFile(new URL(`../${p}`, import.meta.url), "utf8");
@@ -21,7 +26,8 @@ const cron = (file: string, days: number | null = 1) => ({ file, expectation: { 
 test("cron 频率：每天 / 每周", () => {
   assert.equal(cadenceDaysOf("17 18 * * *"), 1);
   assert.equal(cadenceDaysOf("0 9 * * 0"), 7);
-  assert.equal(cadenceDaysOf("30 7 * * 1-5"), 7);
+  assert.equal(cadenceDaysOf("30 7 * * 1-5"), 1, "工作日也是每天运行，不能给七天宽限");
+  assert.equal(cadenceDaysOf("30 7 * * 1,2,3,4,5"), 1);
   assert.equal(cadenceDaysOf("bad cron"), null);
 });
 
@@ -64,6 +70,137 @@ test("健康样本保持安静（防止检查逻辑自己写空到一个永远�
     "deploy.yml": [{ created_at: "2026-11-22T18:00:00Z", conclusion: "success" }],
   }, NOW);
   assert.deepEqual(problems, []);
+});
+
+test("运行证据保留 run/attempt、关键步骤、degraded 连击、产物版本与 fallback SHA", () => {
+  const { rows, problems } = auditAutomation([cron("refresh-us-macro.yml")], {
+    "refresh-us-macro.yml": [
+      {
+        id: 902,
+        run_attempt: 2,
+        created_at: "2026-11-22T10:00:00Z",
+        run_started_at: "2026-11-22T10:00:00Z",
+        updated_at: "2026-11-22T10:01:00Z",
+        conclusion: "success",
+        degraded: true,
+        artifact_version: "snapshot-v3",
+        fallback_sha: "abc123",
+        jobs: [{ steps: [{ name: "Report refresh status", key: true, outcome: "degraded" }] }],
+      },
+      {
+        id: 901,
+        run_attempt: 1,
+        created_at: "2026-11-21T10:00:00Z",
+        conclusion: "success",
+        degraded: true,
+      },
+      { id: 900, run_attempt: 1, created_at: "2026-11-20T10:00:00Z", conclusion: "success" },
+    ],
+  }, NOW);
+  assert.equal(rows[0].lastRunId, 902);
+  assert.equal(rows[0].lastRunAttempt, 2);
+  assert.deepEqual(rows[0].lastSteps, [{ name: "Report refresh status", outcome: "degraded" }]);
+  assert.equal(rows[0].degradedStreak, 2);
+  assert.equal(rows[0].lastArtifactVersion, "snapshot-v3");
+  assert.equal(rows[0].lastFallbackSha, "abc123");
+  assert.equal(rows[0].lastDurationSeconds, 60);
+  assert.ok(problems.some((problem: string) => /连续 2 次 degraded/.test(problem)));
+});
+
+test("run conclusion 为 success 也挡不住关键步骤的真实失败 outcome", () => {
+  const { rows, problems } = auditAutomation([cron("daily-digest.yml")], {
+    "daily-digest.yml": [{
+      id: 7,
+      run_attempt: 1,
+      created_at: "2026-11-22T10:00:00Z",
+      conclusion: "success",
+      jobs: [{ steps: [{ name: "Assert today's digest really landed", key: true, outcome: "failure", conclusion: "success" }] }],
+    }],
+  }, NOW);
+  assert.equal(rows[0].verdict, "problem");
+  assert.equal(rows[0].lastSteps[0].outcome, "failure");
+  assert.ok(problems.some((problem: string) => /关键步骤.*Assert today's digest/.test(problem)));
+});
+
+test("完成戳分离 attemptedAt/completedAt，只有达到覆盖范围才完成", () => {
+  assert.equal(typeof health.completionRecord, "function");
+  const input = {
+    attemptedAt: "2026-11-23T00:00:00Z",
+    now: new Date("2026-11-23T00:10:00Z"),
+    expectedPages: 2,
+    actualPages: 2,
+    runId: 44,
+    runAttempt: 3,
+  };
+  assert.deepEqual(health.completionRecord(input), {
+    schemaVersion: 1,
+    attemptedAt: "2026-11-23T00:00:00Z",
+    completedAt: "2026-11-23T00:10:00.000Z",
+    status: "completed",
+    expectedPages: 2,
+    actualPages: 2,
+    coverage: 1,
+    runId: 44,
+    runAttempt: 3,
+  });
+  const partial = health.completionRecord({ ...input, actualPages: 1 });
+  assert.equal(partial.status, "incomplete");
+  assert.equal(partial.completedAt, null);
+  assert.equal(partial.coverage, 0.5);
+  assert.equal(health.completionRecord({ ...input, expectedPages: 0, actualPages: 0 }).status, "incomplete");
+});
+
+test("共用写入协议固定顺序、冲突失败、新基线重算与有界 push", () => {
+  assert.deepEqual(health.SHARED_WRITE_PROTOCOL?.phases, [
+    "base-sha",
+    "write-lock",
+    "fetch-rebase",
+    "conflict-fail",
+    "recompute-new-base",
+    "bounded-push",
+  ]);
+  assert.equal(health.SHARED_WRITE_PROTOCOL.lock, "automation-content-writers");
+  assert.equal(health.SHARED_WRITE_PROTOCOL.maxPushAttempts, 3);
+  assert.equal(health.SHARED_WRITE_PROTOCOL.onConflict, "fail");
+  assert.equal(health.SHARED_WRITE_PROTOCOL.artifactFirst, true);
+});
+
+test("site-audit 默认上传 attempted/completed artifact，仓库写戳仅显式兼容", async () => {
+  const workflow = parse(await read(".github/workflows/site-audit.yml"));
+  const steps = workflow.jobs.audit.steps;
+  const upload = steps.find((step: { name?: string }) => step.name === "Upload report artifact");
+  assert.match(upload.with.path, /site-audit-attempt\.json/);
+  assert.match(upload.with.path, /site-audit-completion\.json/);
+  assert.match(upload.with.path, /site-audit-stamp\.json/);
+  const legacy = steps.find((step: { name?: string }) => step.name === "Record the audit stamp");
+  assert.match(legacy.if, /SITE_AUDIT_COMMIT_STAMP/);
+  assert.match(legacy.if, /steps\.completion\.outputs\.completed == 'true'/);
+});
+
+test("API 陈旧使用独立严格 job 和可重试 issue，不混进网站发布结论", async () => {
+  const workflow = parse(await read(".github/workflows/site-audit.yml"));
+  const job = workflow.jobs["api-freshness"];
+  assert.ok(job, "独立 API 新鲜度 job 不存在");
+  assert.equal(job.permissions.contents, "read");
+  assert.equal(job.permissions.issues, "write");
+  const strict = job.steps.find((step: { id?: string }) => step.id === "api_freshness");
+  assert.match(strict.run, /--strict/);
+  assert.match(strict.run, /--sync-issue/);
+  assert.match(strict.run, /--outbox=\/tmp\/api-freshness-artifact\/outbox\.json/);
+  assert.ok(job.steps.some((step: { uses?: string }) => step.uses === "actions/upload-artifact@v4"));
+  const auditRuns = workflow.jobs.audit.steps.map((step: { run?: string }) => step.run ?? "").join("\n");
+  assert.doesNotMatch(auditRuns, /check-api-freshness/, "网站审计 job 不应吞并 API 严格结论");
+
+  assert.equal(typeof api.buildApiFreshnessIssue, "function");
+  const desired = api.buildApiFreshnessIssue({
+    base: "https://example.test",
+    referencePeriod: "2026-11-23",
+    rows: [{ label: "美股宏观（BLS）", ageDays: 9, maxAgeDays: 7, stale: true }],
+  });
+  assert.equal(desired.action, "open");
+  assert.match(desired.body, /独立于网站发布/);
+  assert.match(desired.body, /BLS/);
+  assert.ok(desired.fingerprint);
 });
 
 test("已接进每周巡检，且巡检步骤带了 token", async () => {

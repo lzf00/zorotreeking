@@ -6,6 +6,8 @@
  * label 不存在就先建、出错只 warning 不红 job）现在只有一处实现，第二条报警线直接复用。
  */
 import { execFileSync } from "node:child_process";
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import path from "node:path";
 
 /**
  * API 根地址。GitHub Actions 里本来就会注入 `GITHUB_API_URL`（GHES 是另一个域名），
@@ -57,63 +59,135 @@ export function isMissingLabel(response) {
   return /label/i.test(JSON.stringify(response.body ?? ""));
 }
 
-/**
- * 把「期望的 issue 状态」落到 GitHub 上：列表 → decide → 建/改/关。
- *
- * @param {{
- *   desired: { action: "open"|"close", title: string, body: string },
- *   label: { name: string, color: string, description: string },
- *   token: string, repo: string,
- *   pickIssue: (issues: unknown[], title: string) => any,
- *   decide: (desired: any, existing: any) => { method: "none"|"POST"|"PATCH", reason?: string },
- *   log?: (message: string) => void,
- * }} options
- */
-export async function syncIssue({ desired, label, token, repo, pickIssue, decide, log = console.log }) {
+/** 读取并校验上一轮未投递 payload；跨 repo / 跨 label 的 artifact 不能混用。 */
+function readPending(outboxFile, repo, label) {
+  if (!outboxFile) return null;
+  try {
+    const document = JSON.parse(readFileSync(outboxFile, "utf8"));
+    const pending = document?.pending;
+    if (document?.schemaVersion !== 1 || !pending) return null;
+    if (pending.repo !== repo || pending.label?.name !== label.name) return null;
+    if (!["open", "close"].includes(pending.desired?.action)) return null;
+    if (typeof pending.desired.title !== "string" || typeof pending.desired.body !== "string") return null;
+    return pending;
+  } catch {
+    return null;
+  }
+}
+
+function pendingPayload({ desired, label, repo, previous = null }) {
+  const now = new Date().toISOString();
+  return {
+    repo,
+    label,
+    desired,
+    attempts: (previous?.attempts ?? 0) + 1,
+    firstAttemptedAt: previous?.firstAttemptedAt ?? now,
+    lastAttemptedAt: now,
+  };
+}
+
+/** outbox 只含可重放的业务 payload；token、Authorization 和响应头一律不落盘。 */
+function writePending(outboxFile, pending) {
+  if (!outboxFile) return;
+  mkdirSync(path.dirname(outboxFile), { recursive: true });
+  const temporary = `${outboxFile}.tmp`;
+  writeFileSync(temporary, `${JSON.stringify({ schemaVersion: 1, updatedAt: new Date().toISOString(), pending }, null, 2)}\n`);
+  renameSync(temporary, outboxFile);
+}
+
+async function deliverIssue({ desired, label, token, repo, pickIssue, decide, log, request }) {
   const base = apiBase();
   const listed = await Promise.resolve(
-    api("GET", `${base}/repos/${repo}/issues?state=all&labels=${encodeURIComponent(label.name)}&per_page=20`, null, token),
-  ).catch(() => null);
-  if (listed && listed.status !== 200) {
-    log(`::warning::读取 issue 列表失败（HTTP ${listed.status}）：${listed.body?.message ?? ""}`);
-    return { method: "none" };
+    request("GET", `${base}/repos/${repo}/issues?state=all&labels=${encodeURIComponent(label.name)}&per_page=20`, null, token),
+  ).catch((error) => ({ status: 0, body: { message: error instanceof Error ? error.message : String(error) } }));
+  if (!listed || listed.status !== 200) {
+    log(`::warning::读取 issue 列表失败（HTTP ${listed?.status ?? 0}）：${listed?.body?.message ?? ""}`);
+    return { method: "none", delivered: false, fingerprint: desired.fingerprint ?? null };
   }
   const existing = pickIssue(Array.isArray(listed?.body) ? listed.body : [], desired.title);
   const plan = decide(desired, existing);
   log(`已有 issue：${existing ? `#${existing.number}（${existing.state}）` : "无"} → ${plan.method}${plan.reason ? ` (${plan.reason})` : ""}`);
-  if (plan.method === "none") return plan;
+  if (plan.method === "none") return { ...plan, delivered: true, fingerprint: desired.fingerprint ?? null };
 
   const payload = { title: desired.title, body: desired.body, labels: [label.name] };
   if (plan.method === "POST") {
-    let created = api("POST", `${base}/repos/${repo}/issues`, payload, token);
-    if (isMissingLabel(created)) {
-      log(`label「${label.name}」不存在，先创建它`);
-      const made = api("POST", `${base}/repos/${repo}/labels`, label, token);
-      if (made.status >= 300) {
-        log(`::warning::创建 label 失败（HTTP ${made.status}）：${made.body?.message ?? ""}，改为不带 label 建 issue`);
-        const { labels: _labels, ...noLabel } = payload;
-        created = api("POST", `${base}/repos/${repo}/issues`, noLabel, token);
-      } else {
-        created = api("POST", `${base}/repos/${repo}/issues`, payload, token);
+    try {
+      let created = await Promise.resolve(request("POST", `${base}/repos/${repo}/issues`, payload, token));
+      if (isMissingLabel(created)) {
+        log(`label「${label.name}」不存在，先创建它`);
+        const made = await Promise.resolve(request("POST", `${base}/repos/${repo}/labels`, label, token));
+        if (made.status >= 300) {
+          log(`::warning::创建 label 失败（HTTP ${made.status}）：${made.body?.message ?? ""}，改为不带 label 建 issue`);
+          const { labels: _labels, ...noLabel } = payload;
+          created = await Promise.resolve(request("POST", `${base}/repos/${repo}/issues`, noLabel, token));
+        } else {
+          created = await Promise.resolve(request("POST", `${base}/repos/${repo}/issues`, payload, token));
+        }
       }
+      if (created.status >= 300) {
+        log(`::warning::新建 issue 失败（HTTP ${created.status}）：${created.body?.message ?? ""}`);
+        return { ...plan, delivered: false, fingerprint: desired.fingerprint ?? null };
+      }
+      log(`已新建 issue #${created.body?.number}`);
+      return { ...plan, delivered: true, issueNumber: created.body?.number ?? null, fingerprint: desired.fingerprint ?? null };
+    } catch (error) {
+      log(`::warning::新建 issue 时网络失败：${error instanceof Error ? error.message : error}`);
+      return { ...plan, delivered: false, fingerprint: desired.fingerprint ?? null };
     }
-    if (created.status >= 300) {
-      log(`::warning::新建 issue 失败（HTTP ${created.status}）：${created.body?.message ?? ""}`);
-      return plan;
+  }
+  try {
+    const patched = await Promise.resolve(request(
+      "PATCH",
+      `${base}/repos/${repo}/issues/${existing.number}`,
+      desired.action === "close" ? { state: "closed", state_reason: "completed" } : { ...payload, state: "open" },
+      token,
+    ));
+    if (patched.status >= 300) {
+      log(`::warning::更新 issue #${existing.number} 失败（HTTP ${patched.status}）：${patched.body?.message ?? ""}`);
+      return { ...plan, delivered: false, fingerprint: desired.fingerprint ?? null };
     }
-    log(`已新建 issue #${created.body?.number}`);
-    return plan;
+    log(`已${desired.action === "close" ? "关闭" : "更新/重开"} issue #${existing.number}`);
+    return { ...plan, delivered: true, issueNumber: existing.number, fingerprint: desired.fingerprint ?? null };
+  } catch (error) {
+    log(`::warning::更新 issue 时网络失败：${error instanceof Error ? error.message : error}`);
+    return { ...plan, delivered: false, fingerprint: desired.fingerprint ?? null };
   }
-  const patched = api(
-    "PATCH",
-    `${base}/repos/${repo}/issues/${existing.number}`,
-    desired.action === "close" ? { state: "closed", state_reason: "completed" } : { ...payload, state: "open" },
-    token,
-  );
-  if (patched.status >= 300) {
-    log(`::warning::更新 issue #${existing.number} 失败（HTTP ${patched.status}）：${patched.body?.message ?? ""}`);
-    return plan;
+}
+
+/**
+ * 调和当前 payload，并优先重放上次未投递的 payload。
+ * `outboxFile` 应位于 upload-artifact 的目录；下一轮先恢复 artifact 再调用本函数。
+ * request 可注入离线替身；生产默认仍走 curl API。
+ */
+export async function syncIssue({
+  desired, label, token, repo, pickIssue, decide, log = console.log,
+  request = api, outboxFile = process.env.AUTOMATION_ISSUE_OUTBOX ?? null,
+}) {
+  const previous = readPending(outboxFile, repo, label);
+  if (previous) {
+    log(`发现未投递 payload（${previous.attempts} 次尝试），本轮先重试`);
+    const replayed = await deliverIssue({ desired: previous.desired, label, token, repo, pickIssue, decide, log, request });
+    if (!replayed.delivered) {
+      const pending = pendingPayload({ desired: previous.desired, label, repo, previous });
+      writePending(outboxFile, pending);
+      return { ...replayed, replayed: true, pendingPayload: pending };
+    }
+    writePending(outboxFile, null);
+    const same = previous.desired.fingerprint
+      ? previous.desired.fingerprint === desired.fingerprint && previous.desired.action === desired.action
+      : previous.desired.title === desired.title && previous.desired.body === desired.body && previous.desired.action === desired.action;
+    if (same) {
+      return { ...replayed, method: "none", replayMethod: replayed.method, replayed: true, pendingPayload: null };
+    }
   }
-  log(`已${desired.action === "close" ? "关闭" : "更新/重开"} issue #${existing.number}`);
-  return plan;
+
+  const receipt = await deliverIssue({ desired, label, token, repo, pickIssue, decide, log, request });
+  if (!receipt.delivered) {
+    const pending = pendingPayload({ desired, label, repo });
+    writePending(outboxFile, pending);
+    return { ...receipt, replayed: false, pendingPayload: pending };
+  }
+  writePending(outboxFile, null);
+  return { ...receipt, replayed: false, pendingPayload: null };
 }

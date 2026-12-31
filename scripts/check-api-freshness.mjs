@@ -18,6 +18,12 @@
  *   node scripts/check-api-freshness.mjs --base=... --json
  *   node scripts/check-api-freshness.mjs --base=... --strict   # 有陈旧项就退出 1
  */
+import { mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
+
+import { decide, fingerprintOf, pickIssue } from "./lib/freshness-issue.mjs";
+import { syncIssue } from "./lib/github-issues.mjs";
+
 const BASE = (() => {
   const arg = process.argv.find((a) => a.startsWith("--base="));
   return arg ? arg.slice("--base=".length).replace(/\/$/, "") : "https://www.zorotreeking.online";
@@ -25,7 +31,16 @@ const BASE = (() => {
 const JSON_OUT = process.argv.includes("--json");
 /** `--strict`：人工巡检用，把"数据过旧"升级为退出码 1；部署流程不用这个开关。 */
 const STRICT = process.argv.includes("--strict");
+const SYNC_ISSUE = process.argv.includes("--sync-issue");
+const OUT = process.argv.find((arg) => arg.startsWith("--out="))?.slice("--out=".length) ?? null;
+const OUTBOX = process.argv.find((arg) => arg.startsWith("--outbox="))?.slice("--outbox=".length) ?? null;
 const DAY = 86_400_000;
+export const API_ISSUE_LABEL = Object.freeze({
+  name: "api/freshness",
+  color: "b60205",
+  description: "线上行情接口数据陈旧（独立严格巡检）",
+});
+export const API_ISSUE_TITLE = "线上行情接口数据陈旧（自动维护，请勿手动改名）";
 
 /**
  * 每个接口里"真正代表数据新鲜度"的字段。
@@ -55,6 +70,33 @@ export function ageRows(entries, now = Date.now()) {
   });
 }
 
+/** API 陈旧有独立 issue 身份，绝不复用网站发布/内容停更的结论。 */
+export function buildApiFreshnessIssue({ base, referencePeriod, rows }) {
+  const stale = rows.filter((row) => row.stale);
+  const action = stale.length ? "open" : "close";
+  const errorCategory = stale.length ? stale.map((row) => row.label).sort().join("|") : "recovered";
+  const fingerprint = fingerprintOf({ source: API_ISSUE_LABEL.name, referencePeriod, errorCategory });
+  return {
+    action,
+    title: API_ISSUE_TITLE,
+    fingerprint,
+    body: [
+      `<!-- automation-fingerprint:${fingerprint} -->`,
+      action === "open" ? "## ✗ 线上行情接口数据陈旧" : "## ✓ 线上行情接口数据已恢复",
+      "",
+      `参考期：${referencePeriod}；接口根地址：${base}。`,
+      "",
+      "此告警**独立于网站发布**/部署状态：页面使用静态快照兜底，不代表生产 API 的抓取链路健康。",
+      "",
+      "| 数据 | 年龄（天） | 阈值（天） | 状态 |",
+      "| --- | ---: | ---: | --- |",
+      ...rows.map((row) => `| ${row.label} | ${row.ageDays ?? "读不出来"} | ${row.maxAgeDays} | ${row.stale ? "陈旧" : "正常"} |`),
+      "",
+      action === "open" ? "请检查 Refresh US market data 的步骤 outcome、产物版本和 fallback SHA；恢复后本 issue 自动关闭。" : "本次严格巡检全部在阈值内。",
+    ].join("\n"),
+  };
+}
+
 async function main() {
   const cache = new Map();
   const entries = [];
@@ -71,8 +113,10 @@ async function main() {
     entries.push({ label: probe.label, ms: payload ? probe.at(payload) : Number.NaN, maxAgeDays: probe.maxAgeDays });
   }
   const rows = ageRows(entries);
+  const generatedAt = new Date().toISOString();
+  const report = { generatedAt, base: BASE, strict: STRICT, independent: true, rows };
   if (JSON_OUT) {
-    console.log(JSON.stringify({ base: BASE, rows }, null, 2));
+    console.log(JSON.stringify(report, null, 2));
   } else {
     console.log(`线上行情接口数据年龄（${BASE}）\n`);
     console.log("| 数据 | 距今 | 阈值 | 结论 |");
@@ -83,6 +127,32 @@ async function main() {
     }
   }
   const stale = rows.filter((row) => row.stale);
+  if (OUT) {
+    mkdirSync(path.dirname(OUT), { recursive: true });
+    writeFileSync(OUT, `${JSON.stringify(report, null, 2)}\n`);
+  }
+  if (SYNC_ISSUE) {
+    const token = process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN;
+    const repo = process.env.GITHUB_REPOSITORY;
+    if (!token || !repo) {
+      console.error("::warning title=API 新鲜度告警未投递::--sync-issue 需要 GITHUB_TOKEN 与 GITHUB_REPOSITORY");
+    } else {
+      const desired = buildApiFreshnessIssue({ base: BASE, referencePeriod: generatedAt.slice(0, 10), rows });
+      const receipt = await syncIssue({
+        desired,
+        label: API_ISSUE_LABEL,
+        token,
+        repo,
+        pickIssue,
+        decide,
+        outboxFile: OUTBOX,
+        log: (message) => console.log(message),
+      });
+      if (!receipt.delivered) {
+        console.error(`::warning title=API 新鲜度告警未投递::payload ${OUTBOX ? `已保存到 ${OUTBOX}，下轮优先重试` : "没有 outbox，无法跨轮重试"}`);
+      }
+    }
+  }
   if (stale.length) {
     console.log(
       `::warning title=线上行情接口过旧::${stale

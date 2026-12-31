@@ -38,12 +38,44 @@ const argv = process.argv.slice(2);
 const valueOf = (name) => argv.find((a) => a.startsWith(`--${name}=`))?.split("=").slice(1).join("=");
 const JSON_OUT = argv.includes("--json");
 
+/**
+ * 日报 / 周报 / 美股刷新共用的写入器契约。
+ * 本轮只记录协议，不在体检脚本里执行 Git 写操作；各 writer 按此顺序接入同一个跨 workflow 锁。
+ */
+export const SHARED_WRITE_PROTOCOL = Object.freeze({
+  phases: Object.freeze(["base-sha", "write-lock", "fetch-rebase", "conflict-fail", "recompute-new-base", "bounded-push"]),
+  lock: "automation-content-writers",
+  maxPushAttempts: 3,
+  onConflict: "fail",
+  recomputeFrom: "new-base",
+  artifactFirst: true,
+});
+
+/** attemptedAt 表示开始尝试；只有覆盖完整时 completedAt 才存在。 */
+export function completionRecord({ attemptedAt, now = new Date(), expectedPages, actualPages, runId = null, runAttempt = null, interrupted = false }) {
+  const expected = Math.max(0, Number(expectedPages) || 0);
+  const actual = Math.max(0, Number(actualPages) || 0);
+  const validAttempt = Number.isFinite(Date.parse(attemptedAt));
+  const completed = validAttempt && !interrupted && expected > 0 && actual >= expected;
+  return {
+    schemaVersion: 1,
+    attemptedAt: validAttempt ? attemptedAt : null,
+    completedAt: completed ? now.toISOString() : null,
+    status: completed ? "completed" : "incomplete",
+    expectedPages: expected,
+    actualPages: actual,
+    coverage: expected > 0 ? Math.min(1, actual / expected) : 0,
+    runId,
+    runAttempt,
+  };
+}
+
 /** cron 频率 → 期望间隔天数。只认这个仓库实际用到的两种形态（每天 / 每周）。 */
 export function cadenceDaysOf(cron) {
   const fields = String(cron).trim().split(/\s+/);
   if (fields.length !== 5) return null;
   const [, , dom, , dow] = fields;
-  if (dow !== "*" && dom === "*") return 7; // 周几被限定 → 每周一次
+  if (dow !== "*" && dom === "*" && /^[0-7]$/.test(dow)) return 7; // 仅限定一个周几 → 每周一次
   return 1; // 其余按每天算（保守：宁可多要求它跑）
 }
 
@@ -62,6 +94,34 @@ export function expectationOf(workflow) {
 }
 
 const daysBetween = (a, b) => (b.getTime() - a.getTime()) / 86_400_000;
+
+function evidenceOf(run) {
+  if (!run) return { steps: [], degraded: false, artifactVersion: null, fallbackSha: null, durationSeconds: null };
+  const allSteps = [
+    ...(Array.isArray(run.steps) ? run.steps : []),
+    ...(Array.isArray(run.jobs) ? run.jobs.flatMap((job) => Array.isArray(job?.steps) ? job.steps : []) : []),
+  ];
+  const keyed = allSteps.filter((step) => step?.key === true);
+  const steps = (keyed.length ? keyed : allSteps).map((step) => ({
+    name: String(step?.name ?? "unnamed"),
+    outcome: String(step?.outcome ?? step?.conclusion ?? step?.status ?? "unknown"),
+  }));
+  const artifact = (Array.isArray(run.artifacts) ? run.artifacts : []).find((item) => item?.artifact_version ?? item?.version ?? item?.schema_version ?? item?.digest);
+  const fallbackArtifact = (Array.isArray(run.artifacts) ? run.artifacts : []).find((item) => item?.fallback_sha ?? item?.fallbackSha);
+  const started = Date.parse(run.run_started_at ?? run.started_at ?? run.created_at);
+  const ended = Date.parse(run.updated_at ?? run.completed_at);
+  return {
+    steps,
+    degraded: run.degraded === true || run.conclusion === "degraded" || run.refresh_status === "degraded" ||
+      run.outputs?.refresh_status === "degraded" || steps.some((step) => step.outcome === "degraded"),
+    artifactVersion: run.artifact_version ?? run.artifactVersion ?? run.outputs?.artifact_version ??
+      artifact?.artifact_version ?? artifact?.version ?? artifact?.schema_version ?? artifact?.digest ?? null,
+    fallbackSha: run.fallback_sha ?? run.fallbackSha ?? run.outputs?.fallback_sha ?? fallbackArtifact?.fallback_sha ?? fallbackArtifact?.fallbackSha ?? null,
+    durationSeconds: Number.isFinite(started) && Number.isFinite(ended) ? Math.max(0, Math.round((ended - started) / 1000)) : null,
+  };
+}
+
+const badStep = (step) => ["failure", "startup_failure", "cancelled", "timed_out"].includes(step.outcome);
 
 /**
  * 纯判定。
@@ -87,6 +147,13 @@ export function auditAutomation(workflows, runs, now = new Date(), opts = {}) {
         lastConclusion: null,
         lastSuccess: null,
         ageDays: null,
+        lastRunId: null,
+        lastRunAttempt: null,
+        lastSteps: [],
+        degradedStreak: 0,
+        lastArtifactVersion: null,
+        lastFallbackSha: null,
+        lastDurationSeconds: null,
         verdict: "unknown",
         why: "读不到运行记录（API 限流/网络），无法判断",
       });
@@ -98,6 +165,10 @@ export function auditAutomation(workflows, runs, now = new Date(), opts = {}) {
     const recent = list.slice(0, 3);
     const recentAllBad = recent.length >= 2 && recent.every((r) => r.conclusion === "failure" || r.conclusion === "startup_failure" || r.conclusion === "cancelled");
     const lastRun = list[0] ?? null;
+    const evidence = evidenceOf(lastRun);
+    const degradedStreak = list.findIndex((run) => !evidenceOf(run).degraded);
+    const consecutiveDegraded = degradedStreak === -1 ? list.length : degradedStreak;
+    const failedSteps = evidence.steps.filter(badStep);
     const ageDays = lastSuccess ? daysBetween(new Date(lastSuccess.created_at), now) : Infinity;
     const budget = wf.expectation.days != null ? wf.expectation.days * 2 + 1 + maxAgeDays : null;
 
@@ -111,6 +182,14 @@ export function auditAutomation(workflows, runs, now = new Date(), opts = {}) {
       verdict = "problem";
       why = `最近 ${recent.length} 次全部失败：${recent.map((r) => r.conclusion).join(" / ")}`;
       problems.push(`${wf.file} 连续 ${recent.length} 次失败（${recent[0]?.conclusion}）`);
+    } else if (failedSteps.length) {
+      verdict = "problem";
+      why = `关键步骤真实 outcome 失败：${failedSteps.map((step) => `${step.name}=${step.outcome}`).join(" / ")}`;
+      problems.push(`${wf.file} 关键步骤失败：${failedSteps.map((step) => step.name).join("、")}`);
+    } else if (consecutiveDegraded >= 2) {
+      verdict = "problem";
+      why = `连续 ${consecutiveDegraded} 次 degraded（最近 run #${lastRun?.id ?? lastRun?.run_id ?? "?"}）`;
+      problems.push(`${wf.file} 连续 ${consecutiveDegraded} 次 degraded`);
     } else if (budget != null && Number.isFinite(ageDays) && ageDays > budget) {
       verdict = "problem";
       why = `逾期：期望每 ${wf.expectation.days} 天一次，实际 ${Math.floor(ageDays)} 天没有成功`;
@@ -121,6 +200,14 @@ export function auditAutomation(workflows, runs, now = new Date(), opts = {}) {
       verdict = wf.expectation.kind === "mixed" ? "warn" : "problem";
       why = `有 ${list.length} 次运行记录但一次都没成功（上游 workflow_run 没触发？）`;
       if (verdict === "problem") problems.push(`${wf.file} 跑了 ${list.length} 次但从未成功`);
+    } else if (evidence.degraded) {
+      verdict = "warn";
+      why = "最近一次完整结论为 degraded，等待下一次确认是否连续降级";
+    }
+    if (lastRun?.evidence_error && verdict === "ok") {
+      verdict = "unknown";
+      why = `运行结论存在，但步骤/产物证据没取全：${lastRun.evidence_error}`;
+      inconclusive.push(wf.file);
     }
     rows.push({
       file: wf.file,
@@ -129,6 +216,13 @@ export function auditAutomation(workflows, runs, now = new Date(), opts = {}) {
       lastRun: lastRun?.created_at?.slice(0, 10) ?? null,
       lastConclusion: lastRun?.conclusion ?? null,
       lastSuccess: lastSuccess?.created_at?.slice(0, 10) ?? null,
+      lastRunId: lastRun?.id ?? lastRun?.run_id ?? null,
+      lastRunAttempt: lastRun?.run_attempt ?? null,
+      lastSteps: evidence.steps,
+      degradedStreak: consecutiveDegraded,
+      lastArtifactVersion: evidence.artifactVersion,
+      lastFallbackSha: evidence.fallbackSha,
+      lastDurationSeconds: evidence.durationSeconds,
       ageDays: Number.isFinite(ageDays) ? Math.floor(ageDays) : null,
       verdict,
       why,
@@ -178,7 +272,28 @@ function fetchRuns(file) {
   if (!Array.isArray(parsed.workflow_runs)) {
     throw new Error(parsed.message ?? "API 返回里没有 workflow_runs");
   }
-  return parsed.workflow_runs.map((r) => ({ created_at: r.created_at, conclusion: r.conclusion, status: r.status }));
+  const runs = parsed.workflow_runs.map((r) => ({
+    ...r,
+    id: r.id,
+    run_attempt: r.run_attempt,
+    created_at: r.created_at,
+    conclusion: r.conclusion,
+    status: r.status,
+  }));
+  // run 列表没有步骤与产物。补最近三条，足以识别连续失败/degraded；失败时明确保留证据缺口。
+  for (const run of runs.slice(0, 3)) {
+    try {
+      const common = ["-sS", "-H", "Accept: application/vnd.github+json", ...(TOKEN ? ["-H", `Authorization: Bearer ${TOKEN}`] : [])];
+      const jobs = JSON.parse(execFileSync("curl", [...common, `https://api.github.com/repos/${REPO}/actions/runs/${run.id}/jobs?per_page=100`], { encoding: "utf8" }));
+      const artifacts = JSON.parse(execFileSync("curl", [...common, `https://api.github.com/repos/${REPO}/actions/runs/${run.id}/artifacts?per_page=100`], { encoding: "utf8" }));
+      if (!Array.isArray(jobs.jobs) || !Array.isArray(artifacts.artifacts)) throw new Error("jobs/artifacts API 形状不完整");
+      run.jobs = jobs.jobs;
+      run.artifacts = artifacts.artifacts;
+    } catch (error) {
+      run.evidence_error = error instanceof Error ? error.message : String(error);
+    }
+  }
+  return runs;
 }
 
 /** 读 GitHub 侧登记的 workflow 列表（用来看哪些文件 GitHub 根本解析不了）。 */
@@ -230,7 +345,7 @@ function main() {
   if (JSON_OUT) {
     console.log(
       JSON.stringify(
-        { generatedAt: new Date().toISOString(), repo: REPO, authenticated: Boolean(TOKEN), rows, problems, registrationProblems, inconclusive },
+        { generatedAt: new Date().toISOString(), repo: REPO, authenticated: Boolean(TOKEN), rows, problems, registrationProblems, inconclusive, writeProtocol: SHARED_WRITE_PROTOCOL },
         null,
         2,
       ),

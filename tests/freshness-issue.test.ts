@@ -6,11 +6,15 @@
  * Issue 才是内容运维该走的通道：持久、可关、会发邮件、不挡代码。
  */
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { parse } from "yaml";
 
 import { ISSUE_LABEL, ISSUE_TITLE, buildIssue, decide, pickIssue } from "../scripts/lib/freshness-issue.mjs";
+import * as freshnessIssue from "../scripts/lib/freshness-issue.mjs";
+import * as githubIssues from "../scripts/lib/github-issues.mjs";
 import { isMissingLabel, splitCurlOutput } from "../scripts/publish-freshness-issue.mjs";
 
 const staleSummary = {
@@ -59,6 +63,64 @@ test("幂等：已经是目标状态就什么都不做，避免每天刷 body �
   assert.equal(decide({ action: "open" }, { state: "closed" }).method, "PATCH");
   assert.equal(decide({ action: "open" }, { state: "closed" }).reason, "reopen");
   assert.equal(decide({ action: "open" }, { state: "open" }).reason, "refresh-body");
+});
+
+test("fingerprint 由来源、参考期和错误类别决定；同内容 open issue 不重复 PATCH", () => {
+  const fingerprintOf = (freshnessIssue as any).fingerprintOf;
+  assert.equal(typeof fingerprintOf, "function");
+  const input = { source: "content/freshness", referencePeriod: "2026-11-21", errorCategory: "AI 日报:stale" };
+  assert.match(fingerprintOf(input), /^[a-f0-9]{64}$/);
+  assert.equal(fingerprintOf(input), fingerprintOf({ ...input }));
+  assert.notEqual(fingerprintOf(input), fingerprintOf({ ...input, errorCategory: "投资日报:stale" }));
+
+  const desired = buildIssue(staleSummary);
+  assert.ok(desired.fingerprint, "issue payload 必须带 fingerprint");
+  assert.match(desired.body, /automation-fingerprint:/);
+  assert.deepEqual(decide(desired, { state: "open", body: desired.body }), { method: "none", reason: "same-fingerprint" });
+  const changed = buildIssue({ ...staleSummary, today: "2026-11-22" });
+  assert.equal(decide(changed, { state: "open", body: desired.body }).method, "PATCH");
+});
+
+test("未投递 payload 留在 outbox artifact，下轮先重试且不重复投递当前内容", async () => {
+  // 旧实现没有 request 注入；先让 RED 停在这里，绝不能误打真实 GitHub。
+  assert.match(githubIssues.syncIssue.toString(), /request\s*=\s*api/);
+  const root = await mkdtemp(join(tmpdir(), "issue-outbox-"));
+  const outboxFile = join(root, "outbox.json");
+  const desired = buildIssue(staleSummary);
+  const label = { name: ISSUE_LABEL, color: "d93f0b", description: "test" };
+  const calls: Array<{ method: string; url: string; body: unknown }> = [];
+  let failList = true;
+  const request = (method: string, url: string, body: unknown) => {
+    calls.push({ method, url, body });
+    if (method === "GET" && failList) return { status: 502, body: { message: "bad gateway" } };
+    if (method === "GET") return { status: 200, body: [] };
+    return { status: 201, body: { number: 88 } };
+  };
+  try {
+    const first = await githubIssues.syncIssue({
+      desired, label, token: "secret", repo: "o/r", pickIssue, decide,
+      request, outboxFile, log: () => {},
+    } as any);
+    assert.equal(first.delivered, false);
+    assert.equal(first.pendingPayload.desired.title, ISSUE_TITLE);
+    const pending = JSON.parse(await readFile(outboxFile, "utf8"));
+    assert.equal(pending.pending.desired.fingerprint, desired.fingerprint);
+    assert.equal(pending.pending.attempts, 1);
+    assert.equal("token" in pending.pending, false, "artifact 不能写 token");
+
+    failList = false;
+    const second = await githubIssues.syncIssue({
+      desired, label, token: "secret", repo: "o/r", pickIssue, decide,
+      request, outboxFile, log: () => {},
+    } as any);
+    assert.equal(second.delivered, true);
+    assert.equal(second.replayed, true);
+    assert.equal(calls.filter((call) => call.method === "POST").length, 1, "重放成功后的同内容当前 payload 不能再 POST");
+    const cleared = JSON.parse(await readFile(outboxFile, "utf8"));
+    assert.equal(cleared.pending, null);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 test("workflow 侧：watchdog 维护 issue，deploy 不再往提交上挂红叉", async () => {
