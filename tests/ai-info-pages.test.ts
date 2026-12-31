@@ -26,7 +26,9 @@ test("Agent 指南只列现有订阅、知识与公开只读接口，并给出 c
     "/rss.xml",
     "/atom.xml",
     "/site-knowledge.json",
-    "/api/models",
+    "/api/ai/events.json",
+    "/api/ai/models.json",
+    "/api/ai/offers.json",
     "/api/market/etf",
     "/api/market/indices",
     "/api/market/sentiment",
@@ -56,13 +58,21 @@ test("Agent 指南明确否定独立公开 MCP、管理写接口和稳定公共 
   assert.match(source, /\/api\/chat/);
 });
 
-test("只读 API 以代码文本展示，不作为站内锚点发布", async () => {
+test("静态 AI JSON 使用链接，动态后端只读 API 仅展示代码文本", async () => {
   const source = await read("src/components/AiAgentGuide.astro");
   const readOnlySection = source.match(/<section class="mt-12" aria-labelledby="agent-read-apis">[\s\S]*?<\/section>/)?.[0];
   assert.ok(readOnlySection, "找不到只读 API 区域");
-  assert.doesNotMatch(readOnlySection, /<a\b/, "后端 API 不是 dist 静态页面，不得发布为站内锚点");
-  assert.doesNotMatch(stripComments(source), /href=\{endpoint\.path\}/);
-  assert.match(readOnlySection, /<code[^>]*>\{endpoint\.path\}<\/code>/);
+  for (const path of ["/api/ai/events.json", "/api/ai/models.json", "/api/ai/offers.json"]) {
+    assert.match(source, new RegExp(`path: "${path.replaceAll(".", "\\.")}",\\s*static: true`), `${path} 必须标记为静态端点`);
+  }
+  assert.doesNotMatch(stripComments(source), /path: "\/api\/market\/[^"]+",\s*static: true/, "动态行情端点不得标记为静态");
+
+  const branches = readOnlySection.match(/\{endpoint\.static \? \(([\s\S]*?)\) : \(([\s\S]*?)\)\}/);
+  assert.ok(branches, "静态与动态端点必须分支渲染");
+  const [, staticBranch, dynamicBranch] = branches;
+  assert.match(staticBranch, /<a href=\{endpoint\.path\}[^>]*><code>\{endpoint\.path\}<\/code><\/a>/);
+  assert.match(dynamicBranch, /<code[^>]*>\{endpoint\.path\}<\/code>/);
+  assert.doesNotMatch(stripComments(dynamicBranch), /<a\b/, "动态后端 API 不得发布为站内锚点");
   assert.match(source, /<a href=\{feed\.path\}/, "RSS/Atom/site-knowledge 必须保留真实静态链接");
 });
 

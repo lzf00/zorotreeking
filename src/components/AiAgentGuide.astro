@@ -28,14 +28,17 @@ const feeds = [
 const readOnlyApis = [
   {
     path: "/api/ai/events.json",
+    static: true,
     description: txt("已验证的多来源事件静态快照，保留收录日期与原始来源 URL；出错时缓存可使用最后成功构建的旧副本。", "A validated static snapshot of multi-source events with discovery dates and original-source URLs; caches may serve the last successful build on errors."),
   },
   {
     path: "/api/ai/models.json",
+    static: true,
     description: txt("已验证的模型资料与价格静态快照，保留官方来源和核验日期；不是发消息接口。", "A validated static snapshot of model facts and pricing with official sources and verification dates; this does not send messages."),
   },
   {
     path: "/api/ai/offers.json",
+    static: true,
     description: txt("已验证的免费额度与限制静态快照，保留官方来源和核验日期；不代表账号实时剩余额度。", "A validated static snapshot of free access and limits with official sources and verification dates; it is not a live account-balance lookup."),
   },
   {
@@ -111,7 +114,11 @@ const examples = [
     <ul class="mt-4 divide-y divide-[var(--border)] border-y border-[var(--border)]">
       {readOnlyApis.map((endpoint) => (
         <li class="py-4">
-          <a href={endpoint.path} class="break-all font-mono text-sm text-section-ai underline decoration-[var(--border)] hover:decoration-current"><code>{endpoint.path}</code></a>
+          {endpoint.static ? (
+            <a href={endpoint.path} class="break-all font-mono text-sm text-section-ai underline decoration-[var(--border)] hover:decoration-current"><code>{endpoint.path}</code></a>
+          ) : (
+            <code class="break-all font-mono text-sm text-section-ai">{endpoint.path}</code>
+          )}
           <p class="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">{endpoint.description}</p>
         </li>
       ))}
