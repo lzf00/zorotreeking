@@ -12,7 +12,9 @@
  *   4) README 必须写清"改完怎么上线"，否则下一个人只能猜。
  */
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
 const ROOT = new URL("../ops/ai-agent/", import.meta.url);
@@ -27,14 +29,17 @@ test("后端副本还在，而且真是那个 FastAPI 应用", async () => {
   assert.match(source, /uvicorn|FastAPI/, "没看到 FastAPI/uvicorn 痕迹");
 });
 
-test("行情备用源与落盘兜底都在副本里（2026-12-07 的修复不能丢）", async () => {
-  const source = await read("deepseek_chat_app.py");
-  assert.match(source, /def _fetch_tencent_indices/, "腾讯备用源不见了：东方财富按 IP 封禁时接口会直接 ok:false");
-  assert.match(source, /qt\.gtimg\.cn/, "腾讯行情域名不见了");
-  assert.match(source, /INDICES_LAST_GOOD_FILE/, "上次成功的落盘兜底不见了：重启后上游一抽风就会空手回 ok:false");
-  assert.match(source, /"source": "\+"\.join\(sources\)|"source": "tencent"/, "返回体要标 data source，否则排查时看不出是哪一路数据");
-  assert.match(source, /def _fetch_sina_indices/, "腾讯没有纳斯达克100，新浪补充源不能丢（否则指数格少一格）");
-  assert.match(source, /gb_\$ndx/, "新浪的美股代码格式变了，备用源会静默失效");
+test("行情备用源真实函数契约：腾讯 + 新浪补齐 NDX，重启后从 last-good 文件降级", () => {
+  const backend = fileURLToPath(new URL("deepseek_chat_app.py", ROOT));
+  const probe = fileURLToPath(new URL("./lib/task10_indices_fallback_probe.py", import.meta.url));
+  const result = spawnSync("python3", ["-B", probe, backend], {
+    encoding: "utf8",
+    timeout: 30_000,
+    env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" },
+  });
+  const output = `${result.stdout}\n${result.stderr}\n${result.error?.message ?? ""}`;
+  assert.equal(result.status, 0, output);
+  assert.deepEqual(JSON.parse(result.stdout), { live_source: "tencent+sina", indices: 7, disk_fallback: true });
 });
 
 test("副本里不能有密钥（密钥只在服务器的 .env）", async () => {

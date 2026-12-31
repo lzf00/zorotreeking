@@ -6,11 +6,13 @@
  * 目标周 = 最近一个周日的 ISO 周，缺才生成。
  */
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { access, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import path from "node:path";
 import { test } from "node:test";
 import { parse } from "yaml";
 
 import { isoWeek, roundupState, targetWeek, weekLabel } from "../scripts/check-weekly-roundup.mjs";
+import { commandOutput, makeScriptSandbox, runTypeScriptEntry } from "./lib/task10-script-harness.ts";
 
 const read = (path: string) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 
@@ -72,38 +74,86 @@ test("翻译失败必须留下原因（日志接口 403，只打日志等于没�
   assert.match(step?.run ?? "", /note "::warning::周报英文版第 \$ATTEMPT 次翻译失败/);
 });
 
-test("translate-digest 支持 --expect：期望文件没产出就非零退出", async () => {
-  const script = await read("scripts/translate-digest.ts");
-  assert.match(script, /--expect=/, "参数要存在");
-  assert.match(script, /expectSatisfied\(model\)\)*\)* process\.exit\(2\)/, "不满足要 exit 2");
-  // 早退分支（todo 为空）也要断言，否则"没东西要翻"会被当成成功
-  const early = script.slice(script.indexOf("if (todo.length === 0)"), script.indexOf("let ok = 0"));
-  assert.match(early, /expectSatisfied/, "todo 为空时也要检查期望");
+const WEEKLY_MDX = `---
+lang: zh
+translationKey: weekly-2026-W01
+title: "本周 AI 看点"
+description: "用于验证真实翻译入口的确定性 fixture"
+date: 2026-01-04
+tags: [digest, weekly]
+draft: false
+---
+
+# 本周看点
+
+这里有一段足够长的中文正文，用来通过翻译输出长度检查。它描述模型、检索、引用和自动化质量门禁，避免把短输出误认为成功。
+
+- [阅读原始 AI 文章](/ai/example-post/)
+- [阅读投资复盘](/invest/example-recap/)
+
+<details><summary>展开细节</summary>保留这些 MDX 标签与结构。</details>
+`;
+
+async function weeklyFixture(t) {
+  const root = await makeScriptSandbox(t);
+  const dir = path.join(root, "src", "content", "ai");
+  await mkdir(dir, { recursive: true });
+  const srcPath = path.join(dir, "weekly-2026-W01.zh.mdx");
+  const dstPath = path.join(dir, "weekly-2026-W01.en.mdx");
+  await writeFile(srcPath, WEEKLY_MDX);
+  return { root, dir, srcPath, dstPath };
+}
+
+function translateFixture(root: string, scenario: "translate-fail" | "translate-ok", fakeLog: string) {
+  return runTypeScriptEntry(root, "scripts/translate-digest.ts", ["--expect=weekly-2026-W01"], {
+    fakeTarget: "translate",
+    env: {
+      DOUBAO_API_KEY: "fixture-only-key",
+      ARK_API_KEY: "",
+      TASK10_FAKE_SCENARIO: scenario,
+      TASK10_FAKE_LOG: fakeLog,
+    },
+  });
+}
+
+test("translate --expect 真实入口：无 key 时退出 2 且不伪造英文文件", async (t) => {
+  const { root, dstPath } = await weeklyFixture(t);
+  const result = runTypeScriptEntry(root, "scripts/translate-digest.ts", ["--expect=weekly-2026-W01"], {
+    env: { DOUBAO_API_KEY: "", ARK_API_KEY: "" },
+  });
+  assert.equal(result.status, 2, commandOutput(result));
+  await assert.rejects(access(dstPath));
 });
 
-test("translate-digest 只对英文 weekly 做写盘前机械本地化，写盘带哈希且原子替换", async () => {
-  const script = await read("scripts/translate-digest.ts");
-  assert.match(script, /import \{ localizeWeeklyEnglish \} from "\.\/lib\/weekly-links\.ts";/);
-  assert.match(
-    script,
-    /const localized = rel\.startsWith\("ai\/weekly-"\) \? localizeWeeklyEnglish\(sanitized\) : sanitized;/,
-    "其他栏目和其他 AI 内容必须原样写盘",
-  );
-  assert.match(
-    script,
-    /const withHash = upsertSourceHash\(localized, sourceHash\);/,
-    "本地化之后必须写入当前中文、prompt/glossary 和模型对应的 sourceHash",
-  );
-  assert.match(
-    script,
-    /await atomicWriteFile\(dstPath, withHash \+ \(withHash\.endsWith\("\\n"\) \? "" : "\\n"\)\);/,
-    "最终写盘必须使用 localized 派生结果，经临时文件原子替换，并只补末尾换行",
-  );
-  assert.doesNotMatch(script, /await fs\.writeFile\(dstPath/);
+test("translate --expect 真实入口：stub chat 连续失败时退出 2 且不写目标文件", async (t) => {
+  const { root, dstPath } = await weeklyFixture(t);
+  const fakeLog = path.join(root, "translate-calls.jsonl");
+  const result = translateFixture(root, "translate-fail", fakeLog);
+  assert.equal(result.status, 2, commandOutput(result));
+  assert.match(commandOutput(result), /fake translator unavailable/);
+  await assert.rejects(access(dstPath));
+  const calls = await readFile(fakeLog, "utf8");
+  assert.equal((calls.match(/"operation":"chat"/g) ?? []).length, 2, "真实重试策略应执行两次");
+});
 
-  const prompt = script.slice(script.indexOf("let SYS_PROMPT"), script.indexOf("async function applyGlossary"));
-  assert.match(prompt, /<details>/, "翻译提示要保留 details");
-  assert.match(prompt, /<summary>/, "翻译提示要保留 summary");
+test("translate --expect 真实入口：stub chat 成功写 MDX、哈希和本地化链接，再跑不重复调用", async (t) => {
+  const { root, dir, dstPath } = await weeklyFixture(t);
+  const fakeLog = path.join(root, "translate-calls.jsonl");
+  const first = translateFixture(root, "translate-ok", fakeLog);
+  assert.equal(first.status, 0, commandOutput(first));
+  const translated = await readFile(dstPath, "utf8");
+  assert.match(translated, /^lang: en$/m);
+  assert.match(translated, /^sourceHash: "[a-f0-9]{64}"$/m);
+  assert.match(translated, /\]\(\/en\/ai\/example-post\/\)/);
+  assert.match(translated, /\]\(\/en\/invest\/example-recap\/\)/);
+  assert.match(translated, /<details><summary>展开细节<\/summary>/);
+  assert.equal((await readdir(dir)).filter((name) => name.endsWith(".tmp")).length, 0, "原子写临时文件必须清理");
+
+  const second = translateFixture(root, "translate-ok", fakeLog);
+  assert.equal(second.status, 0, commandOutput(second));
+  assert.equal(await readFile(dstPath, "utf8"), translated);
+  const calls = await readFile(fakeLog, "utf8");
+  assert.equal((calls.match(/"operation":"chat"/g) ?? []).length, 1, "sourceHash 未变时不得重复翻译");
 });
 
 test("daily digest 的目标翻译失败不得被 continue-on-error 吞掉", async () => {
