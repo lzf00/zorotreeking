@@ -79,7 +79,7 @@ test("摘要失败率：偶尔一条可以忍，过半必须叫停", () => {
   assert.equal(summaryHealth("ai", 0, 0).fatal, false, "空集合交给 starvation 判断，不在这里重复报");
 });
 
-async function runDigestFailure(t, scenario: "sources-fail" | "summaries-fail") {
+async function runDigestFailure(t, scenario: "sources-fail" | "summaries-fail", expectFailure = true) {
   const root = await makeScriptSandbox(t);
   const fakeLog = path.join(root, "fake-calls.jsonl");
   await mkdir(path.join(root, "src", "content", "ai"), { recursive: true });
@@ -88,12 +88,13 @@ async function runDigestFailure(t, scenario: "sources-fail" | "summaries-fail") 
     env: { TASK10_FAKE_SCENARIO: scenario, TASK10_FAKE_LOG: fakeLog },
   });
   const output = commandOutput(result);
-  assert.equal(result.status, 1, output);
+  assert.equal(result.status, expectFailure ? 1 : 0, output);
   const date = result.stdout.match(/\[digest\] target date: (\d{4}-\d{2}-\d{2})/)?.[1];
   assert.ok(date, output);
-  await assert.rejects(access(path.join(root, "src", "content", "ai", `digest-${date}.zh.mdx`)), output);
+  const mdxPath = path.join(root, "src", "content", "ai", `digest-${date}.zh.mdx`);
+  if (expectFailure) await assert.rejects(access(mdxPath), output);
   const report = JSON.parse(await readFile(path.join(root, "reports", "digest-sources-ai.json"), "utf8"));
-  return { fakeLog, output, report };
+  return { fakeLog, output, report, mdxPath };
 }
 
 test("真实 digest-fetch 入口：全部 fake sources 失败时非零退出且不写稿", async (t) => {
@@ -106,13 +107,16 @@ test("真实 digest-fetch 入口：全部 fake sources 失败时非零退出且�
   assert.doesNotMatch(calls, /"operation":"(?:summarize|tldr)"/, "收集阶段失败就不能调用 chat/TLDR");
 });
 
-test("真实 digest-fetch 入口：fake chat 全失败时非零退出且不写摘要占位稿", async (t) => {
-  const { fakeLog, report } = await runDigestFailure(t, "summaries-fail");
+test("真实 digest-fetch 入口：fake chat 全失败时只写原文摘录，不伪造 LLM 摘要", async (t) => {
+  const { fakeLog, report, mdxPath } = await runDigestFailure(t, "summaries-fail", false);
   assert.equal(report.verdict, "ok", "源收集健康，失败必须来自摘要体检");
   assert.equal(report.collected, 3);
   const calls = await readFile(fakeLog, "utf8");
   assert.equal((calls.match(/"operation":"summarize"/g) ?? []).length, 3);
-  assert.doesNotMatch(calls, /"operation":"tldr"/, "摘要体检失败后就应停止，不能继续生成 TLDR");
+  const mdx = await readFile(mdxPath, "utf8");
+  assert.match(mdx, /原文摘录：/);
+  assert.match(mdx, /data-summary-kind="source-excerpt"/);
+  assert.doesNotMatch(mdx, /data-summary-kind="llm"/);
 });
 
 test("接线：workflow 会把逐源报告贴进 run 页面", async () => {
