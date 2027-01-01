@@ -289,6 +289,17 @@ export function summaryCountsAsFailure(
   return summary.attempted === true && summary.summaryKind === "none";
 }
 
+/** 日报对外只能说明实际使用的内容方式，不能把原文回退写成 AI 摘要。 */
+export function summaryModeLabel(
+  summaries: Array<Pick<SummaryResult, "summaryKind">>,
+  llmLabel: "AI 摘要" | "AI 改写" = "AI 摘要",
+): string {
+  const hasLlm = summaries.some((summary) => summary.summaryKind === "llm");
+  if (!hasLlm) return "原文摘录";
+  const hasExcerpt = summaries.some((summary) => summary.summaryKind !== "llm");
+  return hasExcerpt ? "AI 摘要与原文摘录" : llmLabel;
+}
+
 /** 摘要失败率过高就抛错，别把占位符文章发出去。 */
 function assertSummaryHealth(stream: "ai" | "invest", failed: number, total: number): void {
   const health = summaryHealth(stream, failed, total);
@@ -473,11 +484,12 @@ async function buildAIDigest(date: string, options: { force?: boolean } = {}): P
   if (coverPath) console.log(`  cover picked: ${coverPath}`);
 
   const lines: string[] = [];
+  const summaryMode = summaryModeLabel(summaries);
   lines.push("---");
   lines.push(`lang: zh`);
   lines.push(`translationKey: digest-${date}`);
   lines.push(`title: "AI 每日精选 · ${date}"`);
-  lines.push(`description: "${summaries.length} 篇论文 · 多源聚合 + AI 摘要"`);
+  lines.push(`description: "${summaries.length} 篇论文 · 多源聚合 + ${summaryMode}"`);
   lines.push(`date: ${date}`);
   lines.push(`tags: [${tagList.join(", ")}]`);
   lines.push(`category: paper`);
@@ -582,11 +594,12 @@ async function buildInvestDigest(date: string, options: { force?: boolean } = {}
   const coverPath = await pickCoverFromLibrary(`invest-${date}`).catch(() => null);
   if (coverPath) console.log(`  cover picked: ${coverPath}`);
 
+  const summaryMode = summaryModeLabel(items, "AI 改写");
   lines.push("---");
   lines.push(`lang: zh`);
   lines.push(`translationKey: digest-${date}`);
   lines.push(`title: "投资资讯日报 · ${date}"`);
-  lines.push(`description: "${items.length} 条快讯 · 多源聚合 + AI 改写"`);
+  lines.push(`description: "${items.length} 条快讯 · 多源聚合 + ${summaryMode}"`);
   lines.push(`date: ${date}`);
   lines.push(`tags: [${tagList.join(", ")}]`);
   if (coverPath) lines.push(`cover: "${coverPath}"`);
@@ -596,7 +609,7 @@ async function buildInvestDigest(date: string, options: { force?: boolean } = {}
   lines.push('import FeedbackButtons from "@/components/FeedbackButtons.astro";');
   lines.push("");
   // 不写具体钟点：cron 改过两次，写死的时间会随时间烂掉（第 103 轮）。
-  lines.push("> 由 cron 每日自动从同花顺 + 东方财富抓取，豆包改写摘要。**仅作信息整理，不构成投资建议。**");
+  lines.push(`> 由 cron 每日自动从同花顺 + 东方财富抓取，${summaryMode}。**仅作信息整理，不构成投资建议。**`);
   lines.push("");
   // TL;DR
   for (const l of renderTLDR(tldr)) lines.push(l);

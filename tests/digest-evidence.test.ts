@@ -33,6 +33,18 @@ function summaryCountsAsFailure(summary: Pick<SummaryResult, "summaryKind" | "at
   }).summaryCountsAsFailure(summary);
 }
 
+function summaryModeLabel(
+  summaries: Array<Pick<SummaryResult, "summaryKind">>,
+  llmLabel?: "AI 摘要" | "AI 改写",
+): string {
+  return (digestFetch as unknown as {
+    summaryModeLabel: (
+      values: Array<Pick<SummaryResult, "summaryKind">>,
+      label?: "AI 摘要" | "AI 改写",
+    ) => string;
+  }).summaryModeLabel(summaries, llmLabel);
+}
+
 function renderDigestSummary(result: SummaryResult): string[] {
   return (digestFetch as unknown as {
     renderDigestSummary: (value: SummaryResult) => string[];
@@ -130,6 +142,17 @@ test("title-only 主动跳过模型，不会误计为摘要失败", async () => 
   assert.equal(summary.attempted, false);
   assert.equal(summaryCountsAsFailure(summary), false);
   assert.equal(summaryHealth("ai", [summary].filter(summaryCountsAsFailure).length, 1).fatal, false);
+});
+
+test("摘要模式文案如实区分全 LLM、全原文回退和混合模式", () => {
+  const llm = { summaryKind: "llm" } as const;
+  const excerpt = { summaryKind: "source-excerpt" } as const;
+  const none = { summaryKind: "none" } as const;
+  assert.equal(summaryModeLabel([llm, llm]), "AI 摘要");
+  assert.equal(summaryModeLabel([llm], "AI 改写"), "AI 改写", "投资全 LLM 保留原有改写文案");
+  assert.equal(summaryModeLabel([excerpt, excerpt]), "原文摘录");
+  assert.equal(summaryModeLabel([excerpt, none]), "原文摘录", "无 LLM 时不能宣称 AI 摘要或豆包改写");
+  assert.equal(summaryModeLabel([llm, excerpt, none]), "AI 摘要与原文摘录");
 });
 
 test("Anthropic 缺 OG description 时保留 canonical URL，但不再用标题伪装 abstract", async (t) => {
