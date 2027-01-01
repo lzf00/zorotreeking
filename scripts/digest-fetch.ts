@@ -282,6 +282,13 @@ export async function summarizeSafe(
   }
 }
 
+/** 只有尝试过模型且没有任何可用原文回退，才属于真正的摘要失败。 */
+export function summaryCountsAsFailure(
+  summary: Pick<SummaryResult, "summaryKind" | "attempted">,
+): boolean {
+  return summary.attempted === true && summary.summaryKind === "none";
+}
+
 /** 摘要失败率过高就抛错，别把占位符文章发出去。 */
 function assertSummaryHealth(stream: "ai" | "invest", failed: number, total: number): void {
   const health = summaryHealth(stream, failed, total);
@@ -421,7 +428,7 @@ async function buildAIDigest(date: string, options: { force?: boolean } = {}): P
       p.abstract,
       { title: p.title },
     );
-    if (!summary.ok && summary.attempted) summaryFailures += 1;
+    if (summaryCountsAsFailure(summary)) summaryFailures += 1;
     summaries.push({
       ...p,
       zhSummary: summary.text,
@@ -540,7 +547,7 @@ async function buildInvestDigest(date: string, options: { force?: boolean } = {}
     const n = freshNews[i];
     console.log(`  [${i + 1}/${news.length}] (${n.source}) ${n.title.slice(0, 50)}`);
     const summary = await summarizeSafe(`${n.title}\n\n${n.digest}`, "news", n.digest, { title: n.title });
-    if (!summary.ok && summary.attempted) summaryFailures += 1;
+    if (summaryCountsAsFailure(summary)) summaryFailures += 1;
     items.push({
       ...n,
       zhSummary: summary.text,

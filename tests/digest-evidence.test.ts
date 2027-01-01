@@ -5,6 +5,7 @@ import * as digestFetch from "../scripts/digest-fetch.ts";
 import { fetchAnthropicNews } from "../scripts/digest-sources/ai-anthropic.ts";
 import * as aiIndex from "../scripts/build-ai-index.ts";
 import { scoreItem } from "../scripts/lib/ai-topics.ts";
+import { summaryHealth } from "../scripts/lib/digest-collect.ts";
 
 type SummaryKind = "llm" | "source-excerpt" | "none";
 type SummaryResult = {
@@ -24,6 +25,12 @@ type SummarizeSafe = (
 
 function summarizeSafe(...args: Parameters<SummarizeSafe>): ReturnType<SummarizeSafe> {
   return (digestFetch as unknown as { summarizeSafe: SummarizeSafe }).summarizeSafe(...args);
+}
+
+function summaryCountsAsFailure(summary: Pick<SummaryResult, "summaryKind" | "attempted">): boolean {
+  return (digestFetch as unknown as {
+    summaryCountsAsFailure: (value: Pick<SummaryResult, "summaryKind" | "attempted">) => boolean;
+  }).summaryCountsAsFailure(summary);
 }
 
 function renderDigestSummary(result: SummaryResult): string[] {
@@ -75,6 +82,54 @@ test("abstract 缺失或等于标题时不调用摘要模型，也不把标题�
     assert.equal(result.excerpt, fallback, "原始 excerpt 即使无可用证据也应保留");
     assert.equal(result.attempted, false, "主动跳过不能计为一次模型失败");
   }
+});
+
+test("全部 source-excerpt 是可用回退，AI 和 invest 都可以继续出稿", async () => {
+  const summaries = [
+    await summarizeSafe("Title: Evidence Paper\n\nAbstract:\nSource evidence", "paper", "Source evidence", {
+      title: "Evidence Paper",
+      summarize: async () => "",
+    }),
+    await summarizeSafe("Evidence News\n\nSource evidence", "news", "Source evidence", {
+      title: "Evidence News",
+      summarize: async () => "",
+    }),
+  ];
+  assert.deepEqual(summaries.map((summary) => summary.summaryKind), ["source-excerpt", "source-excerpt"]);
+  assert.deepEqual(summaries.map((summary) => summary.attempted), [true, true]);
+  for (const stream of ["ai", "invest"] as const) {
+    const failed = summaries.filter(summaryCountsAsFailure).length;
+    assert.equal(failed, 0);
+    assert.equal(summaryHealth(stream, failed, summaries.length).fatal, false);
+  }
+});
+
+test("全部 none 且确实尝试过模型时仍然超过失败阈值", () => {
+  const summaries: SummaryResult[] = [
+    { text: "", ok: false, summaryKind: "none", excerpt: "", attempted: true },
+    { text: "", ok: false, summaryKind: "none", excerpt: "", attempted: true },
+  ];
+  for (const stream of ["ai", "invest"] as const) {
+    const failed = summaries.filter(summaryCountsAsFailure).length;
+    assert.equal(failed, 2);
+    assert.equal(summaryHealth(stream, failed, summaries.length).fatal, true);
+  }
+});
+
+test("title-only 主动跳过模型，不会误计为摘要失败", async () => {
+  let calls = 0;
+  const summary = await summarizeSafe("Title: Evidence Paper\n\nAbstract:\nEvidence Paper", "paper", "Evidence Paper", {
+    title: "Evidence Paper",
+    summarize: async () => {
+      calls += 1;
+      return "不应生成";
+    },
+  });
+  assert.equal(calls, 0);
+  assert.equal(summary.summaryKind, "none");
+  assert.equal(summary.attempted, false);
+  assert.equal(summaryCountsAsFailure(summary), false);
+  assert.equal(summaryHealth("ai", [summary].filter(summaryCountsAsFailure).length, 1).fatal, false);
 });
 
 test("Anthropic 缺 OG description 时保留 canonical URL，但不再用标题伪装 abstract", async (t) => {
