@@ -175,6 +175,9 @@ spec = importlib.util.spec_from_file_location("wind_publisher_noop_test", sys.ar
 publisher = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(publisher)
 with tempfile.TemporaryDirectory() as root:
+    # pre-push 会注入主仓库 GIT_DIR；测试必须让临时仓库独立初始化。
+    for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_COMMON_DIR"):
+        os.environ.pop(key, None)
     repo = Path(root)
     subprocess.run(["git", "init", str(repo)], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     target = repo / "src/data/snapshot.json"
