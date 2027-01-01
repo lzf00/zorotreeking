@@ -83,6 +83,7 @@ collections:
         required: false
         choose_url: false
         hint: 点开从「媒体库」选图（会传到 /uploads/）。留空则用站内自动生成的 OG 图。
+      - { label: 来源哈希（自动）, name: sourceHash, widget: string, required: false, i18n: true }
       - { label: 正文, name: body, widget: markdown, i18n: true }
       - { label: 更新日期, name: updated, widget: datetime, required: false, format: "YYYY-MM-DDTHH:mm:ssZ", date_format: "YYYY-MM-DD", time_format: false, i18n: true }
       - { label: "🌐 语言", name: lang, widget: select, options: [{label: "中文", value: zh}, {label: "English", value: en}], default: zh, hint: "必须和右上角选的标签一致：英文标签 → English。写错的会被 build 拦下。", i18n: true }
@@ -120,6 +121,7 @@ collections:
         required: false
         choose_url: false
         hint: 点开从「媒体库」选图（会传到 /uploads/）。留空则用站内自动生成的 OG 图。
+      - { label: 来源哈希（自动）, name: sourceHash, widget: string, required: false, i18n: true }
       - { label: 标签, name: tags, widget: list, default: [], required: false, i18n: true }
       - { label: "关联期间（如 2026-05）", name: period, widget: string, required: false, i18n: true }
       - { label: "关联快照 YAML（不含扩展名）", name: portfolio, widget: string, required: false, i18n: true }
@@ -203,6 +205,7 @@ collections:
           留空 = 自动用文件名排序第一张（想换封面又不想点选，就把它重命名成 00 开头）。
       # 第 255 轮：相册原来漏了 tags 字段，而 content schema 的 i18nBase 是带 tags 的。
       # 后果：在后台打开已有相册（例如 baokemeng）点保存，tags 会被静默丢掉。
+      - { label: 来源哈希（自动）, name: sourceHash, widget: string, required: false, i18n: true }
       - { label: 标签, name: tags, widget: list, default: [], required: false, i18n: true }
       - label: "🌐 语言"
         name: lang
@@ -250,6 +253,7 @@ collections:
       - { label: 用时（小时）, name: durationHours, widget: number, required: false, value_type: float, i18n: true }
       - { label: 难度, name: difficulty, widget: select, options: [easy, moderate, hard, expert], default: moderate, i18n: true }
       - { label: 标签, name: tags, widget: list, default: [], required: false, i18n: true }
+      - { label: 来源哈希（自动）, name: sourceHash, widget: string, required: false, i18n: true }
       - { label: "GPX 文件名（放在 public/gpx 下，仅文件名）", name: gpx, widget: string, required: false, i18n: true }
       - { label: 关联相册编号, name: photoAlbum, widget: string, required: false, i18n: true }
       - { label: 游记正文, name: body, widget: markdown, i18n: true }

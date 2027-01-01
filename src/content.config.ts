@@ -17,6 +17,8 @@ const i18nBase = {
   tags: z.array(z.string()).default([]),
   draft: z.boolean().default(false),
   cover: z.string().optional(),
+  // 翻译脚本写入的来源哈希；后台保存时必须保留，不能作为未知字段丢掉。
+  sourceHash: z.string().optional(),
 };
 
 const ai = defineCollection({
