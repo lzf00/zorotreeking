@@ -86,6 +86,7 @@ test("one availability-filtered registry drives all variants and the mobile over
   assert.match(nav, /aria-current=\{active\(path\) \? "page" : undefined\}/);
   assert.match(nav, /import AiIcon from "@\/components\/AiIcon\.astro"/);
   assert.match(await read("src/components/AiIcon.astro"), /aria-hidden="true"/);
+  assert.doesNotMatch(stripComments(nav), /aria-label=\{label\}/);
   assert.doesNotMatch(stripComments(nav), /from ["'](?:lucide|@iconify|react-icons|heroicons)/);
 });
 
