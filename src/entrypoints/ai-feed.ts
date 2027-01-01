@@ -12,6 +12,7 @@ import {
 
 const FEED_PARAMS = ["q", "topic", "source", "unread"] as const;
 const EMPTY_QUERY: FeedQuery = { q: "", topic: "", source: "", unreadOnly: false };
+const SEARCH_DEBOUNCE_MS = 150;
 
 function hasFeedParams(params: URLSearchParams): boolean {
   return FEED_PARAMS.some((key) => params.has(key));
@@ -72,6 +73,7 @@ export function mountAiFeed(): void {
     let readIds = new Set<string>();
     let storageNotice = "";
     let statusMessage = "";
+    let searchTimer: ReturnType<typeof setTimeout> | undefined;
 
     try {
       readStorage = window.localStorage;
@@ -232,6 +234,8 @@ export function mountAiFeed(): void {
     };
 
     const restoreDefault = (clearUrl: boolean) => {
+      if (searchTimer !== undefined) clearTimeout(searchTimer);
+      searchTimer = undefined;
       runId += 1;
       currentResults = [];
       defaultContent.hidden = false;
@@ -244,13 +248,31 @@ export function mountAiFeed(): void {
 
     form.addEventListener("submit", (event) => {
       event.preventDefault();
+      if (searchTimer !== undefined) clearTimeout(searchTimer);
       void activate(true);
     });
-    search.addEventListener("input", () => void activate(true));
-    topicSelect.addEventListener("change", () => void activate(true));
-    sourceSelect.addEventListener("change", () => void activate(true));
-    unread.addEventListener("change", () => void activate(true));
+    search.addEventListener("input", () => {
+      if (searchTimer !== undefined) clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        searchTimer = undefined;
+        void activate(true);
+      }, SEARCH_DEBOUNCE_MS);
+    });
+    topicSelect.addEventListener("change", () => {
+      if (searchTimer !== undefined) clearTimeout(searchTimer);
+      void activate(true);
+    });
+    sourceSelect.addEventListener("change", () => {
+      if (searchTimer !== undefined) clearTimeout(searchTimer);
+      void activate(true);
+    });
+    unread.addEventListener("change", () => {
+      if (searchTimer !== undefined) clearTimeout(searchTimer);
+      void activate(true);
+    });
     form.addEventListener("reset", () => {
+      if (searchTimer !== undefined) clearTimeout(searchTimer);
+      searchTimer = undefined;
       queueMicrotask(() => restoreDefault(true));
     });
     moreButton.addEventListener("click", () => {
@@ -258,12 +280,32 @@ export function mountAiFeed(): void {
       renderResults();
     });
 
+    const unreadFocusId = (row: HTMLLIElement | null, ids: ReadonlySet<string>) => {
+      if (!unread.checked || resultRoot.hidden) return "";
+      const dynamicRows = Array.from(resultRoot.querySelectorAll<HTMLLIElement>(".ai-feed-item"));
+      const currentIndex = row ? dynamicRows.indexOf(row) : -1;
+      const remainingRows = dynamicRows.filter((candidate) => {
+        const candidateId = candidate.dataset.id ?? "";
+        return candidate !== row && !ids.has(candidateId);
+      });
+      const nextRow = remainingRows.find((candidate) => dynamicRows.indexOf(candidate) > currentIndex) ?? remainingRows[0];
+      return nextRow?.dataset.id ?? "";
+    };
+
+    const focusUnreadResult = (id: string) => {
+      const nextLink = id
+        ? resultRoot.querySelector<HTMLAnchorElement>(`[data-id="${CSS.escape(id)}"] a.ai-feed-title`)
+        : null;
+      (nextLink ?? search).focus();
+    };
+
     document.addEventListener("click", (event) => {
       if (!(event.target instanceof Element)) return;
       const link = event.target.closest<HTMLAnchorElement>("a.ai-feed-title[href]");
       const row = link?.closest<HTMLLIElement>("li[data-id]");
       const id = row?.dataset.id?.trim();
       if (!row || !id) return;
+      if (row.closest("[data-bookmark-list]")) return;
 
       if (readStorage) {
         const latest = loadReadIds(readStorage);
@@ -272,16 +314,7 @@ export function mountAiFeed(): void {
         if (latest.status === "unavailable") storageNotice = copy.sessionOnly;
       }
 
-      const dynamicRows = unread.checked && !resultRoot.hidden
-        ? Array.from(resultRoot.querySelectorAll<HTMLLIElement>(".ai-feed-item"))
-        : [];
-      const currentIndex = dynamicRows.indexOf(row);
-      const remainingRows = dynamicRows.filter((candidate) => {
-        const candidateId = candidate.dataset.id ?? "";
-        return candidate !== row && !readIds.has(candidateId);
-      });
-      const nextRow = remainingRows.find((candidate) => dynamicRows.indexOf(candidate) > currentIndex) ?? remainingRows[0];
-      const nextFocusId = nextRow?.dataset.id ?? "";
+      const nextFocusId = unreadFocusId(row, readIds);
       const next = markRead([...readIds], id);
       readIds = new Set(next);
       if (readStorage && saveReadIds(readStorage, next)) storageNotice = "";
@@ -289,25 +322,33 @@ export function mountAiFeed(): void {
       syncReadState();
       setStatus();
       if (unread.checked && !resultRoot.hidden) {
-        void activate(false).then(() => {
-          const nextLink = nextFocusId
-            ? resultRoot.querySelector<HTMLAnchorElement>(`[data-id="${CSS.escape(nextFocusId)}"] a.ai-feed-title`)
-            : null;
-          (nextLink ?? search).focus();
-        });
+        void activate(false).then(() => focusUnreadResult(nextFocusId));
       }
     });
 
     window.addEventListener("storage", (event) => {
       if (event.key !== READ_STORAGE_KEY || !readStorage) return;
+      const activeRow = document.activeElement instanceof Element
+        ? document.activeElement.closest<HTMLLIElement>(".ai-feed-item")
+        : null;
+      const shouldRefocus = unread.checked && !resultRoot.hidden && activeRow && resultRoot.contains(activeRow);
       const latest = loadReadIds(readStorage);
+      const latestIds = new Set(latest.ids);
+      const activeId = activeRow?.dataset.id ?? "";
+      const nextFocusId = shouldRefocus
+        ? (activeId && !latestIds.has(activeId) ? activeId : unreadFocusId(activeRow, latestIds))
+        : "";
       readIds = new Set(latest.ids);
       storageNotice = latest.status === "corrupted"
         ? copy.corrupted
         : latest.status === "unavailable" ? copy.sessionOnly : "";
       syncReadState();
       setStatus();
-      if (unread.checked && !resultRoot.hidden) void activate(false);
+      if (unread.checked && !resultRoot.hidden) {
+        void activate(false).then(() => {
+          if (shouldRefocus) focusUnreadResult(nextFocusId);
+        });
+      }
     });
 
     openButton.addEventListener("click", openFilters);

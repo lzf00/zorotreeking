@@ -103,15 +103,35 @@ async function waitForResults(page) {
   await page.waitForFunction(() => {
     const root = document.querySelector("[data-ai-feed-results]");
     const status = document.querySelector("[data-ai-feed-status]")?.textContent?.trim() ?? "";
-    return root && !root.hasAttribute("hidden") && status.length > 0 && !/正在加载|Loading/.test(status);
+    const params = new URLSearchParams(location.search);
+    const search = document.querySelector("[data-ai-feed-search]");
+    const topic = document.querySelector("[data-ai-feed-topic]");
+    const source = document.querySelector("[data-ai-feed-source]");
+    const unread = document.querySelector("[data-ai-feed-unread]");
+    const controlsMatchUrl = (params.get("q") ?? "") === (search?.value.trim().slice(0, 120) ?? "")
+      && (params.get("topic") ?? "") === (topic?.value ?? "")
+      && (params.get("source") ?? "") === (source?.value ?? "")
+      && (params.get("unread") === "1") === Boolean(unread?.checked);
+    return controlsMatchUrl && root && !root.hasAttribute("hidden") && status.length > 0 && !/正在加载|Loading/.test(status);
   });
-  // A previous result set may still be visible while the new query is fetching.
-  // Wait for the request/render cycle too, so assertions never read that stale set.
-  await page.waitForLoadState("networkidle");
 }
 
 function resultIds(page) {
   return page.locator("[data-ai-feed-results] .ai-feed-item").evaluateAll((rows) => rows.map((row) => row.getAttribute("data-id")));
+}
+
+function contrastRatio(foreground, background) {
+  const luminance = (color) => {
+    const channels = color.match(/[\d.]+/g)?.slice(0, 3).map((value) => Number(value) / 255);
+    if (!channels || channels.length !== 3) throw new Error(`无法解析颜色 ${color}`);
+    const [r, g, b] = channels.map((channel) => channel <= 0.04045
+      ? channel / 12.92
+      : ((channel + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const light = Math.max(luminance(foreground), luminance(background));
+  const dark = Math.min(luminance(foreground), luminance(background));
+  return (light + 0.05) / (dark + 0.05);
 }
 
 const browser = await chromium.launch({ executablePath: chromePath, headless: true });
@@ -257,6 +277,71 @@ try {
     await screenshot(page, "search-failure-ssr-1280");
   });
 
+  await scenario("search debounce and reset cancellation on a real keyboard", { theme: "light" }, async (page) => {
+    await goto(page, "/ai/all/");
+    await page.evaluate(() => {
+      Object.assign(window, { workspaceRenderCount: 0 });
+      document.addEventListener("ai:feed-rendered", () => {
+        const probe = window;
+        probe.workspaceRenderCount += 1;
+      });
+    });
+    await page.locator("[data-ai-feed-search]").pressSequentially("Agent", { delay: 40 });
+    await page.waitForTimeout(50);
+    assert.equal(await page.evaluate(() => window.workspaceRenderCount), 0);
+    await page.waitForFunction(() => window.workspaceRenderCount === 1);
+    await page.locator("[data-ai-feed-search]").fill("x");
+    await page.locator("[data-ai-feed-reset]").click();
+    await page.waitForTimeout(250);
+    assert.equal(await page.locator("[data-ai-feed-default]").isVisible(), true);
+    assert.equal(await page.locator("[data-ai-feed-results]").isHidden(), true);
+  });
+
+  await scenario("cross-tab storage redraw restores unread focus", { theme: "light", preventExternal: true }, async (pageA, context) => {
+    const pageB = await context.newPage();
+    for (const page of [pageA, pageB]) {
+      await goto(page, "/ai/all/?q=Agent&unread=1");
+      await waitForResults(page);
+    }
+    const firstId = await pageA.locator("[data-ai-feed-results] .ai-feed-item").first().getAttribute("data-id");
+    const secondId = await pageA.locator("[data-ai-feed-results] .ai-feed-item").nth(1).getAttribute("data-id");
+    await pageB.locator(`[data-ai-feed-results] [data-id="${firstId}"] a.ai-feed-title`).focus();
+    await pageA.locator(`[data-ai-feed-results] [data-id="${firstId}"] a.ai-feed-title`).click();
+    await pageB.waitForFunction((id) => {
+      const active = document.activeElement;
+      return active?.matches("a.ai-feed-title") && active.closest("li")?.getAttribute("data-id") === id;
+    }, secondId);
+    return { firstId, secondId };
+  });
+
+  for (const theme of ["light", "dark"]) {
+    await scenario(`read title and summary contrast ${theme}`, { theme, preventExternal: true }, async (page) => {
+      await goto(page, "/ai/all/");
+      await page.locator("[data-ai-feed-search]").fill("Agent");
+      await waitForResults(page);
+      const first = page.locator("[data-ai-feed-results] .ai-feed-item").first();
+      await first.locator("a.ai-feed-title").click();
+      assert.equal(await first.getAttribute("data-read"), "true");
+      const colors = await first.evaluate((row) => {
+        const card = row.querySelector(".ai-feed-card");
+        const summary = document.createElement("p");
+        summary.className = "ai-feed-summary";
+        summary.textContent = "Contrast probe";
+        card?.append(summary);
+        return {
+          title: getComputedStyle(row.querySelector(".ai-feed-title")).color,
+          summary: getComputedStyle(summary).color,
+          background: getComputedStyle(card).backgroundColor,
+        };
+      });
+      const titleRatio = contrastRatio(colors.title, colors.background);
+      const summaryRatio = contrastRatio(colors.summary, colors.background);
+      assert.ok(titleRatio >= 4.5, `标题对比度 ${titleRatio}`);
+      assert.ok(summaryRatio >= 4.5, `摘要对比度 ${summaryRatio}`);
+      return { titleRatio, summaryRatio };
+    });
+  }
+
   await scenario("dynamic bookmark/read, unread URL restore and saved-page reuse", { theme: "light", preventExternal: true }, async (page) => {
     await goto(page, "/ai/all/");
     await page.locator("[data-ai-feed-search]").fill("Agent");
@@ -286,6 +371,7 @@ try {
     await goto(page, "/ai/starred/");
     const saved = page.locator(`[data-bookmark-list] [data-id="${id}"]`);
     await saved.waitFor({ state: "visible" });
+    assert.equal(await saved.getAttribute("data-read"), "true");
     assert.equal(await saved.locator("[data-bookmark-remove]").count(), 1);
     assert.ok(((await saved.locator("a.ai-feed-title").textContent()) ?? "").trim().length > 0);
     await saved.locator("[data-bookmark-remove]").click();

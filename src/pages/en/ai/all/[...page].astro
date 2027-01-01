@@ -2,6 +2,7 @@
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import AiItemList from "@/components/AiItemList.astro";
 import AiFilterBar from "@/components/AiFilterBar.astro";
+import AiPageHeader from "@/components/AiPageHeader.astro";
 import { getAllAiItems, type ArchiveItem } from "@/lib/ai-archive";
 import { counterpartBase, pageCount, type PaginatedPage } from "@/lib/pagination";
 
@@ -30,22 +31,12 @@ const otherBase = counterpartBase("/en/ai/all");
   breadcrumbTitle="All AI updates"
 >
   <article class="max-w-3xl mx-auto px-5 pt-12 sm:pt-16 pb-24">
-    <header class="mb-8">
-      <h1 class="font-serif text-5xl sm:text-6xl leading-[0.95] tracking-tight text-section-ai">All AI updates</h1>
-      <p class="mt-4 leading-relaxed text-[var(--text-secondary)]">
-        {items.length} canonical deduplicated updates, newest first. This is not the raw ingestion count; every item still links to its original source.
+    <AiPageHeader title="All AI updates" description="Canonical deduplicated updates, newest first. This is not the raw ingestion count; every item still links to its original source." stats={`${items.length} deduplicated updates`} />
+    {hasCounterpart && (
+      <p class="ai-page-switch">
+        <a href={`${otherBase}/${pageNumber === 1 ? "" : `${pageNumber}/`}`} hreflang="zh-CN" lang="zh-CN">中文</a>
       </p>
-      {hasCounterpart && (
-        <p class="mt-4 text-sm">
-          <a
-            href={`${otherBase}/${pageNumber === 1 ? "" : `${pageNumber}/`}`}
-            class="underline decoration-[var(--border)] hover:decoration-current"
-            hreflang="zh-CN"
-            lang="zh-CN"
-          >中文</a>
-        </p>
-      )}
-    </header>
+    )}
 
     <div data-ai-feed-workspace>
       <AiFilterBar lang={lang} />

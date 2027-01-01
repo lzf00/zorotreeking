@@ -119,6 +119,48 @@ async function preventNavigation(page: import("playwright").Page): Promise<void>
   });
 }
 
+let bookmarkBundle: Promise<string> | undefined;
+async function mountBookmarkScript(page: import("playwright").Page): Promise<void> {
+  bookmarkBundle ??= build({
+    entryPoints: ["src/entrypoints/ai-bookmarks.ts"],
+    bundle: true,
+    write: false,
+    format: "iife",
+    globalName: "AiBookmarks",
+    platform: "browser",
+    target: "es2022",
+  }).then((bundled) => bundled.outputFiles[0]!.text);
+  await page.addScriptTag({ content: await bookmarkBundle });
+  await page.evaluate("window.mountAiBookmarks = AiBookmarks.mountAiBookmarks");
+}
+
+async function openSavedPage(browser: import("playwright").Browser) {
+  const page = await browser.newPage();
+  page.setDefaultTimeout(5000);
+  await page.addInitScript(() => {
+    localStorage.setItem("zoro:ai-bookmarks:v1", JSON.stringify({ version: 1, items: [{
+      id: "https://example.com/a",
+      title: "Agent A",
+      url: "https://example.com/a",
+      source: "arxiv",
+      date: "2026-12-31",
+      savedAt: "2027-01-01T00:00:00.000Z",
+      topic: "agents",
+    }] }));
+  });
+  await page.route("http://ai-read.test/ai/starred/", (route) => route.fulfill({
+    contentType: "text/html",
+    body: `<!doctype html><html lang="zh-CN"><body>
+      <a data-bookmark-all href="/ai/all/">全部动态</a>
+      <p data-bookmark-storage-warning hidden role="status"></p>
+      <ul data-bookmark-list></ul>
+    </body></html>`,
+  }));
+  await page.goto("http://ai-read.test/ai/starred/");
+  await mountBookmarkScript(page);
+  return page;
+}
+
 test("已读 ID 规范化、去重、最新置后且最多保留 2000 条", () => {
   assert.equal(MAX_READ_ITEMS, 2000);
   assert.equal(READ_STORAGE_KEY, "zoro:ai-read:v1");
@@ -296,4 +338,98 @@ test("真实 Chrome：未读结果重绘后聚焦下一条，无结果聚焦搜�
     return document.querySelectorAll("[data-ai-feed-results] .ai-feed-item").length === 0
       && document.activeElement?.matches("[data-ai-feed-search]");
   });
+});
+
+test("真实 Chrome：共享标签 storage 事件移除未读结果时恢复下一条与搜索焦点", browserTestOptions, async (t) => {
+  const browser = await chromium.launch({ executablePath: chromePath, headless: true });
+  t.after(() => browser.close());
+  const context = await browser.newContext();
+  const pageA = await openFeedPage(context);
+  const pageB = await openFeedPage(context);
+  for (const page of [pageA, pageB]) {
+    await page.evaluate("window.mountAiFeed()");
+    await preventNavigation(page);
+    await page.locator("[data-ai-feed-search]").fill("Agent");
+    await page.locator("[data-ai-feed-results] .ai-feed-item").first().waitFor();
+    await page.locator("[data-ai-feed-unread]").check();
+    await page.waitForFunction(() => document.querySelectorAll("[data-ai-feed-results] .ai-feed-item").length === 2);
+  }
+
+  await pageB.locator('[data-ai-feed-results] [data-id="https://example.com/a"] a.ai-feed-title').focus();
+  await pageA.locator('[data-ai-feed-results] [data-id="https://example.com/a"] a.ai-feed-title').click();
+  await pageB.waitForFunction(() => {
+    const active = document.activeElement;
+    return active?.matches("a.ai-feed-title") && active.closest("li")?.getAttribute("data-id") === "https://example.com/b";
+  });
+
+  await pageB.locator('[data-ai-feed-results] [data-id="https://example.com/b"] a.ai-feed-title').focus();
+  await pageA.locator('[data-ai-feed-results] [data-id="https://example.com/b"] a.ai-feed-title').click();
+  await pageB.waitForFunction(() => {
+    return document.querySelectorAll("[data-ai-feed-results] .ai-feed-item").length === 0
+      && document.activeElement?.matches("[data-ai-feed-search]");
+  });
+});
+
+test("真实 Chrome：搜索 150ms 去抖且 reset 取消待执行过滤", browserTestOptions, async (t) => {
+  const browser = await chromium.launch({ executablePath: chromePath, headless: true });
+  t.after(() => browser.close());
+  const page = await openFeedPage(browser);
+  let indexRequests = 0;
+  page.on("request", (request) => { if (request.url().endsWith("/ai/feed-index.json")) indexRequests += 1; });
+  await page.evaluate("window.mountAiFeed()");
+  await page.evaluate(() => {
+    Object.assign(window, { renderedCount: 0 });
+    document.addEventListener("ai:feed-rendered", () => {
+      const probe = window as Window & { renderedCount: number };
+      probe.renderedCount += 1;
+    });
+  });
+  await page.locator("[data-ai-feed-search]").pressSequentially("Agent", { delay: 40 });
+  await page.waitForTimeout(50);
+  assert.equal(await page.evaluate(() => (window as Window & { renderedCount: number }).renderedCount), 0, "最后一键 150ms 内不应逐键过滤");
+  await page.waitForFunction(() => (window as Window & { renderedCount: number }).renderedCount === 1);
+  assert.equal(indexRequests, 1);
+
+  await page.locator("[data-ai-feed-search]").fill("x");
+  await page.locator("button[type=reset]").click();
+  await page.waitForTimeout(250);
+  assert.equal(indexRequests, 1, "reset 后仍执行了待定的搜索/索引请求");
+  assert.equal(await page.locator("[data-ai-feed-default]").isVisible(), true);
+  assert.equal(await page.locator("[data-ai-feed-results]").isHidden(), true);
+});
+
+test("真实 Chrome：收藏条目点击已读、刷新恢复 data-read，且不与 feed 重复处理", browserTestOptions, async (t) => {
+  const browser = await chromium.launch({ executablePath: chromePath, headless: true });
+  t.after(() => browser.close());
+  const page = await openSavedPage(browser);
+  await preventNavigation(page);
+  await page.evaluate("window.mountAiBookmarks()");
+  const row = page.locator("[data-bookmark-list] [data-id]");
+  await row.waitFor();
+  assert.equal(await row.getAttribute("data-read"), "false");
+  await row.locator("a.ai-feed-title").click();
+  assert.equal(await row.getAttribute("data-read"), "true");
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem("zoro:ai-read:v1") ?? "{}").ids), ["https://example.com/a"]);
+
+  await page.reload();
+  await mountBookmarkScript(page);
+  await page.evaluate("window.mountAiBookmarks()");
+  assert.equal(await page.locator("[data-bookmark-list] [data-id]").getAttribute("data-read"), "true");
+  const feedSource = await readFile(new URL("../src/entrypoints/ai-feed.ts", import.meta.url), "utf8");
+  assert.match(feedSource, /closest\("\[data-bookmark-list\]"\)/);
+});
+
+test("真实 Chrome：收藏页已读写入失败仍内存降级并提示", browserTestOptions, async (t) => {
+  const browser = await chromium.launch({ executablePath: chromePath, headless: true });
+  t.after(() => browser.close());
+  const page = await openSavedPage(browser);
+  await preventNavigation(page);
+  await page.evaluate("window.mountAiBookmarks()");
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => { throw new DOMException("blocked", "SecurityError"); };
+  });
+  const row = page.locator("[data-bookmark-list] [data-id]");
+  await row.locator("a.ai-feed-title").click();
+  assert.equal(await row.getAttribute("data-read"), "true");
+  assert.match(await page.locator("[data-bookmark-storage-warning]").textContent() ?? "", /已读状态仅本次会话有效/);
 });

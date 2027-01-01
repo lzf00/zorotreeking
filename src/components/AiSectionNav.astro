@@ -1,6 +1,7 @@
 ---
 import { pathWithLang, getLangFromUrl } from "@/i18n/ui";
 import { availableAiSectionItems } from "@/lib/ai-section-items";
+import AiIcon from "@/components/AiIcon.astro";
 
 type Props = {
   variant: "desktop" | "rail" | "mobile";
@@ -17,19 +18,6 @@ const mobileItems = sectionItems.filter((item) => isMobileItem(item.id));
 const contentItems = sectionItems.filter((item) => item.group === "content" && (!overflow || !isMobileItem(item.id)));
 const toolItems = sectionItems.filter((item) => item.group === "tools");
 const navLabel = lang === "zh" ? "AI 学习板块" : "AI learning section";
-const icons: Record<string, string[]> = {
-  featured: ["m3 10.5 9-7.5 9 7.5", "M5 9.5V21h14V9.5", "M9 21v-7h6v7"],
-  all: ["M4 6h16", "M4 12h16", "M4 18h16"],
-  digest: ["M5 3h14v18H5z", "M8 7h8", "M8 11h8", "M8 15h5"],
-  topics: ["M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z", "M3 12h18", "M12 3c3 3.5 3 14.5 0 18", "M12 3c-3 3.5-3 14.5 0 18"],
-  starred: ["m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"],
-  models: ["M8 8h8v8H8z", "M4 10V6a2 2 0 0 1 2-2h4", "M14 4h4a2 2 0 0 1 2 2v4", "M20 14v4a2 2 0 0 1-2 2h-4", "M10 20H6a2 2 0 0 1-2-2v-4"],
-  free: ["M4 8h16v12H4z", "M2 8h20V5H2z", "M12 5v15", "M8 5c-2 0-3-1-3-2s1-2 2-2c2 0 5 4 5 4", "M16 5c2 0 3-1 3-2s-1-2-2-2c-2 0-5 4-5 4"],
-  events: ["M4 5h16v16H4z", "M8 3v4", "M16 3v4", "M4 10h16", "M8 14h2", "M14 14h2", "M8 18h2"],
-  agent: ["m8 8-4 4 4 4", "m16 8 4 4-4 4", "m14 4-4 16"],
-  about: ["M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z", "M12 11v6", "M12 7h.01"],
-  changelog: ["M3 12a9 9 0 1 0 3-6.7", "M3 4v6h6", "M12 7v5l3 2"],
-};
 ---
 
 {variant === "mobile" ? (
@@ -46,9 +34,7 @@ const icons: Record<string, string[]> = {
               aria-current={active(path) ? "page" : undefined}
               class:list={[active(path) ? "is-active" : undefined]}
             >
-              <svg class="ai-section-nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                {icons[id]?.map((d) => <path d={d} />)}
-              </svg>
+              <AiIcon id={id} />
               <span class="ai-section-nav__label">{label}</span>
             </a>
           </li>
@@ -71,9 +57,7 @@ const icons: Record<string, string[]> = {
               aria-current={active(path) ? "page" : undefined}
               class:list={[active(path) ? "is-active" : undefined]}
             >
-              <svg class="ai-section-nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                {icons[id]?.map((d) => <path d={d} />)}
-              </svg>
+              <AiIcon id={id} />
               <span class="ai-section-nav__label">{label}</span>
             </a>
           </li>
@@ -94,18 +78,14 @@ const icons: Record<string, string[]> = {
                 aria-current={active(path) ? "page" : undefined}
                 class:list={[active(path) ? "is-active" : undefined]}
               >
-                <svg class="ai-section-nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                  {icons[id]?.map((d) => <path d={d} />)}
-                </svg>
+                <AiIcon id={id} />
                 <span class="ai-section-nav__label">{label}</span>
               </a>
             </li>
             {id === "about" && (
               <li>
                 <a href="/changelog/">
-                  <svg class="ai-section-nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                    {icons.changelog.map((d) => <path d={d} />)}
-                  </svg>
+                  <AiIcon id="changelog" />
                   <span class="ai-section-nav__label">{lang === "zh" ? "全站更新日志（中文）" : "Sitewide changelog (Chinese)"}</span>
                 </a>
               </li>

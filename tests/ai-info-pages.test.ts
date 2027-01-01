@@ -191,6 +191,24 @@ test("中英文章只统一外壳和元信息，MDX 与文章工具保持原路�
   }
 });
 
+test("全部动态、收藏、主题和实体也统一使用 AiPageHeader", async () => {
+  for (const path of [
+    "src/pages/ai/all/[...page].astro",
+    "src/pages/en/ai/all/[...page].astro",
+    "src/pages/ai/starred.astro",
+    "src/pages/en/ai/starred.astro",
+    "src/pages/ai/topic/[slug].astro",
+    "src/pages/en/ai/topic/[slug].astro",
+    "src/pages/ai/entity/[slug].astro",
+    "src/pages/en/ai/entity/[slug].astro",
+  ]) {
+    const source = await read(path);
+    assert.match(source, /import AiPageHeader from "@\/components\/AiPageHeader\.astro"/, path);
+    assert.match(source, /<AiPageHeader/, path);
+    assert.doesNotMatch(source, /text-5xl sm:text-6xl/, path);
+  }
+});
+
 test("中英 about 页头直接展示当前 aiIndex.meta 三组真实计数", async () => {
   for (const [path, visibleCopy] of [
     ["src/pages/ai/about.astro", "统计直接读取当前索引"],

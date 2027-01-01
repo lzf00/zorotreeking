@@ -70,8 +70,8 @@ test("one availability-filtered registry drives all variants and the mobile over
   assert.match(nav, /MOBILE_ITEM_IDS\.includes/);
   assert.match(nav, /overflow/);
   assert.match(nav, /aria-current=\{active\(path\) \? "page" : undefined\}/);
-  assert.match(nav, /<svg/);
-  assert.match(nav, /aria-hidden="true"/);
+  assert.match(nav, /import AiIcon from "@\/components\/AiIcon\.astro"/);
+  assert.match(await read("src/components/AiIcon.astro"), /aria-hidden="true"/);
   assert.doesNotMatch(stripComments(nav), /from ["'](?:lucide|@iconify|react-icons|heroicons)/);
 });
 
@@ -144,6 +144,27 @@ test("mobile dock has five links and more lives only in the enhanced top toolbar
   assert.match(shell, /mobileToolbar\.hidden = false/);
   assert.match(css, /\.ai-workspace--enhanced \.ai-mobile-toolbar\s*{[^}]*display:\s*flex/s);
   assert.match(css, /\.ai-workspace--enhanced \.ai-section-mobile\s*{[^}]*display:\s*none/s);
+});
+
+test("AI mobile assistant stays in the toolbar or document flow instead of covering content", async () => {
+  const launcher = await read("src/components/ChatLauncher.astro");
+  assert.match(launcher, /ai-mobile-toolbar/);
+  assert.match(launcher, /appendChild\(launcher\)/);
+  assert.match(launcher, /position:\s*static\s*!important/);
+  assert.match(launcher, /ai-section-route/);
+});
+
+test("navigation icons stay lightweight without duplicated SVG markup", async () => {
+  const [shell, nav, icon] = await Promise.all([
+    read("src/components/AiSectionShell.astro"),
+    read("src/components/AiSectionNav.astro"),
+    read("src/components/AiIcon.astro"),
+  ]);
+  assert.doesNotMatch(stripComments(shell), /AiSectionIcons/);
+  assert.match(nav, /import AiIcon from "@\/components\/AiIcon\.astro"/);
+  assert.match(icon, /const glyphs/);
+  assert.doesNotMatch(stripComments(icon), /<svg|<symbol/);
+  assert.match(icon, /aria-hidden="true"/);
 });
 
 test("page header exposes title, description, stats and an optional primary action", async () => {

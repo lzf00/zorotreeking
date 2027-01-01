@@ -64,7 +64,7 @@ test("共享外壳使用桌面侧栏、平板图标轨、原生手机折叠和�
   assert.match(css, /\.ai-section-mobile summary\s*\{[^}]*min-height:\s*44px/s);
   assert.match(css, /@media \(min-width:\s*941px\)/);
   assert.match(css, /@media \(min-width:\s*700px\) and \(max-width:\s*940px\)/);
-  assert.doesNotMatch(shell + nav, /\sid=["{]/, "两套导航不能生成重复 ID");
+  assert.doesNotMatch(shell + nav, /<[a-z][^>]*\sid="[^"]+"/, "两套导航不能生成重复的静态 DOM ID");
 });
 
 test("手机折叠只增强自身并支持 Escape、外部点击和 reduced motion", async () => {

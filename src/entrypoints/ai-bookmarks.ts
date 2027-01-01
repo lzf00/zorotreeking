@@ -9,6 +9,7 @@ import {
 import type { BookmarkImportResult } from "@/lib/ai-bookmark-transfer";
 import { siteDateString } from "@/lib/site-date";
 import { createFeedItem } from "@/lib/ai-feed-dom";
+import { loadReadIds, markRead, normalizeReadIds, saveReadIds } from "@/lib/ai-read-store";
 export { MAX_BOOKMARKS, normalizeBookmarks, toggleBookmark } from "@/lib/ai-bookmark-store";
 export type { Bookmark } from "@/lib/ai-bookmark-store";
 
@@ -37,6 +38,8 @@ export function mountAiBookmarks(): void {
         clearConfirm: "确定清空当前浏览器里的全部收藏吗？此操作无法撤销。",
         corrupted: "部分收藏数据无法读取，已忽略损坏内容；其他收藏仍可使用。",
         sessionOnly: "浏览器存储不可用，收藏仅本次会话有效。",
+        readCorrupted: "部分已读记录无法读取，已忽略损坏内容。",
+        readSessionOnly: "浏览器存储不可用，已读状态仅本次会话有效。",
         imported: (counts: ImportSummary) => `导入完成：新增 ${counts.added}，更新 ${counts.updated}，未变更 ${counts.unchanged}，无效 ${counts.invalid}，容量未保存 ${counts.capDropped}。${counts.capDropped > 0 ? "有合法条目未保存：已达 200 条上限。" : ""}`,
         importMalformed: "导入失败：JSON 已损坏或文件格式不正确。",
         importWrongVersion: "导入失败：备份版本不受支持。",
@@ -53,6 +56,8 @@ export function mountAiBookmarks(): void {
         clearConfirm: "Clear every bookmark saved in this browser? This cannot be undone.",
         corrupted: "Some saved data could not be read. Damaged entries were ignored; other bookmarks still work.",
         sessionOnly: "Browser storage is unavailable. Bookmarks are valid for this session only.",
+        readCorrupted: "Some read history was damaged and has been ignored.",
+        readSessionOnly: "Browser storage is unavailable. Read history is valid for this session only.",
         imported: (counts: ImportSummary) => `Import complete: ${counts.added} added, ${counts.updated} updated, ${counts.unchanged} unchanged, ${counts.invalid} invalid, ${counts.capDropped} not saved (capacity).${counts.capDropped > 0 ? " Some valid items were not saved because the 200-item limit was reached." : ""}`,
         importMalformed: "Import failed: the JSON is malformed or the file structure is invalid.",
         importWrongVersion: "Import failed: this backup version is not supported.",
@@ -63,6 +68,9 @@ export function mountAiBookmarks(): void {
 
   let bookmarks: Bookmark[] = [];
   let warning = "";
+  let readWarning = "";
+  let readStorage: Storage | null = null;
+  let readIds = new Set<string>();
 
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
@@ -83,6 +91,16 @@ export function mountAiBookmarks(): void {
     warning = copy.sessionOnly;
   }
 
+  try {
+    readStorage = window.localStorage;
+    const stored = loadReadIds(readStorage);
+    readIds = new Set(stored.ids);
+    if (stored.status === "corrupted") readWarning = copy.readCorrupted;
+    if (stored.status === "unavailable") readWarning = copy.readSessionOnly;
+  } catch {
+    readWarning = copy.readSessionOnly;
+  }
+
   const list = document.querySelector<HTMLUListElement>("[data-bookmark-list]");
   const count = document.querySelector<HTMLElement>("[data-bookmark-count]");
   const empty = document.querySelector<HTMLElement>("[data-bookmark-empty]");
@@ -95,8 +113,9 @@ export function mountAiBookmarks(): void {
 
   const showWarning = () => {
     for (const outlet of document.querySelectorAll<HTMLElement>("[data-bookmark-storage-warning]")) {
-      outlet.textContent = warning;
-      outlet.hidden = !warning;
+      const message = [warning, readWarning].filter(Boolean).join(" ");
+      outlet.textContent = message;
+      outlet.hidden = !message;
     }
   };
 
@@ -108,6 +127,13 @@ export function mountAiBookmarks(): void {
       button.hidden = false;
       button.setAttribute("aria-pressed", saved ? "true" : "false");
       button.textContent = saved ? copy.saved : copy.save;
+    }
+  };
+
+  const syncReadState = () => {
+    if (!list) return;
+    for (const row of list.querySelectorAll<HTMLLIElement>("li[data-id][data-read]")) {
+      row.dataset.read = readIds.has(row.dataset.id ?? "") ? "true" : "false";
     }
   };
 
@@ -152,6 +178,7 @@ export function mountAiBookmarks(): void {
       empty.hidden = bookmarks.length > 0;
     }
     if (clear) clear.hidden = bookmarks.length === 0;
+    syncReadState();
   };
 
   const sync = () => {
@@ -214,6 +241,25 @@ export function mountAiBookmarks(): void {
 
   list?.addEventListener("click", (event) => {
     if (!(event.target instanceof Element)) return;
+    const titleLink = event.target.closest<HTMLAnchorElement>("a.ai-feed-title");
+    const titleRow = titleLink?.closest<HTMLLIElement>("li[data-id]");
+    if (titleLink && titleRow && list.contains(titleRow)) {
+      const id = titleRow.dataset.id?.trim() ?? "";
+      if (!id) return;
+      if (readStorage) {
+        const latest = loadReadIds(readStorage);
+        readIds = new Set(normalizeReadIds({ version: 1, ids: [...readIds, ...latest.ids] }));
+        if (latest.status === "corrupted") readWarning = copy.readCorrupted;
+        if (latest.status === "unavailable") readWarning = copy.readSessionOnly;
+      }
+      const next = markRead([...readIds], id);
+      readIds = new Set(next);
+      if (readStorage && saveReadIds(readStorage, next)) readWarning = "";
+      else readWarning = copy.readSessionOnly;
+      syncReadState();
+      showWarning();
+      return;
+    }
     const removeButton = event.target.closest<HTMLButtonElement>("[data-bookmark-remove]");
     if (!removeButton || !list.contains(removeButton)) return;
     const index = bookmarks.findIndex((entry) => entry.id === removeButton.dataset.bookmarkRemove);

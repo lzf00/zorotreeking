@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import AiBookmarkTransferControls from "@/components/AiBookmarkTransferControls.astro";
+import AiPageHeader from "@/components/AiPageHeader.astro";
 ---
 
 <BaseLayout
@@ -11,15 +12,7 @@ import AiBookmarkTransferControls from "@/components/AiBookmarkTransferControls.
   pagefindIgnore={true}
 >
   <article class="max-w-3xl mx-auto px-5 pt-12 sm:pt-16 pb-24">
-    <header class="mb-8">
-      <h1 class="font-serif text-5xl sm:text-6xl leading-[0.95] tracking-tight text-section-ai">收藏与稍后读</h1>
-      <p class="mt-4 leading-relaxed text-[var(--text-secondary)]">
-        最多保存 200 条，仅存在当前浏览器，不同步到其他设备，也不会上传到服务器。
-      </p>
-      <p class="mt-4 text-sm">
-        <a data-bookmark-all href="/ai/all/" class="underline decoration-[var(--border)] hover:decoration-current">浏览全部 AI 动态 →</a>
-      </p>
-    </header>
+    <AiPageHeader title="收藏与稍后读" description="最多保存 200 条，仅存在当前浏览器，不同步到其他设备，也不会上传到服务器。" actionHref="/ai/all/" actionLabel="浏览全部 AI 动态 →" />
 
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
       <p data-bookmark-count aria-live="polite" class="text-sm text-[var(--text-secondary)]">0 条收藏 · 仅保存在当前浏览器</p>

@@ -1,0 +1,36 @@
+---
+const glyphs: Record<string, string> = {
+  featured: "⌂",
+  all: "≡",
+  digest: "▤",
+  topics: "◉",
+  starred: "☆",
+  models: "▥",
+  free: "◇",
+  events: "◈",
+  agent: "</>",
+  about: "ⓘ",
+  more: "⋯",
+  changelog: "↻",
+};
+type Props = { id: string };
+const { id } = Astro.props;
+const glyph = glyphs[id] ?? "·";
+---
+
+<span class="ai-section-nav__icon" aria-hidden="true">{glyph}</span>
+
+<style>
+  .ai-section-nav__icon {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 1.15rem;
+    min-width: 1.15rem;
+    height: 1.15rem;
+    font-family: ui-monospace, "JetBrains Mono", monospace;
+    font-size: 0.95rem;
+    line-height: 1;
+    text-align: center;
+  }
+</style>

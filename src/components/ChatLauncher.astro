@@ -25,9 +25,24 @@ const loadingText = lang === "zh" ? "正在加载 AI 助手…" : "Loading AI as
   <Fragment set:html={zoroChibiIcon(56)} />
 </button>
 
+<style>
+  /* AI 手机页不把助手固定在阅读内容上；增强后由脚本移入顶部工具栏。 */
+  :global(.ai-section-route) #ai-chat-launcher {
+    position: static !important;
+  }
+</style>
+
 <script>
   const launcher = document.getElementById("ai-chat-launcher") as HTMLButtonElement | null;
   if (launcher) {
+    if (document.body.classList.contains("ai-section-route") && window.matchMedia("(max-width: 699px)").matches) {
+      const toolbar = document.querySelector(".ai-mobile-toolbar");
+      if (toolbar) {
+        toolbar.appendChild(launcher);
+        launcher.style.position = "static";
+      }
+    }
+
     launcher.addEventListener(
       "click",
       async () => {
