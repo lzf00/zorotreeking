@@ -206,8 +206,10 @@ jobs:
             grep -E "^(not ok|# fail)|^  (error|expected|actual|operator):" /tmp/unit-tests.log | head -60 || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          grep -E "^not ok" /tmp/unit-tests.log | head -10 | while IFS= read -r line; do
-            echo "::error title=测试失败::${line#not ok }"
+          # 注解同时带上失败断言，避免公开页面只剩文件名、拿不到 expected/actual。
+          # 限制总行数，避免把整个测试日志或环境信息刷进公开页面。
+          grep -E -A 12 "^not ok" /tmp/unit-tests.log | head -80 | while IFS= read -r line; do
+            echo "::error title=测试失败::${line}"
           done
           tail -40 /tmp/unit-tests.log
           exit 1
