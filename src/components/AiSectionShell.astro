@@ -1,5 +1,4 @@
 ---
-import "@/styles/ai-workspace.css";
 import AiSectionNav from "@/components/AiSectionNav.astro";
 import { getLangFromUrl } from "@/i18n/ui";
 import { currentAiSectionItem } from "@/lib/ai-section-items";
@@ -16,11 +15,9 @@ const moreDialogLabel = lang === "zh" ? "更多 AI 学习导航" : "More AI lear
 const closeLabel = lang === "zh" ? "关闭更多导航" : "Close more navigation";
 ---
 
+<Fragment slot="head"><link rel="stylesheet" href="/styles/ai-workspace.css" /></Fragment>
+
 <div class="ai-section-shell ai-workspace">
-  <details class="ai-section-mobile">
-    <summary>{summaryLabel}</summary>
-    <AiSectionNav variant="desktop" />
-  </details>
   <div class="ai-mobile-toolbar" data-ai-mobile-toolbar hidden>
     <span class="ai-mobile-toolbar__current">{summaryLabel}</span>
     <button
@@ -39,8 +36,12 @@ const closeLabel = lang === "zh" ? "关闭更多导航" : "Close more navigation
     </button>
   </div>
   <div class="ai-section-grid">
-    <aside class="ai-section-sidebar ai-section-sidebar--desktop" data-ai-desktop-nav><AiSectionNav variant="desktop" /></aside>
-    <aside class="ai-section-sidebar ai-section-sidebar--rail" data-ai-rail-nav><AiSectionNav variant="rail" /></aside>
+    <details class="ai-section-mobile">
+      <summary>{summaryLabel}</summary>
+      <aside class="ai-section-sidebar ai-section-sidebar--desktop ai-section-sidebar--rail" data-ai-desktop-nav data-ai-rail-nav>
+        <AiSectionNav variant="desktop" />
+      </aside>
+    </details>
     <div class="ai-section-content">
       <p data-bookmark-storage-warning hidden role="status" aria-live="polite" class="mx-5 mt-4 rounded-lg border border-[var(--border)] bg-[var(--bg-soft)] p-3 text-sm text-[var(--text-secondary)]"></p>
       <slot />
@@ -56,7 +57,7 @@ const closeLabel = lang === "zh" ? "关闭更多导航" : "Close more navigation
         <span aria-hidden="true">×</span>
       </button>
     </div>
-    <AiSectionNav variant="desktop" overflow />
+    <div data-ai-more-content></div>
   </dialog>
 </div>
 
@@ -95,12 +96,16 @@ const closeLabel = lang === "zh" ? "关闭更多导航" : "Close more navigation
     const dialog = workspace.querySelector<HTMLDialogElement>("[data-ai-more-dialog]");
     const openButton = workspace.querySelector<HTMLButtonElement>("[data-ai-more-open]");
     const closeButton = workspace.querySelector<HTMLButtonElement>("[data-ai-more-close]");
+    const dialogContent = dialog?.querySelector<HTMLElement>("[data-ai-more-content]");
+    const sidebar = workspace.querySelector<HTMLElement>(".ai-section-sidebar");
+    const sidebarNav = sidebar?.querySelector<HTMLElement>("nav");
     if (!mobileToolbar || !mobileDock || !dialog || !openButton || typeof dialog.showModal !== "function") continue;
 
     workspace.classList.add("ai-workspace--enhanced");
     mobileToolbar.hidden = false;
     mobileDock.hidden = false;
     openButton.addEventListener("click", () => {
+      if (dialogContent && sidebarNav) dialogContent.appendChild(sidebarNav);
       dialog.showModal();
     });
     closeButton?.addEventListener("click", () => dialog.close());
@@ -108,6 +113,7 @@ const closeLabel = lang === "zh" ? "关闭更多导航" : "Close more navigation
       if (event.target === dialog) dialog.close();
     });
     dialog.addEventListener("close", () => {
+      if (sidebar && sidebarNav) sidebar.appendChild(sidebarNav);
       openButton.focus();
     });
     if (dialog.querySelector('a[aria-current="page"]')) {

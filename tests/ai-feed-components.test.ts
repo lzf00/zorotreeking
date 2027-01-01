@@ -36,6 +36,7 @@ test("feed item keeps canonical id, language and bookmark contract", async () =>
   assert.match(item, /target="_blank"/);
   assert.match(item, /rel="noopener noreferrer"/);
   assert.match(item, /pathWithLang\(`\/ai\/digest-\$\{item\.d\}`, lang\)/);
+  assert.match(item, /slice\(0, 180\)/, "卡片摘要必须服务端截断，索引全文仍用于检索");
 });
 
 test("feed item maps topic slugs to localized labels and featured filters empty English picks", async () => {
@@ -111,6 +112,10 @@ test("topic, entity and all-items routes retain the shared list and 48-item pagi
     const source = await read(path);
     assert.match(source, /AiItemList/);
     if (path.includes("/all/")) assert.match(source, /pageSize:\s*48/);
+    if (path.includes("/topic/") || path.includes("/entity/")) {
+      assert.match(source, /limit=\{48\}/, `${path} 应与其他资讯页一样限制为48条`);
+      assert.match(source, /AiItemList/);
+    }
   }
 });
 
@@ -130,7 +135,7 @@ test("digest archives use compact timelines with real optional thumbnails and re
 });
 
 test("desktop cards and mobile compact rows have distinct scoped CSS", async () => {
-  const css = await read("src/styles/ai-workspace.css");
+  const css = await read("public/styles/ai-workspace.css");
   assert.match(css, /\.ai-workspace \.ai-feed-item\s*\{/);
   assert.match(css, /\.ai-workspace \.ai-feed-card\s*\{/);
   assert.match(css, /\.ai-workspace \.ai-feed-rail\s*\{\s*display:\s*none/s);

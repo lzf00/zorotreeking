@@ -19,7 +19,8 @@ export type AiFeedEntry = {
 
 type Props = { item: AiFeedEntry; lang: Lang };
 const { item, lang } = Astro.props;
-const summary = lang === "zh" ? item.summary : (item.summaryEn ?? "");
+const rawSummary = lang === "zh" ? item.summary : (item.summaryEn ?? "");
+const summary = rawSummary && rawSummary.length > 180 ? `${rawSummary.slice(0, 180).trimEnd()}…` : rawSummary;
 const topic = item.topic ? aiIndex.topics.find((entry) => entry.slug === item.topic) : undefined;
 const topicLabel = topic ? (lang === "zh" ? topic.zh : topic.en) : item.topic;
 ---

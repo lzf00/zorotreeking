@@ -52,7 +52,7 @@ test("真实资源组件复用数据卡与网格且不牺牲表格、核验、�
   assert.match(transfer, /data-bookmark-export/);
   assert.match(transfer, /data-bookmark-import/);
 
-  const css = await read("src/styles/ai-workspace.css");
+  const css = await read("public/styles/ai-workspace.css");
   assert.match(css, /\.ai-workspace \.ai-data-card\s*\{/);
   assert.match(css, /\.ai-workspace \.ai-data-grid\s*\{/);
   assert.match(css, /\.ai-workspace \.ai-document\s*\{/);

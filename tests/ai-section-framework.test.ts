@@ -19,7 +19,7 @@ test("板块导航分组、当前页状态和交互目标可访问", async () =>
   const [nav, registry, css] = await Promise.all([
     read("src/components/AiSectionNav.astro"),
     read("src/lib/ai-section-items.ts"),
-    read("src/styles/ai-workspace.css"),
+    read("public/styles/ai-workspace.css"),
   ]);
   assert.match(nav, /Astro\.url\.pathname/);
   assert.match(nav, /aria-current=\{active\(path\) \? "page" : undefined\}/);
@@ -50,7 +50,7 @@ test("共享外壳使用桌面侧栏、平板图标轨、原生手机折叠和�
   const [shell, nav, css] = await Promise.all([
     read("src/components/AiSectionShell.astro"),
     read("src/components/AiSectionNav.astro"),
-    read("src/styles/ai-workspace.css"),
+    read("public/styles/ai-workspace.css"),
   ]);
   assert.match(shell, /<details class="ai-section-mobile">/);
   assert.match(shell, /<summary>\{summaryLabel\}<\/summary>/);
@@ -70,7 +70,7 @@ test("共享外壳使用桌面侧栏、平板图标轨、原生手机折叠和�
 test("手机折叠只增强自身并支持 Escape、外部点击和 reduced motion", async () => {
   const [shell, css] = await Promise.all([
     read("src/components/AiSectionShell.astro"),
-    read("src/styles/ai-workspace.css"),
+    read("public/styles/ai-workspace.css"),
   ]);
   assert.match(shell, /querySelectorAll<HTMLDetailsElement>\("\.ai-section-mobile"\)/);
   assert.match(shell, /addEventListener\("toggle", syncMobileNav\)/);

@@ -317,7 +317,7 @@ test("home, all, topic and entity routes mount the same progressive search in bo
 });
 
 test("filter styles retain mobile dialog, desktop layout and hidden-state behavior", async () => {
-  const css = await read("src/styles/ai-workspace.css");
+  const css = await read("public/styles/ai-workspace.css");
   assert.match(css, /\.ai-workspace \.ai-filter-dialog/);
   assert.match(css, /\.ai-workspace \.ai-filter-form\[hidden\]/);
   assert.match(css, /\.ai-workspace \.ai-filter-results\[hidden\]/);
@@ -327,7 +327,7 @@ test("filter styles retain mobile dialog, desktop layout and hidden-state behavi
 });
 
 test("read titles and summaries use semantic colors instead of low-contrast opacity", async () => {
-  const css = await read("src/styles/ai-workspace.css");
+  const css = await read("public/styles/ai-workspace.css");
   const readRule = css.match(/\.ai-workspace \.ai-feed-item\[data-read="true"\][\s\S]*?\{[^}]*\}/)?.[0] ?? "";
   assert.ok(readRule);
   assert.doesNotMatch(readRule, /opacity:\s*0\.58/);

@@ -6,7 +6,7 @@ import { stripComments } from "./lib/source-text";
 const read = (path: string) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 
 test("AI workspace owns light and dark tokens without a global body reset", async () => {
-  const css = await read("src/styles/ai-workspace.css");
+  const css = await read("public/styles/ai-workspace.css");
   assert.match(css, /\.ai-workspace\s*{/);
   for (const [token, value] of Object.entries({
     "--ai-bg": "#FAF9F6",
@@ -41,16 +41,17 @@ test("AI workspace owns light and dark tokens without a global body reset", asyn
 test("shell mounts real desktop, rail and mobile navigation at the specified breakpoints", async () => {
   const [shell, css] = await Promise.all([
     read("src/components/AiSectionShell.astro"),
-    read("src/styles/ai-workspace.css"),
+    read("public/styles/ai-workspace.css"),
   ]);
-  assert.match(shell, /import "@\/styles\/ai-workspace\.css"/);
+  assert.match(shell, /<Fragment slot="head"><link rel="stylesheet" href="\/styles\/ai-workspace\.css" \/><\/Fragment>/);
+  assert.doesNotMatch(stripComments(shell), /import "@\/styles\/ai-workspace\.css"/);
   assert.match(shell, /class="ai-section-shell ai-workspace"/);
   assert.match(shell, /data-ai-desktop-nav/);
   assert.match(shell, /data-ai-rail-nav/);
   assert.match(shell, /data-ai-mobile-nav/);
   assert.match(shell, /data-ai-more-dialog/);
   assert.match(shell, /<AiSectionNav variant="desktop" \/>/);
-  assert.match(shell, /<AiSectionNav variant="rail" \/>/);
+  assert.match(shell, /data-ai-desktop-nav data-ai-rail-nav/);
   assert.match(shell, /<AiSectionNav variant="mobile" \/>/);
   assert.match(shell, /<details class="ai-section-mobile">/);
   assert.match(css, /@media \(min-width: 941px\)/);
@@ -60,6 +61,15 @@ test("shell mounts real desktop, rail and mobile navigation at the specified bre
   assert.match(css, /grid-template-columns:\s*64px minmax\(0, 1fr\)/);
   assert.match(css, /\.ai-mobile-dock\s*{[^}]*position:\s*fixed/s);
   assert.match(css, /\.ai-mobile-dock\s*{[^}]*min-height:\s*50px/s);
+});
+
+test("desktop, rail and overflow share one navigation instance", async () => {
+  const shell = await read("src/components/AiSectionShell.astro");
+  assert.equal((shell.match(/<aside class="ai-section-sidebar/g) ?? []).length, 1, "桌面与平板只能有一个导航 aside");
+  assert.match(shell, /data-ai-more-content/);
+  assert.match(shell, /dialogContent\.appendChild\(sidebarNav\)/);
+  assert.match(shell, /sidebar\.appendChild\(sidebarNav\)/);
+  assert.doesNotMatch(stripComments(shell), /variant="desktop" overflow/);
 });
 
 test("one availability-filtered registry drives all variants and the mobile overflow", async () => {
@@ -108,7 +118,7 @@ test("AI mobile route keeps the launcher above the dock and compensates the exte
     read("src/layouts/BaseLayout.astro"),
     read("src/components/ChatLauncher.astro"),
     read("src/components/Footer.astro"),
-    read("src/styles/ai-workspace.css"),
+    read("public/styles/ai-workspace.css"),
   ]);
   assert.match(layout, /isAiSection \? "ai-section-route" : undefined/);
   assert.match(launcher, /bottom:var\(--ai-chat-launcher-bottom,20px\)/);
@@ -127,7 +137,7 @@ test("mobile dock has five links and more lives only in the enhanced top toolbar
   const [nav, shell, css] = await Promise.all([
     read("src/components/AiSectionNav.astro"),
     read("src/components/AiSectionShell.astro"),
-    read("src/styles/ai-workspace.css"),
+    read("public/styles/ai-workspace.css"),
   ]);
   const mobileStart = nav.indexOf('{variant === "mobile" ? (');
   const mobileEnd = nav.indexOf(") : (", mobileStart);
@@ -170,7 +180,7 @@ test("navigation icons stay lightweight without duplicated SVG markup", async ()
 test("page header exposes title, description, stats and an optional primary action", async () => {
   const [header, css] = await Promise.all([
     read("src/components/AiPageHeader.astro"),
-    read("src/styles/ai-workspace.css"),
+    read("public/styles/ai-workspace.css"),
   ]);
   for (const prop of ["title: string", "description?: string", "stats?: string", "actionHref?: string", "actionLabel?: string"]) {
     assert.ok(header.includes(prop), `AiPageHeader 缺少 ${prop}`);
