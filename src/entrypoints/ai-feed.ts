@@ -1,4 +1,5 @@
 import { createFeedItem } from "@/lib/ai-feed-dom";
+import { READ_STORAGE_KEY, loadReadIds, markRead, normalizeReadIds, saveReadIds } from "@/lib/ai-read-store";
 import {
   FEED_PAGE_SIZE,
   feedQueryString,
@@ -50,6 +51,8 @@ export function mountAiFeed(): void {
           empty: "没有找到匹配的动态，请调整关键词或筛选条件。",
           results: (total: number, shown: number) => `找到 ${total} 条结果，当前显示 ${shown} 条。`,
           more: (remaining: number) => `加载更多（剩余 ${remaining} 条）`,
+          corrupted: "部分已读记录无法读取，已忽略损坏内容。",
+          sessionOnly: "浏览器存储不可用，已读状态仅本次会话有效。",
         }
       : {
           loading: "Loading the search index…",
@@ -57,12 +60,39 @@ export function mountAiFeed(): void {
           empty: "No matching updates. Try another keyword or filter.",
           results: (total: number, shown: number) => `${total} results; showing ${shown}.`,
           more: (remaining: number) => `Load more (${remaining} remaining)`,
+          corrupted: "Some read history was damaged and has been ignored.",
+          sessionOnly: "Browser storage is unavailable. Read history is valid for this session only.",
         };
 
     let indexPromise: Promise<FeedRecord[]> | null = null;
     let currentResults: FeedRecord[] = [];
     let visibleCount = FEED_PAGE_SIZE;
     let runId = 0;
+    let readStorage: Storage | null = null;
+    let readIds = new Set<string>();
+    let storageNotice = "";
+    let statusMessage = "";
+
+    try {
+      readStorage = window.localStorage;
+      const stored = loadReadIds(readStorage);
+      readIds = new Set(stored.ids);
+      if (stored.status === "corrupted") storageNotice = copy.corrupted;
+      if (stored.status === "unavailable") storageNotice = copy.sessionOnly;
+    } catch {
+      storageNotice = copy.sessionOnly;
+    }
+
+    const setStatus = (message = statusMessage) => {
+      statusMessage = message;
+      status.textContent = [statusMessage, storageNotice].filter(Boolean).join(" ");
+    };
+
+    const syncReadState = () => {
+      for (const row of document.querySelectorAll<HTMLLIElement>("li[data-id][data-read]")) {
+        row.dataset.read = readIds.has(row.dataset.id ?? "") ? "true" : "false";
+      }
+    };
 
     async function loadFeedItems(): Promise<FeedRecord[]> {
       const response = await fetch("/ai/feed-index.json");
@@ -167,10 +197,11 @@ export function mountAiFeed(): void {
       }
 
       const shown = Math.min(visibleCount, currentResults.length);
-      status.textContent = currentResults.length === 0 ? copy.empty : copy.results(currentResults.length, shown);
+      setStatus(currentResults.length === 0 ? copy.empty : copy.results(currentResults.length, shown));
       const remaining = Math.max(0, currentResults.length - shown);
       moreButton.hidden = remaining === 0;
       moreButton.textContent = copy.more(remaining);
+      syncReadState();
       document.dispatchEvent(new CustomEvent("ai:feed-rendered"));
     };
 
@@ -179,15 +210,14 @@ export function mountAiFeed(): void {
       const query = queryFromControls();
       if (updateUrl) writeUrl(query);
       visibleCount = FEED_PAGE_SIZE;
-      status.textContent = copy.loading;
+      setStatus(copy.loading);
       try {
         const indexItems = await getFeedItems();
         if (thisRun !== runId) return;
         const languageItems = lang === "en"
           ? indexItems.filter((item) => Boolean(item.titleEn?.trim()))
           : indexItems;
-        // Task 5 supplies persisted read IDs. This task deliberately owns no read store.
-        currentResults = filterFeedItems(languageItems, query, new Set(), { entity: entity || undefined });
+        currentResults = filterFeedItems(languageItems, query, readIds, { entity: entity || undefined });
         defaultContent.hidden = true;
         resultRoot.hidden = false;
         renderResults();
@@ -197,7 +227,7 @@ export function mountAiFeed(): void {
         defaultContent.hidden = false;
         resultRoot.hidden = true;
         moreButton.hidden = true;
-        status.textContent = copy.error;
+        setStatus(copy.error);
       }
     };
 
@@ -207,7 +237,8 @@ export function mountAiFeed(): void {
       defaultContent.hidden = false;
       resultRoot.hidden = true;
       moreButton.hidden = true;
-      status.textContent = "";
+      setStatus("");
+      syncReadState();
       if (clearUrl) writeUrl(EMPTY_QUERY);
     };
 
@@ -225,6 +256,58 @@ export function mountAiFeed(): void {
     moreButton.addEventListener("click", () => {
       visibleCount += FEED_PAGE_SIZE;
       renderResults();
+    });
+
+    document.addEventListener("click", (event) => {
+      if (!(event.target instanceof Element)) return;
+      const link = event.target.closest<HTMLAnchorElement>("a.ai-feed-title[href]");
+      const row = link?.closest<HTMLLIElement>("li[data-id]");
+      const id = row?.dataset.id?.trim();
+      if (!row || !id) return;
+
+      if (readStorage) {
+        const latest = loadReadIds(readStorage);
+        readIds = new Set(normalizeReadIds({ version: 1, ids: [...readIds, ...latest.ids] }));
+        if (latest.status === "corrupted") storageNotice = copy.corrupted;
+        if (latest.status === "unavailable") storageNotice = copy.sessionOnly;
+      }
+
+      const dynamicRows = unread.checked && !resultRoot.hidden
+        ? Array.from(resultRoot.querySelectorAll<HTMLLIElement>(".ai-feed-item"))
+        : [];
+      const currentIndex = dynamicRows.indexOf(row);
+      const remainingRows = dynamicRows.filter((candidate) => {
+        const candidateId = candidate.dataset.id ?? "";
+        return candidate !== row && !readIds.has(candidateId);
+      });
+      const nextRow = remainingRows.find((candidate) => dynamicRows.indexOf(candidate) > currentIndex) ?? remainingRows[0];
+      const nextFocusId = nextRow?.dataset.id ?? "";
+      const next = markRead([...readIds], id);
+      readIds = new Set(next);
+      if (readStorage && saveReadIds(readStorage, next)) storageNotice = "";
+      else storageNotice = copy.sessionOnly;
+      syncReadState();
+      setStatus();
+      if (unread.checked && !resultRoot.hidden) {
+        void activate(false).then(() => {
+          const nextLink = nextFocusId
+            ? resultRoot.querySelector<HTMLAnchorElement>(`[data-id="${CSS.escape(nextFocusId)}"] a.ai-feed-title`)
+            : null;
+          (nextLink ?? search).focus();
+        });
+      }
+    });
+
+    window.addEventListener("storage", (event) => {
+      if (event.key !== READ_STORAGE_KEY || !readStorage) return;
+      const latest = loadReadIds(readStorage);
+      readIds = new Set(latest.ids);
+      storageNotice = latest.status === "corrupted"
+        ? copy.corrupted
+        : latest.status === "unavailable" ? copy.sessionOnly : "";
+      syncReadState();
+      setStatus();
+      if (unread.checked && !resultRoot.hidden) void activate(false);
     });
 
     openButton.addEventListener("click", openFilters);
@@ -270,6 +353,8 @@ export function mountAiFeed(): void {
     form.hidden = false;
     openButton.hidden = false;
     syncDialogLayout();
+    syncReadState();
+    setStatus();
     const initialParams = new URLSearchParams(window.location.search);
     if (hasFeedParams(initialParams)) {
       const initialQuery = normalizeFeedQuery(initialParams);

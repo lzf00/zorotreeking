@@ -259,7 +259,11 @@ test("browser entrypoint lazily fetches once and keeps SSR on failure or reset",
   assert.match(source, /event\.key === "\/"/);
   assert.match(source, /event\.key === "Escape"/);
   assert.match(source, /showModal/);
-  assert.doesNotMatch(source, /localStorage|ai-read-store/);
+  assert.match(source, /@\/lib\/ai-read-store/);
+  assert.match(source, /loadReadIds/);
+  assert.match(source, /markRead/);
+  assert.match(source, /saveReadIds/);
+  assert.doesNotMatch(source, /IntersectionObserver/);
   for (const path of [
     "src/components/AiFeaturedPanel.astro",
     ...localizedPages("all/[...page].astro"),

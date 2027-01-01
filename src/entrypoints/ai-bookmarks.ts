@@ -8,6 +8,7 @@ import {
 } from "@/lib/ai-bookmark-transfer";
 import type { BookmarkImportResult } from "@/lib/ai-bookmark-transfer";
 import { siteDateString } from "@/lib/site-date";
+import { createFeedItem } from "@/lib/ai-feed-dom";
 export { MAX_BOOKMARKS, normalizeBookmarks, toggleBookmark } from "@/lib/ai-bookmark-store";
 export type { Bookmark } from "@/lib/ai-bookmark-store";
 
@@ -87,7 +88,6 @@ export function mountAiBookmarks(): void {
   const empty = document.querySelector<HTMLElement>("[data-bookmark-empty]");
   const clear = document.querySelector<HTMLButtonElement>("[data-bookmark-clear]");
   const allLink = document.querySelector<HTMLAnchorElement>("[data-bookmark-all]");
-  const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-ai-bookmark]"));
   const exportButton = document.querySelector<HTMLButtonElement>("[data-bookmark-export]");
   const importButton = document.querySelector<HTMLButtonElement>("[data-bookmark-import]");
   const fileInput = document.querySelector<HTMLInputElement>("[data-bookmark-import-file]");
@@ -101,6 +101,7 @@ export function mountAiBookmarks(): void {
   };
 
   const syncButtons = () => {
+    const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-ai-bookmark]"));
     for (const button of buttons) {
       const id = button.closest<HTMLLIElement>("li[data-id]")?.dataset.id;
       const saved = bookmarks.some((entry) => entry.id === id);
@@ -120,29 +121,28 @@ export function mountAiBookmarks(): void {
     list.replaceChildren();
 
     for (const bookmark of bookmarks) {
-      const row = document.createElement("li");
-      row.className = "py-4 flex items-start justify-between gap-4";
-      row.dataset.id = bookmark.id;
-
-      const content = document.createElement("div");
-      content.className = "min-w-0 flex-1";
-      const link = document.createElement("a");
-      link.href = bookmark.url;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.className = "text-sm font-medium leading-snug break-words hover:text-section-ai transition-colors";
-      link.textContent = bookmark.title;
-      const meta = document.createElement("p");
-      meta.className = "mt-1 font-mono text-[11px] text-[var(--text-tertiary)]";
-      meta.textContent = [bookmark.date, bookmark.source, bookmark.topic].filter(Boolean).join(" · ");
-      content.append(link, meta);
+      const row = createFeedItem({
+        id: bookmark.id,
+        title: bookmark.title,
+        titleEn: bookmark.title,
+        url: bookmark.url,
+        source: bookmark.source,
+        date: bookmark.date,
+        topic: bookmark.topic ?? "",
+        topics: bookmark.topic ? [bookmark.topic] : [],
+        score: 0,
+        band: "ref",
+        digest: bookmark.date,
+      }, { lang: zh ? "zh" : "en", topicLabel: bookmark.topic });
+      row.classList.add("ai-bookmark-saved-item");
+      row.querySelector("[data-ai-bookmark-slot]")?.remove();
 
       const removeButton = document.createElement("button");
       removeButton.type = "button";
       removeButton.setAttribute("data-bookmark-remove", bookmark.id);
-      removeButton.className = "shrink-0 min-h-11 px-3 text-xs underline decoration-[var(--border)] hover:decoration-current";
+      removeButton.className = "ai-bookmark-remove shrink-0 min-h-11 px-3 text-xs underline decoration-[var(--border)] hover:decoration-current";
       removeButton.textContent = copy.remove;
-      row.append(content, removeButton);
+      row.querySelector(".ai-feed-card")?.append(removeButton);
       list.append(row);
     }
 
@@ -155,8 +155,8 @@ export function mountAiBookmarks(): void {
   };
 
   const sync = () => {
-    syncButtons();
     renderPage();
+    syncButtons();
     showWarning();
   };
 
@@ -187,28 +187,30 @@ export function mountAiBookmarks(): void {
     restoreFocus(context);
   };
 
-  for (const button of buttons) {
-    button.addEventListener("click", () => {
-      const row = button.closest<HTMLLIElement>("li[data-id]");
-      if (!row) return;
-      const link = row.querySelector<HTMLAnchorElement>("a[href]");
-      const id = row.dataset.id?.trim() ?? "";
-      const title = link?.textContent?.trim() ?? "";
-      const url = link?.href.trim() ?? "";
-      const source = row.querySelector<HTMLElement>(".ai-item-source")?.textContent?.trim() ?? "";
-      const date = row.querySelector<HTMLTimeElement>("time")?.dateTime.trim() ?? "";
-      if (!id || !title || !url || !source || !date) return;
-      commit(toggleBookmark(bookmarks, {
-        id,
-        title,
-        url,
-        source,
-        date,
-        topic: row.dataset.topic?.trim() || undefined,
-        savedAt: new Date().toISOString(),
-      }));
-    });
-  }
+  document.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest<HTMLButtonElement>("[data-ai-bookmark]");
+    const row = button?.closest<HTMLLIElement>("li[data-id]");
+    if (!row) return;
+    const link = row.querySelector<HTMLAnchorElement>("a[href]");
+    const id = row.dataset.id?.trim() ?? "";
+    const title = link?.textContent?.trim() ?? "";
+    const url = link?.href.trim() ?? "";
+    const source = row.querySelector<HTMLElement>(".ai-item-source")?.textContent?.trim() ?? "";
+    const date = row.querySelector<HTMLTimeElement>("time")?.dateTime.trim() ?? "";
+    if (!id || !title || !url || !source || !date) return;
+    const savedIndex = bookmarks.findIndex((entry) => entry.id === id);
+    commit(toggleBookmark(bookmarks, {
+      id,
+      title,
+      url,
+      source,
+      date,
+      topic: row.dataset.topic?.trim() || undefined,
+      savedAt: new Date().toISOString(),
+    }), list?.contains(row) && savedIndex >= 0 ? { type: "remove", index: savedIndex } : undefined);
+  });
+  document.addEventListener("ai:feed-rendered", syncButtons);
 
   list?.addEventListener("click", (event) => {
     if (!(event.target instanceof Element)) return;

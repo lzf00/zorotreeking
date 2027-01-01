@@ -193,6 +193,10 @@ test("挂载逻辑处理损坏存储、内存降级、按钮同步和收藏页�
   assert.match(source, /localStorage\.setItem/);
   assert.match(source, /仅本次会话有效/);
   assert.match(source, /querySelectorAll<HTMLButtonElement>\("\[data-ai-bookmark\]"\)/);
+  assert.match(source, /document\.addEventListener\("click"/);
+  assert.match(source, /document\.addEventListener\("ai:feed-rendered"/);
+  assert.match(source, /import \{ createFeedItem \} from "@\/lib\/ai-feed-dom"/);
+  assert.match(source, /createFeedItem\(/);
   assert.match(source, /closest<HTMLLIElement>\("li\[data-id\]"\)/);
   assert.match(source, /\.dateTime/);
   assert.match(source, /ai-item-source/);
@@ -204,7 +208,7 @@ test("挂载逻辑处理损坏存储、内存降级、按钮同步和收藏页�
   assert.match(source, /\[data-bookmark-remove\]/);
   assert.match(source, /\[data-bookmark-clear\]/);
   assert.match(source, /window\.confirm/);
-  assert.match(source, /noopener noreferrer/);
+  assert.match(await read("src/lib/ai-feed-dom.ts"), /noopener noreferrer/);
   assert.doesNotMatch(stripComments(source), /innerHTML/);
 
   const shell = await read("src/components/AiSectionShell.astro");
@@ -357,6 +361,30 @@ test("重复挂载不会重复写入、切换状态或弹出清空确认", brows
       afterClear: { confirmCalls: 1, totalWrites: 2, storedItems: 0 },
     },
   );
+});
+
+test("真实 Chrome 动态搜索条目经 feed-rendered 同步后可收藏，重复挂载与事件不重复切换", browserTestOptions, async (t) => {
+  const browser = await chromium.launch({ executablePath: chromePath, headless: true });
+  t.after(() => browser.close());
+  const page = await openBookmarkPage(browser, `
+    <p data-bookmark-storage-warning hidden role="status" aria-live="polite"></p>
+    <ul>${bookmarkRow("a")}</ul>
+  `);
+  await page.evaluate("window.mountAiBookmarks(); window.mountAiBookmarks();");
+  await page.evaluate((row) => {
+    document.querySelector("ul")?.insertAdjacentHTML("beforeend", row);
+    document.dispatchEvent(new CustomEvent("ai:feed-rendered"));
+    document.dispatchEvent(new CustomEvent("ai:feed-rendered"));
+  }, bookmarkRow("b"));
+
+  const dynamicButton = page.locator('[data-id="https://example.com/b"] [data-ai-bookmark]');
+  await dynamicButton.waitFor({ state: "visible" });
+  await dynamicButton.click();
+  assert.deepEqual((await savedBookmarks(page)).map((entry) => entry.id), ["https://example.com/b"]);
+  assert.equal(await dynamicButton.getAttribute("aria-pressed"), "true");
+
+  await dynamicButton.click();
+  assert.deepEqual(await savedBookmarks(page), [], "重复 mount/listener 不能让一次点击切换两次");
 });
 
 test("双语备份控件默认隐藏，状态使用 live region 并插入两个收藏列表前", async () => {
@@ -556,6 +584,9 @@ test("真实 Chrome 英文导入控件与五类计数可用", browserTestOptions
   assert.match(status, /0 invalid/);
   assert.match(status, /0 not saved/);
   assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute("data-bookmark-import")), true);
+  const visibleTitle = page.locator("[data-bookmark-list] a.ai-feed-title");
+  await visibleTitle.waitFor({ state: "visible" });
+  assert.equal((await visibleTitle.textContent())?.trim(), "A", "英文收藏页必须显示英文标题而不是空链接");
 });
 
 test("中英收藏页提供状态节点、no-JS 说明和全部动态入口", async () => {
