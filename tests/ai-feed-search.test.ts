@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { stripComments } from "./lib/source-text";
 
 import { buildAiIndexArtifacts } from "../scripts/build-ai-index.ts";
 import {
@@ -263,7 +264,7 @@ test("browser entrypoint lazily fetches once and keeps SSR on failure or reset",
   assert.match(source, /loadReadIds/);
   assert.match(source, /markRead/);
   assert.match(source, /saveReadIds/);
-  assert.doesNotMatch(source, /IntersectionObserver/);
+  assert.doesNotMatch(stripComments(source), /IntersectionObserver/);
   for (const path of [
     "src/components/AiFeaturedPanel.astro",
     ...localizedPages("all/[...page].astro"),
@@ -286,7 +287,7 @@ test("dynamic feed DOM keeps canonical ids, SSR fields and bookmark hooks safe",
   assert.match(source, /link\.target = "_blank"/);
   assert.match(source, /link\.rel = "noopener noreferrer"/);
   assert.match(source, /textContent/);
-  assert.doesNotMatch(source, /innerHTML|outerHTML|insertAdjacentHTML/);
+  assert.doesNotMatch(stripComments(source), /innerHTML|outerHTML|insertAdjacentHTML/);
 });
 
 test("home, all, topic and entity routes mount the same progressive search in both languages", async () => {

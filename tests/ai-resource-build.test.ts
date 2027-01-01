@@ -25,6 +25,7 @@ const productionFiles = [
   "src/pages/ai/free.astro",
   "src/pages/ai/events.astro",
   "src/components/AiEventList.astro",
+  "src/components/AiPageHeader.astro",
   "src/lib/ai-section-items.ts",
   "src/lib/ai-resource-schema.ts",
   "src/lib/zoned-time.ts",
@@ -34,6 +35,7 @@ const productionFiles = [
   "src/data/ai-limit-rules.json",
   "src/data/ai-models.json",
   "src/data/ai-events.json",
+  "src/data/ai-index.json",
 ];
 
 async function writeJson(path: string, value: unknown): Promise<void> {
@@ -125,7 +127,11 @@ for (const key of resourceKeys) {
         );
       }
       await mkdir(join(fixture, "src", "i18n"), { recursive: true });
-      await writeFile(join(fixture, "src", "i18n", "ui.ts"), 'export type Lang = "zh" | "en";\n');
+      await writeFile(join(fixture, "src", "i18n", "ui.ts"), [
+        'export type Lang = "zh" | "en";',
+        'export const pathWithLang = (path: string, lang: Lang) => lang === "en" ? `/en${path}` : path;',
+        "",
+      ].join("\n"));
       await symlink(join(repoRoot, "node_modules"), join(fixture, "node_modules"), "dir");
       await writeFile(join(fixture, "package.json"), JSON.stringify({ private: true, type: "module" }));
       await writeFile(join(fixture, "astro.config.mjs"), [

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { stripComments } from "./lib/source-text";
 
 const read = (path: string) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 
@@ -31,7 +32,7 @@ test("AI workspace owns light and dark tokens without a global body reset", asyn
   })) {
     assert.match(css, new RegExp(`${token}:\\s*${value}`, "i"));
   }
-  assert.doesNotMatch(css, /(^|\n)\s*body\s*{/);
+  assert.doesNotMatch(stripComments(css), /(^|\n)\s*body\s*{/);
   assert.match(css, /min-height:\s*44px/);
   assert.match(css, /:focus-visible/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
@@ -71,7 +72,7 @@ test("one availability-filtered registry drives all variants and the mobile over
   assert.match(nav, /aria-current=\{active\(path\) \? "page" : undefined\}/);
   assert.match(nav, /<svg/);
   assert.match(nav, /aria-hidden="true"/);
-  assert.doesNotMatch(nav, /from ["'](?:lucide|@iconify|react-icons|heroicons)/);
+  assert.doesNotMatch(stripComments(nav), /from ["'](?:lucide|@iconify|react-icons|heroicons)/);
 });
 
 test("mobile more dialog is progressive, accessible and restores focus", async () => {
@@ -84,7 +85,7 @@ test("mobile more dialog is progressive, accessible and restores focus", async (
   assert.match(shell, /event\.target === dialog/);
   assert.match(shell, /addEventListener\("close"/);
   assert.match(shell, /openButton\.focus\(\)/);
-  assert.doesNotMatch(shell, /let returnFocus|returnFocus\?\.focus\(\)/);
+  assert.doesNotMatch(stripComments(shell), /let returnFocus|returnFocus\?\.focus\(\)/);
   assert.match(shell, /\.hidden = false/);
   assert.match(shell, /ai-workspace--enhanced/);
   assert.match(shell, /querySelectorAll<HTMLDetailsElement>\("\.ai-section-mobile"\)/);

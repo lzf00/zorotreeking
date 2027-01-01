@@ -26,8 +26,8 @@ test("中英文详情页都把折叠目录放在标题下面（不是标题上�
     const src = await read(rel);
     const inlineAt = src.indexOf('variant="inline"');
     assert.ok(inlineAt > 0, `${rel} 要渲染折叠目录`);
-    const headerEnd = src.lastIndexOf("</header>", inlineAt);
-    assert.ok(headerEnd > 0, `${rel} 的折叠目录必须在 </header> 之后，否则会跑到标题上方`);
+    const headerEnd = src.lastIndexOf("<AiPageHeader", inlineAt);
+    assert.ok(headerEnd > 0, `${rel} 的折叠目录必须在 AiPageHeader 之后，否则会跑到标题上方`);
     assert.ok(src.indexOf("<article") < inlineAt, `${rel} 的折叠目录要在正文容器里`);
   }
 });

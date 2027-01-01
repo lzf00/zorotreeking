@@ -219,6 +219,7 @@ npm run check:external-links -- --limit 300
 | `scripts/measure-font-metrics.mjs` | 更换字体或调整 `size-adjust` 时量字体度量 |
 | `scripts/render-ali-loop-film.py` | 手工生成阿里大环线配图/胶片效果 |
 | `scripts/smoke-weekly-watch.mjs` | 周报、每日判读归档和 60 秒动态判读的 Chromium 验收 |
+| `scripts/verify-ai-workspace.mjs` | AI 工作台三宽度、双主题、检索、已读收藏、no-JS、键盘与截图验收 |
 | `scripts/wind/run_now.py` | 服务端手动触发收盘流程，优先 `--dry-run` |
 | `scripts/wind/run_open.py` | 服务端开盘抓数与推送，不归档 |
 | `scripts/wind/test_fetcher.py` | Wind 抓取纯函数离线测试 |
@@ -235,6 +236,27 @@ npm run build
 # 另一个终端启动静态预览后：
 node scripts/smoke-weekly-watch.mjs --base=http://127.0.0.1:4321 --refresh
 ```
+
+### 3.8 AI 工作台验收
+
+检索索引 `public/ai/feed-index.json` 由 `npm run build:ai-index` 与完整构建确定性生成，
+不包含 `generatedAt`；浏览器只在首次检索/筛选或恢复带参数的 URL 时请求 `/ai/feed-index.json`，
+首屏不预加载。已读只存 canonical ID，key 为 `zoro:ai-read:v1`，最多 2000 条；收藏继续使用
+`zoro:ai-bookmarks:v1`。损坏或禁用存储不阻断阅读，降级与失败状态必须保持可见说明。
+
+```bash
+npm run build
+npm run preview -- --host 127.0.0.1
+# 另一个终端；BASE_URL 默认可省略
+BASE_URL=http://127.0.0.1:4321 node scripts/verify-ai-workspace.mjs
+# 生产复核
+BASE_URL=https://www.zorotreeking.online node scripts/verify-ai-workspace.mjs
+```
+
+脚本使用仓库现有 Playwright 和系统 Chrome，可用 `CHROME_PATH` 指定浏览器。
+覆盖 1280/768/390、深浅主题、中英、no-JS、200% 文字缩放、搜索与组合筛选、加载更多、URL 恢复、
+失败回退、动态收藏、已读持久化、移动导航与 dialog 焦点。截图和逐项 JSON 写入
+`/tmp/ai-workspace-after/`，结果为 `results.json`；任一检查失败时脚本退出码为 1，不能用截图存在代替通过。
 
 ## 4. 哪里看结果
 

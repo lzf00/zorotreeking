@@ -61,6 +61,33 @@ src/data/ai-archive.json          归档层（3526 条，含英文标题 tEn；�
 | `sitemap.xml.ts` 里显式 push 这 46 个 URL | 动态路由不属于任何 content collection，漏了 `check:seo` 的「可索引但不在 sitemap」直接判红 |
 | en 页只用 `tEn`，缺失就跳过该条 | `check:i18n-leaks` 会数中文；`ai-archive.json` 里 3526 条 100% 有 `tEn` |
 
+## AI 阅读工作台：静态 SSR + 按需渐进增强
+
+当前 AI 路由由 `BaseLayout` 在 `^\/(en\/)?ai(\/|$)` 内挂载 `AiSectionShell`，其它板块不共享此外壳。
+`AiPageHeader` 统一资源与文档页头；`ai-data-card` / `ai-data-grid` / `ai-document` 只负责视觉与排版，
+不改变数据 schema、MDX 正文、文章工具或路由。
+
+资讯阅读分成三层：
+
+| 层 | 当前实现 | 边界 |
+|---|---|---|
+| SSR | `AiFeedItem` / `AiFeedTimeline` 输出 canonical ID、原文、主题和收藏 DOM；静态分页保留 | no-JS、索引失败时仍可阅读，不依赖客户端分类或打分 |
+| 轻量检索 | `scripts/build-ai-index.ts` 从 canonical 去重结果生成 `public/ai/feed-index.json` | 字段来自真实 IndexItem，无 `generatedAt`，不虚构摘要或分类；首屏不请求 |
+| 渐进增强 | `AiFilterBar`、`src/entrypoints/ai-feed.ts`、`ai-feed-search.ts`、`ai-feed-dom.ts` | 查询+主题+来源 AND，首批 48 条，主动加载更多；URL 参数恢复，失败保留 SSR |
+
+已读与收藏是两个独立的浏览器本地边界：
+
+- `ai-read-store.ts` 只保存 `zoro:ai-read:v1` 的 canonical IDs，最多 2000 条，重复已读移到最新末尾。
+  写前重读并合并其它标签，监听 `storage` 同步显示；只在点击原文时标记，不观察视口自动已读。
+  未读重绘把焦点移到下一条，无结果时回到搜索框。
+- `ai-bookmarks.ts` 使用 document 事件委托，并在每次 `ai:feed-rendered` 后重查按钮，动态结果与 SSR
+  共用收藏契约。收藏页复用 `createFeedItem`，独立保留移除、焦点恢复和 JSON 导入导出。
+- 损坏或禁用 localStorage 都降级为内存状态并显示说明；不把本机状态上传或包装成跨设备同步。
+
+`scripts/verify-ai-workspace.mjs` 是这组边界的真实 Chrome 验收入口，覆盖三宽度、双主题、中英、
+no-JS、200% 缩放、检索/筛选/加载更多/URL 恢复、失败回退、动态收藏已读及移动 dialog 焦点；
+逐项结果与截图写入 `/tmp/ai-workspace-after/`。
+
 ## 路由全景
 
 ### 公开页面

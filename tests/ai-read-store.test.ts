@@ -12,6 +12,7 @@ import {
   saveReadIds,
 } from "../src/lib/ai-read-store.ts";
 import { readFile } from "node:fs/promises";
+import { stripComments } from "./lib/source-text";
 
 const chromeCandidates = [
   process.env.CHROME_PATH,
@@ -176,7 +177,7 @@ test("feed 使用真实 readIds 且只在原文点击时标记，不观察视口
   assert.match(source, /a\.ai-feed-title/);
   assert.match(source, /data-read/);
   assert.match(source, /仅本次会话有效/);
-  assert.doesNotMatch(source, /IntersectionObserver|data-ai-read-store/);
+  assert.doesNotMatch(stripComments(source), /IntersectionObserver|data-ai-read-store/);
 });
 
 test("真实 Chrome：动态结果点击已读、未读过滤与刷新持久化，进入视口不自动已读", browserTestOptions, async (t) => {
