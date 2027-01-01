@@ -229,6 +229,8 @@ test("bookmark module loads on saved pages or first bookmark activation", async 
   assert.match(source, /aiBookmarkPending/);
   assert.match(source, /bookmarksMounted/);
   assert.match(source, /loadBookmarks/);
+  assert.match(source, /zoro:ai-bookmarks:v1/);
+  assert.match(source, /hasSavedBookmarks/);
   assert.match(source, /showBookmarkButtons/);
   assert.match(source, /ai:feed-rendered/);
   assert.match(source, /button\.hidden = false/);

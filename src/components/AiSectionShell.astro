@@ -85,7 +85,9 @@ const closeLabel = lang === "zh" ? "关闭更多导航" : "Close more navigation
   };
   if (document.querySelector("[data-ai-feed]")) showBookmarkButtons();
   document.addEventListener("ai:feed-rendered", showBookmarkButtons);
-  if (document.querySelector("[data-bookmark-list]")) void loadBookmarks();
+  let hasSavedBookmarks = false;
+  try { hasSavedBookmarks = window.localStorage.getItem("zoro:ai-bookmarks:v1") !== null; } catch {}
+  if (document.querySelector("[data-bookmark-list]") || hasSavedBookmarks) void loadBookmarks();
   document.addEventListener("click", (event) => {
     if (bookmarksMounted || !(event.target instanceof Element)) return;
     const button = event.target.closest<HTMLButtonElement>("[data-ai-bookmark]");

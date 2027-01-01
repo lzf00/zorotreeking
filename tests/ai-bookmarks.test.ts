@@ -214,7 +214,7 @@ test("挂载逻辑处理损坏存储、内存降级、按钮同步和收藏页�
   const shell = await read("src/components/AiSectionShell.astro");
   assert.doesNotMatch(stripComments(shell), /import\s*\{\s*mountAiBookmarks\s*\}\s*from\s*"@\/entrypoints\/ai-bookmarks"/);
   assert.match(shell, /import\("@\/entrypoints\/ai-bookmarks"\)/);
-  assert.match(shell, /if \(document\.querySelector\("\[data-bookmark-list\]"\)\) void loadBookmarks\(\)/);
+  assert.match(shell, /if \(document\.querySelector\("\[data-bookmark-list\]"\) \|\| hasSavedBookmarks\) void loadBookmarks\(\)/);
   assert.match(shell, /closest<HTMLButtonElement>\("\[data-ai-bookmark\]"\)/);
   assert.equal((shell.match(/import\("@\/entrypoints\/ai-bookmarks"\)/g) ?? []).length, 1, "共享外壳只能动态挂载一次收藏逻辑");
 });
