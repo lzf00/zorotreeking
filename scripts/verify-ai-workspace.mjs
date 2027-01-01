@@ -228,6 +228,7 @@ try {
     const ssrRow = page.locator("[data-ai-feed-default] .ai-feed-item").first();
     const ssrId = await ssrRow.getAttribute("data-id");
     await ssrRow.locator("[data-ai-bookmark]").click();
+    await page.waitForFunction(() => document.querySelector("[data-ai-bookmark]")?.getAttribute("aria-pressed") === "true");
     assert.equal(await ssrRow.locator("[data-ai-bookmark]").getAttribute("aria-pressed"), "true");
     await ssrRow.locator("a.ai-feed-title").click();
     assert.equal(await ssrRow.getAttribute("data-read"), "true");
@@ -419,6 +420,7 @@ try {
     const id = await first.getAttribute("data-id");
     assert.ok(id);
     await first.locator("[data-ai-bookmark]").click();
+    await page.waitForFunction(() => document.querySelector("[data-ai-feed-results] [data-ai-bookmark]")?.getAttribute("aria-pressed") === "true");
     assert.equal(await first.locator("[data-ai-bookmark]").getAttribute("aria-pressed"), "true");
     await first.locator("a.ai-feed-title").click();
     assert.equal(await first.getAttribute("data-read"), "true");
@@ -435,6 +437,7 @@ try {
     const restored = page.locator(`[data-ai-feed-results] [data-id="${id}"]`);
     await restored.waitFor();
     assert.equal(await restored.getAttribute("data-read"), "true");
+    await page.waitForFunction(() => document.querySelector("[data-ai-feed-results] [data-ai-bookmark]")?.getAttribute("aria-pressed") === "true");
     assert.equal(await restored.locator("[data-ai-bookmark]").getAttribute("aria-pressed"), "true");
 
     await goto(page, "/ai/starred/");
