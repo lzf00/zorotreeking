@@ -51,6 +51,6 @@ test("BaseLayout 把 pagefindIgnore 翻成 data-pagefind-body 的缺席", async 
 test("被索引的页面标题页面仍然保留 data-pagefind-body（别把第一页也关掉）", async () => {
   for (const path of PAGINATED) {
     const src = await read(path);
-    assert.match(src, /<BaseLayout pagefindIgnore=\{pageNumber > 1\}/, `${path}: 第 1 页必须留在索引里`);
+    assert.match(src, /<BaseLayout\s+[^>]*\bpagefindIgnore=\{pageNumber > 1\}/, `${path}: 第 1 页必须留在索引里`);
   }
 });

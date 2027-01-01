@@ -20,7 +20,7 @@ const loadingText = lang === "zh" ? "正在加载 AI 助手…" : "Loading AI as
   aria-label={label}
   title={label}
   data-loading-text={loadingText}
-  style="position:fixed;right:20px;bottom:20px;z-index:9998;width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#2d8a4e,#1e6b39);color:#fff;border:3px solid #fff;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,0.25),0 2px 6px rgba(0,0,0,0.1);display:grid;place-items:center;padding:0;overflow:hidden;transition:transform .15s ease,box-shadow .15s ease;"
+  style="position:fixed;right:20px;bottom:var(--ai-chat-launcher-bottom,20px);z-index:9998;width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#2d8a4e,#1e6b39);color:#fff;border:3px solid #fff;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,0.25),0 2px 6px rgba(0,0,0,0.1);display:grid;place-items:center;padding:0;overflow:hidden;transition:transform .15s ease,box-shadow .15s ease;"
 >
   <Fragment set:html={zoroChibiIcon(56)} />
 </button>

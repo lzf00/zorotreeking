@@ -83,11 +83,43 @@ test("mobile more dialog is progressive, accessible and restores focus", async (
   assert.match(shell, /dialog\.close\(\)/);
   assert.match(shell, /event\.target === dialog/);
   assert.match(shell, /addEventListener\("close"/);
-  assert.match(shell, /returnFocus\?\.focus\(\)/);
+  assert.match(shell, /openButton\.focus\(\)/);
+  assert.doesNotMatch(shell, /let returnFocus|returnFocus\?\.focus\(\)/);
   assert.match(shell, /\.hidden = false/);
   assert.match(shell, /ai-workspace--enhanced/);
   assert.match(shell, /querySelectorAll<HTMLDetailsElement>\("\.ai-section-mobile"\)/);
   assert.match(shell, /mobileNavSummary\?\.focus\(\)/);
+});
+
+test("dialog capability is verified before mobile enhancement", async () => {
+  const shell = await read("src/components/AiSectionShell.astro");
+  const capabilityCheck = shell.indexOf('typeof dialog.showModal !== "function"');
+  const enhanced = shell.indexOf('workspace.classList.add("ai-workspace--enhanced")');
+  const showToolbar = shell.indexOf("mobileToolbar.hidden = false");
+  const showDock = shell.indexOf("mobileDock.hidden = false");
+  assert.ok(capabilityCheck >= 0, "缺少 showModal 能力检查");
+  assert.ok(enhanced > capabilityCheck, "能力检查前不得添加 enhanced");
+  assert.ok(showToolbar > enhanced && showDock > enhanced, "能力检查前不得显示手机工具栏或底栏");
+});
+
+test("AI mobile route keeps the launcher above the dock and compensates the external footer", async () => {
+  const [layout, launcher, footer, css] = await Promise.all([
+    read("src/layouts/BaseLayout.astro"),
+    read("src/components/ChatLauncher.astro"),
+    read("src/components/Footer.astro"),
+    read("src/styles/ai-workspace.css"),
+  ]);
+  assert.match(layout, /isAiSection \? "ai-section-route" : undefined/);
+  assert.match(launcher, /bottom:var\(--ai-chat-launcher-bottom,20px\)/);
+  assert.match(footer, /class="site-footer /);
+  assert.match(
+    css,
+    /\.ai-section-route #ai-chat-launcher\s*{[^}]*--ai-chat-launcher-bottom:\s*calc\(70px \+ env\(safe-area-inset-bottom\)\)/s,
+  );
+  assert.match(
+    css,
+    /\.ai-section-route \.site-footer\s*{[^}]*padding-bottom:\s*calc\(58px \+ env\(safe-area-inset-bottom\)\)/s,
+  );
 });
 
 test("mobile dock has five links and more lives only in the enhanced top toolbar", async () => {

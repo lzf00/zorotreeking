@@ -90,20 +90,17 @@ const closeLabel = lang === "zh" ? "关闭更多导航" : "Close more navigation
   }
 
   for (const workspace of document.querySelectorAll<HTMLElement>(".ai-workspace")) {
-    workspace.classList.add("ai-workspace--enhanced");
     const mobileToolbar = workspace.querySelector<HTMLElement>("[data-ai-mobile-toolbar]");
-    if (mobileToolbar) mobileToolbar.hidden = false;
     const mobileDock = workspace.querySelector<HTMLElement>("[data-ai-mobile-nav]");
-    if (mobileDock) mobileDock.hidden = false;
-
     const dialog = workspace.querySelector<HTMLDialogElement>("[data-ai-more-dialog]");
     const openButton = workspace.querySelector<HTMLButtonElement>("[data-ai-more-open]");
     const closeButton = workspace.querySelector<HTMLButtonElement>("[data-ai-more-close]");
-    if (!dialog || !openButton) continue;
+    if (!mobileToolbar || !mobileDock || !dialog || !openButton || typeof dialog.showModal !== "function") continue;
 
-    let returnFocus: HTMLElement | null = null;
+    workspace.classList.add("ai-workspace--enhanced");
+    mobileToolbar.hidden = false;
+    mobileDock.hidden = false;
     openButton.addEventListener("click", () => {
-      returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : openButton;
       dialog.showModal();
     });
     closeButton?.addEventListener("click", () => dialog.close());
@@ -111,8 +108,7 @@ const closeLabel = lang === "zh" ? "关闭更多导航" : "Close more navigation
       if (event.target === dialog) dialog.close();
     });
     dialog.addEventListener("close", () => {
-      returnFocus?.focus();
-      returnFocus = null;
+      openButton.focus();
     });
     if (dialog.querySelector('a[aria-current="page"]')) {
       openButton.classList.add("is-active");

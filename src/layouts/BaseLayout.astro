@@ -351,7 +351,7 @@ if (jsonLd) {
     {/* 少数页面需要在 head 里加东西（例如跳转桩的 meta refresh） */}
     <slot name="head" />
   </head>
-  <body class="min-h-screen flex flex-col" data-pagefind-ignore={noindex ? true : undefined}>
+  <body class:list={["min-h-screen flex flex-col", isAiSection ? "ai-section-route" : undefined]} data-pagefind-ignore={noindex ? true : undefined}>
     <!-- A11y skip-to-content：键盘用户按 Tab 第一个出现这个；视觉默认隐藏，focus 时浮在左上角 -->
     <a href="#main-content"
        class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[999]
