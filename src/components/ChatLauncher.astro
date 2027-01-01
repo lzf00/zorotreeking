@@ -27,8 +27,10 @@ const loadingText = lang === "zh" ? "正在加载 AI 助手…" : "Loading AI as
 
 <style>
   /* AI 手机页不把助手固定在阅读内容上；增强后由脚本移入顶部工具栏。 */
-  :global(.ai-section-route) #ai-chat-launcher {
-    position: static !important;
+  @media (max-width: 699px) {
+    :global(.ai-section-route) #ai-chat-launcher {
+      position: static !important;
+    }
   }
 </style>
 

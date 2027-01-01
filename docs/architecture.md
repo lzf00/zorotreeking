@@ -72,8 +72,8 @@ src/data/ai-archive.json          归档层（3526 条，含英文标题 tEn；�
 | 层 | 当前实现 | 边界 |
 |---|---|---|
 | SSR | `AiFeedItem` / `AiFeedTimeline` 输出 canonical ID、原文、主题和收藏 DOM；静态分页保留 | no-JS、索引失败时仍可阅读，不依赖客户端分类或打分 |
-| 轻量检索 | `scripts/build-ai-index.ts` 从 canonical 去重结果生成 `public/ai/feed-index.json` | 字段来自真实 IndexItem，无 `generatedAt`，不虚构摘要或分类；首屏不请求 |
-| 渐进增强 | `AiFilterBar`、`src/entrypoints/ai-feed.ts`、`ai-feed-search.ts`、`ai-feed-dom.ts` | 查询+主题+来源 AND，首批 48 条，主动加载更多；URL 参数恢复，失败保留 SSR |
+| 轻量检索 | `scripts/build-ai-index.ts` 从 canonical 去重结果生成 `public/ai/feed-index.json` 与 `feed-index.en.json` | 按语言各保留一套真实摘要，检索摘录最多 300 字；字段来自真实 IndexItem，无 `generatedAt`，不虚构摘要或分类；首屏不请求 |
+| 渐进增强 | `AiFilterBar`、`src/entrypoints/ai-feed.ts`、`ai-feed-search.ts`、`ai-feed-dom.ts` | 查询+主题+来源 AND，首批 48 条，主动加载更多；无参数时首次操作才加载搜索/收藏模块，URL 参数立即恢复，失败保留 SSR |
 
 已读与收藏是两个独立的浏览器本地边界：
 

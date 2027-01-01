@@ -92,6 +92,118 @@ const sourceIds = [...new Set(
 </section>
 
 <script>
-  import { mountAiFeed } from "@/entrypoints/ai-feed";
-  mountAiFeed();
+  import { READ_STORAGE_KEY, loadReadIds, markRead, normalizeReadIds, saveReadIds } from "@/lib/ai-read-store";
+
+  for (const filter of document.querySelectorAll<HTMLElement>("[data-ai-filter]")) {
+    const workspace = filter.parentElement;
+    const defaultContent = workspace?.querySelector<HTMLElement>(":scope > [data-ai-feed-default]");
+    const form = filter.querySelector<HTMLFormElement>("[data-ai-filter-form]");
+    const search = filter.querySelector<HTMLInputElement>("[data-ai-feed-search]");
+    const topic = filter.querySelector<HTMLSelectElement>("[data-ai-feed-topic]");
+    const source = filter.querySelector<HTMLSelectElement>("[data-ai-feed-source]");
+    const unread = filter.querySelector<HTMLInputElement>("[data-ai-feed-unread]");
+    const openButton = filter.querySelector<HTMLButtonElement>("[data-ai-filter-open]");
+    const dialog = filter.querySelector<HTMLDialogElement>("[data-ai-filter-dialog]");
+    const status = filter.querySelector<HTMLElement>("[data-ai-feed-status]");
+    if (!workspace || !defaultContent || !form || !search || !topic || !source || !unread || !openButton || !dialog || !status) continue;
+
+    const zh = filter.dataset.lang !== "en";
+    const initialParams = new URLSearchParams(window.location.search);
+    const hasFeedParams = ["q", "topic", "source", "unread"].some((key) => initialParams.has(key));
+    let modulePromise: Promise<void> | null = null;
+    let mounted = false;
+    let readStorage: Storage | null = null;
+    let readIds = new Set<string>();
+    let readWarning = "";
+
+    const syncSsrReadState = () => {
+      for (const row of defaultContent.querySelectorAll<HTMLLIElement>("li[data-id][data-read]")) {
+        row.dataset.read = readIds.has(row.dataset.id ?? "") ? "true" : "false";
+      }
+      if (status && readWarning) status.textContent = readWarning;
+    };
+
+    try {
+      readStorage = window.localStorage;
+      const stored = loadReadIds(readStorage);
+      readIds = new Set(stored.ids);
+      if (stored.status === "corrupted") readWarning = zh ? "部分已读记录无法读取，已忽略损坏内容。" : "Some read history was damaged and has been ignored.";
+      if (stored.status === "unavailable") readWarning = zh ? "浏览器存储不可用，已读状态仅本次会话有效。" : "Browser storage is unavailable. Read history is valid for this session only.";
+    } catch {
+      readWarning = zh ? "浏览器存储不可用，已读状态仅本次会话有效。" : "Browser storage is unavailable. Read history is valid for this session only.";
+    }
+    syncSsrReadState();
+    form.hidden = false;
+    openButton.hidden = false;
+    if (!window.matchMedia("(max-width: 699px)").matches) dialog.setAttribute("open", "");
+
+    // Keep SSR read behavior without shipping the full search module to first paint.
+    document.addEventListener("click", (event) => {
+      if (mounted || !(event.target instanceof Element)) return;
+      const link = event.target.closest<HTMLAnchorElement>("a.ai-feed-title");
+      const row = link?.closest<HTMLLIElement>("li[data-id]");
+      const id = row?.dataset.id?.trim();
+      if (!row || !defaultContent.contains(row) || !id) return;
+      if (readStorage) {
+        const latest = loadReadIds(readStorage);
+        readIds = new Set(normalizeReadIds({ version: 1, ids: [...readIds, ...latest.ids] }));
+      }
+      const next = markRead([...readIds], id);
+      readIds = new Set(next);
+      if (readStorage && saveReadIds(readStorage, next)) readWarning = "";
+      else readWarning = zh ? "浏览器存储不可用，已读状态仅本次会话有效。" : "Browser storage is unavailable. Read history is valid for this session only.";
+      syncSsrReadState();
+    });
+    window.addEventListener("storage", (event) => {
+      if (mounted || event.key !== READ_STORAGE_KEY || !readStorage) return;
+      const latest = loadReadIds(readStorage);
+      readIds = new Set(latest.ids);
+      syncSsrReadState();
+    });
+
+    const restoreCurrentControls = () => {
+      if (search.value.trim()) search.dispatchEvent(new Event("input", { bubbles: true }));
+      else if (source.value) source.dispatchEvent(new Event("change", { bubbles: true }));
+      else if (topic.value) topic.dispatchEvent(new Event("change", { bubbles: true }));
+      else if (unread.checked) unread.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+
+    const loadModule = () => {
+      if (!modulePromise) {
+        modulePromise = import("@/entrypoints/ai-feed").then(({ mountAiFeed }) => {
+          mountAiFeed();
+          mounted = true;
+          if (!hasFeedParams) restoreCurrentControls();
+        }).catch((error: unknown) => {
+          modulePromise = null;
+          throw error;
+        });
+      }
+      return modulePromise;
+    };
+
+    search.addEventListener("focus", () => void loadModule());
+    openButton.addEventListener("click", () => {
+      void loadModule().then(() => {
+        if (window.matchMedia("(max-width: 699px)").matches && !dialog.open) openButton.click();
+      });
+    });
+    form.addEventListener("submit", (event) => {
+      if (mounted) return;
+      event.preventDefault();
+      void loadModule().then(() => form.requestSubmit());
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "/" || event.altKey || event.ctrlKey || event.metaKey) return;
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+      event.preventDefault();
+      void loadModule().then(() => {
+        if (window.matchMedia("(max-width: 699px)").matches && !dialog.open) openButton.click();
+        search.focus();
+      });
+    });
+
+    if (hasFeedParams) void loadModule();
+  }
 </script>

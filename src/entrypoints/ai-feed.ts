@@ -41,6 +41,7 @@ export function mountAiFeed(): void {
 
     resultRoot.dataset.aiFeedMounted = "true";
     const lang = filter.dataset.lang === "en" ? "en" : "zh";
+    const indexUrl = lang === "en" ? "/ai/feed-index.en.json" : "/ai/feed-index.json";
     const zh = lang === "zh";
     const fixedTopic = filter.dataset.topic ?? "";
     const entity = filter.dataset.entity ?? "";
@@ -97,7 +98,7 @@ export function mountAiFeed(): void {
     };
 
     async function loadFeedItems(): Promise<FeedRecord[]> {
-      const response = await fetch("/ai/feed-index.json");
+      const response = await fetch(indexUrl);
       if (!response.ok) throw new Error(`Feed index request failed: ${response.status}`);
       return parseFeedIndex(await response.json());
     }

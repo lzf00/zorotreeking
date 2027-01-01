@@ -154,6 +154,7 @@ test("builder emits a deterministic canonical feed artifact without inventing su
   const first = buildAiIndexArtifacts(inputs);
   const second = buildAiIndexArtifacts([...inputs].reverse());
   assert.equal(second.feed, first.feed);
+  assert.equal(second.feedEn, first.feedEn);
   const feed = JSON.parse(first.feed) as { version: number; items: FeedRecord[]; generatedAt?: string };
   const archive = JSON.parse(first.archive) as { topics: Record<string, Array<Record<string, unknown>>> };
   const canonical = canonicalById(archive);
@@ -176,6 +177,29 @@ test("builder emits a deterministic canonical feed artifact without inventing su
     assert.equal(record.summary, "这是包含 benchmark、代码与数据集的中文摘要。", "必须保留日报已有摘要");
     assert.equal("summaryEn" in record, false, "没有英文摘要时不能编造");
   }
+});
+
+test("feed index keeps real summaries as bounded search excerpts", () => {
+  const longSummary = "检索".repeat(500);
+  const source = digestFixture("2026-12-31", "https://openai.com/index/agents", "Building agent tools").replace("这是包含 benchmark、代码与数据集的中文摘要。", longSummary);
+  const { feed } = buildAiIndexArtifacts([{ file: "digest-2026-12-31.zh.mdx", zh: source }]);
+  const [record] = JSON.parse(feed).items as FeedRecord[];
+  assert.ok(record.summary && record.summary.length <= 301, "索引摘要必须有界");
+  assert.match(record.summary ?? "", /…$/);
+});
+
+test("feed indexes split summaries by language without changing canonical ids", async () => {
+  const [zh, en] = await Promise.all([
+    read("public/ai/feed-index.json"),
+    read("public/ai/feed-index.en.json"),
+  ]);
+  const zhItems = (JSON.parse(zh) as { items: FeedRecord[] }).items;
+  const enItems = (JSON.parse(en) as { items: FeedRecord[] }).items;
+  assert.deepEqual(zhItems.map((item) => item.id), enItems.map((item) => item.id));
+  assert.ok(zhItems.every((item) => item.summaryEn === undefined));
+  assert.ok(enItems.every((item) => item.summary === undefined));
+  assert.ok(zhItems.some((item) => item.summary));
+  assert.ok(enItems.some((item) => item.summaryEn));
 });
 
 test("generated public feed index exactly mirrors canonical archive data", async () => {
@@ -250,7 +274,8 @@ test("browser entrypoint lazily fetches once and keeps SSR on failure or reset",
   const source = await read("src/entrypoints/ai-feed.ts");
   assert.match(source, /querySelectorAll<HTMLElement>\("\[data-ai-feed\]\[data-ai-feed-results\]"\)/);
   assert.match(source, /async function loadFeedItems/);
-  assert.equal((source.match(/fetch\("\/ai\/feed-index\.json"\)/g) ?? []).length, 1);
+  assert.match(source, /fetch\(indexUrl\)/);
+  assert.match(source, /\/ai\/feed-index\.en\.json/);
   assert.match(source, /normalizeFeedQuery/);
   assert.match(source, /filterFeedItems/);
   assert.match(source, /history\.replaceState/);

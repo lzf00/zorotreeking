@@ -212,8 +212,11 @@ test("挂载逻辑处理损坏存储、内存降级、按钮同步和收藏页�
   assert.doesNotMatch(stripComments(source), /innerHTML/);
 
   const shell = await read("src/components/AiSectionShell.astro");
-  assert.match(shell, /import\s*\{\s*mountAiBookmarks\s*\}\s*from\s*"@\/entrypoints\/ai-bookmarks"/);
-  assert.equal((shell.match(/mountAiBookmarks\(\);/g) ?? []).length, 1, "共享外壳只能挂载一次收藏逻辑");
+  assert.doesNotMatch(shell, /import\s*\{\s*mountAiBookmarks\s*\}\s*from\s*"@\/entrypoints\/ai-bookmarks"/);
+  assert.match(shell, /import\("@\/entrypoints\/ai-bookmarks"\)/);
+  assert.match(shell, /if \(document\.querySelector\("\[data-bookmark-list\]"\)\) void loadBookmarks\(\)/);
+  assert.match(shell, /closest<HTMLButtonElement>\("\[data-ai-bookmark\]"\)/);
+  assert.equal((shell.match(/import\("@\/entrypoints\/ai-bookmarks"\)/g) ?? []).length, 1, "共享外壳只能动态挂载一次收藏逻辑");
 });
 
 test("共享外壳提供唯一存储提示出口，写入失败在真实 DOM 中显示 sessionOnly", browserTestOptions, async (t) => {

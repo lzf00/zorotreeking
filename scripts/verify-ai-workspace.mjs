@@ -213,6 +213,46 @@ try {
     });
   }
 
+  await scenario("feed module loads on demand without losing SSR read or first input", { theme: "light", preventExternal: true }, async (page) => {
+    const moduleRequests = [];
+    page.on("request", (request) => {
+      const pathname = new URL(request.url()).pathname;
+      if (pathname.endsWith("/entrypoints/ai-feed.ts") || /\/ai-feed(?:\.[\w-]+)*\.js$/.test(pathname)) moduleRequests.push(request.url());
+    });
+    await page.route("**/*ai-feed*", async (route) => {
+      if (!route.request().url().includes("feed-index.json")) await new Promise((resolve) => setTimeout(resolve, 250));
+      await route.continue();
+    });
+    await goto(page, "/ai/all/");
+    assert.equal(moduleRequests.length, 0, "首屏仍请求了完整 feed 模块");
+    const ssrRow = page.locator("[data-ai-feed-default] .ai-feed-item").first();
+    const ssrId = await ssrRow.getAttribute("data-id");
+    await ssrRow.locator("[data-ai-bookmark]").click();
+    assert.equal(await ssrRow.locator("[data-ai-bookmark]").getAttribute("aria-pressed"), "true");
+    await ssrRow.locator("a.ai-feed-title").click();
+    assert.equal(await ssrRow.getAttribute("data-read"), "true");
+    assert.equal(moduleRequests.length, 0, "SSR 已读不应依赖完整 feed 模块");
+
+    const search = page.locator("[data-ai-feed-search]");
+    await search.focus();
+    await search.fill("Agent");
+    await waitForResults(page);
+    assert.ok(moduleRequests.length > 0, "聚焦后没有按需加载 feed 模块");
+    assert.match(page.url(), /q=Agent/);
+    assert.ok(await page.locator("[data-ai-feed-results] .ai-feed-item").count() > 0);
+    return { moduleRequests: moduleRequests.length, ssrId };
+  });
+
+  await scenario("digest article without feed does not request bookmark module", { theme: "light" }, async (page) => {
+    const bookmarkRequests = [];
+    page.on("request", (request) => {
+      if (request.url().includes("ai-bookmarks")) bookmarkRequests.push(request.url());
+    });
+    await goto(page, "/ai/digest-2026-12-31/");
+    assert.equal(await page.locator("[data-ai-feed], [data-ai-bookmark], [data-bookmark-list]").count(), 0);
+    assert.deepEqual(bookmarkRequests, []);
+  });
+
   await scenario("lazy search renders 48 then 96 on explicit load more", { theme: "light" }, async (page) => {
     let indexRequests = 0;
     page.on("request", (request) => {
@@ -281,6 +321,8 @@ try {
 
   await scenario("search debounce and reset cancellation on a real keyboard", { theme: "light" }, async (page) => {
     await goto(page, "/ai/all/");
+    await page.locator("[data-ai-feed-search]").focus();
+    await page.waitForFunction(() => document.querySelector("[data-ai-feed-results]")?.getAttribute("data-ai-feed-mounted") === "true");
     await page.evaluate(() => {
       Object.assign(window, { workspaceRenderCount: 0 });
       document.addEventListener("ai:feed-rendered", () => {

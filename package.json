@@ -11,7 +11,7 @@
     "dev": "tsx scripts/build-photo-manifests.ts && astro dev",
     "start": "tsx scripts/build-photo-manifests.ts && astro dev",
     "prebuild": "bash scripts/setup-fonts.sh && node scripts/cover-variants.mjs",
-    "build": "tsx scripts/build-photo-manifests.ts && tsx scripts/build-ai-index.ts && tsx scripts/build-translation-registry.ts && tsx scripts/check-content-lang.ts && astro build && pagefind --site dist",
+    "build": "tsx scripts/build-photo-manifests.ts && tsx scripts/build-ai-index.ts && tsx scripts/build-translation-registry.ts && tsx scripts/check-content-lang.ts && astro build && pagefind --site dist && node scripts/minify-dist-ai-css.mjs",
     "photo:manifests": "tsx scripts/build-photo-manifests.ts",
     "preview": "astro preview",
     "pretest": "node scripts/sync-known-debt.mjs && tsx scripts/build-translation-registry.ts",

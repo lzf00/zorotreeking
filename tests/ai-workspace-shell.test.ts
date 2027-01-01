@@ -39,11 +39,12 @@ test("AI workspace owns light and dark tokens without a global body reset", asyn
 });
 
 test("shell mounts real desktop, rail and mobile navigation at the specified breakpoints", async () => {
-  const [shell, css] = await Promise.all([
+  const [shell, css, layout] = await Promise.all([
     read("src/components/AiSectionShell.astro"),
     read("public/styles/ai-workspace.css"),
+    read("src/layouts/BaseLayout.astro"),
   ]);
-  assert.match(shell, /<Fragment slot="head"><link rel="stylesheet" href="\/styles\/ai-workspace\.css" \/><\/Fragment>/);
+  assert.match(layout, /isAiSection && <link rel="stylesheet" href="\/styles\/ai-workspace\.css" \/>/);
   assert.doesNotMatch(stripComments(shell), /import "@\/styles\/ai-workspace\.css"/);
   assert.match(shell, /class="ai-section-shell ai-workspace"/);
   assert.match(shell, /data-ai-desktop-nav/);
@@ -59,6 +60,8 @@ test("shell mounts real desktop, rail and mobile navigation at the specified bre
   assert.match(css, /@media \(max-width: 699px\)/);
   assert.match(css, /grid-template-columns:\s*180px minmax\(0, 1fr\)/);
   assert.match(css, /grid-template-columns:\s*64px minmax\(0, 1fr\)/);
+  assert.match(css, /\.ai-section-mobile \.ai-section-sidebar\s*{\s*display:\s*block/);
+  assert.match(css, /ai-section-sidebar--rail \.ai-section-nav--desktop/);
   assert.match(css, /\.ai-mobile-dock\s*{[^}]*position:\s*fixed/s);
   assert.match(css, /\.ai-mobile-dock\s*{[^}]*min-height:\s*50px/s);
 });
@@ -161,6 +164,7 @@ test("AI mobile assistant stays in the toolbar or document flow instead of cover
   assert.match(launcher, /ai-mobile-toolbar/);
   assert.match(launcher, /appendChild\(launcher\)/);
   assert.match(launcher, /position:\s*static\s*!important/);
+  assert.match(launcher, /@media \(max-width: 699px\)/);
   assert.match(launcher, /ai-section-route/);
 });
 
@@ -192,4 +196,39 @@ test("page header exposes title, description, stats and an optional primary acti
   assert.match(header, /actionHref && actionLabel && <a \{\.\.\.actionAttrs\} href=\{actionHref\}/);
   assert.match(css, /\.ai-page-header\s*{/);
   assert.match(css, /\.ai-page-header h1\s*{/);
+});
+
+test("feed module loads on demand and restores current controls after import", async () => {
+  const source = await read("src/components/AiFilterBar.astro");
+  assert.doesNotMatch(stripComments(source), /import\s*\{\s*mountAiFeed\s*\}\s*from\s*"@\/entrypoints\/ai-feed"/);
+  assert.match(source, /import\("@\/entrypoints\/ai-feed"\)/);
+  assert.match(source, /addEventListener\("focus"/);
+  assert.match(source, /addEventListener\("keydown"/);
+  assert.match(source, /hasFeedParams/);
+  assert.match(source, /search\.value/);
+  assert.match(source, /dispatchEvent\(new Event\("input"/);
+});
+
+test("build minifies the generated AI stylesheet without changing source CSS", async () => {
+  const [pkg, minifier] = await Promise.all([
+    read("package.json"),
+    read("scripts/minify-dist-ai-css.mjs"),
+  ]);
+  assert.match(pkg, /minify-dist-ai-css\.mjs/);
+  assert.match(minifier, /transform\(/);
+  assert.match(minifier, /minify:\s*true/);
+});
+
+test("bookmark module loads on saved pages or first bookmark activation", async () => {
+  const source = await read("src/components/AiSectionShell.astro");
+  assert.doesNotMatch(stripComments(source), /import\s*\{\s*mountAiBookmarks\s*\}\s*from\s*"@\/entrypoints\/ai-bookmarks"/);
+  assert.match(source, /import\("@\/entrypoints\/ai-bookmarks"\)/);
+  assert.match(source, /data-bookmark-list/);
+  assert.match(source, /data-ai-bookmark/);
+  assert.match(source, /aiBookmarkPending/);
+  assert.match(source, /bookmarksMounted/);
+  assert.match(source, /loadBookmarks/);
+  assert.match(source, /showBookmarkButtons/);
+  assert.match(source, /ai:feed-rendered/);
+  assert.match(source, /button\.hidden = false/);
 });

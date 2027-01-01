@@ -348,6 +348,7 @@ if (jsonLd) {
         路径走 Vite 的 `?url` 导入：和 fonts.css 里的 @font-face 指向同一个产物哈希，
         不会变成第二个文件。crossorigin 必须写，否则 preload 与 @font-face 的请求
         destination 不匹配，浏览器会重复下载一次。 */}
+    {isAiSection && <link rel="stylesheet" href="/styles/ai-workspace.css" />}
     {/* 少数页面需要在 head 里加东西（例如跳转桩的 meta refresh） */}
     <slot name="head" />
   </head>

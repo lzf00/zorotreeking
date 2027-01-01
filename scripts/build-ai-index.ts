@@ -42,6 +42,7 @@ const OUT = path.join(ROOT, "src/data/ai-index.json");
 const ARCHIVE_OUT = path.join(ROOT, "src/data/ai-archive.json");
 const EVENTS_OUT = path.join(ROOT, "src/data/ai-events.json");
 const FEED_OUT = path.join(ROOT, "public/ai/feed-index.json");
+const FEED_EN_OUT = path.join(ROOT, "public/ai/feed-index.en.json");
 const PICKS_FALLBACK_DIGEST_WINDOW = 14;
 
 export type IndexItem = {
@@ -204,7 +205,7 @@ export function guessSource(url: string, metaLine: string): string {
 const CJK = /[\u4e00-\u9fff]/;
 
 export type AiIndexInput = { file: string; zh: string; en?: string };
-export type AiIndexArtifacts = { index: string; archive: string; events: string; feed: string };
+export type AiIndexArtifacts = { index: string; archive: string; events: string; feed: string; feedEn: string };
 
 /** 内容完全相同就保留原文件，避免无意义 mtime 变化与自动提交噪声。 */
 export async function writeFileIfChanged(filePath: string, content: string): Promise<boolean> {
@@ -435,6 +436,8 @@ export function buildAiIndexArtifacts(inputs: readonly AiIndexInput[]): AiIndexA
       entitiesById.set(item.id, memberships);
     }
   }
+  // 搜索保留真实摘要的有界摘录；完整正文仍在日报/归档，不把长摘要复制进首包索引。
+  const searchExcerpt = (value: string) => value.length > 300 ? `${value.slice(0, 300).trimEnd()}…` : value;
   const feedItems = [...canonicalFeedItems.values()]
     .toSorted((a, b) => b.d.localeCompare(a.d) || b.score - a.score || a.id.localeCompare(b.id))
     .map((item): FeedRecord => {
@@ -455,12 +458,19 @@ export function buildAiIndexArtifacts(inputs: readonly AiIndexInput[]): AiIndexA
       score: item.score,
       band: item.band,
       digest: item.d,
-      ...(item.summary ? { summary: item.summary } : {}),
-      ...(item.summaryEn ? { summaryEn: item.summaryEn } : {}),
+      ...(item.summary ? { summary: searchExcerpt(item.summary) } : {}),
+      ...(item.summaryEn ? { summaryEn: searchExcerpt(item.summaryEn) } : {}),
       ...(entities.length > 0 ? { entities } : {}),
       };
     });
-  const feed = `${JSON.stringify({ version: 1, items: feedItems }, null, 2)}\n`;
+  const feed = `${JSON.stringify({ version: 1, items: feedItems.map((item) => {
+    const { summaryEn: _summaryEn, ...zhItem } = item;
+    return zhItem;
+  }) }, null, 2)}\n`;
+  const feedEn = `${JSON.stringify({ version: 1, items: feedItems.map((item) => {
+    const { summary: _summary, ...enItem } = item;
+    return enItem;
+  }) }, null, 2)}\n`;
 
   const index: AiIndex = {
     meta: {
@@ -500,6 +510,7 @@ export function buildAiIndexArtifacts(inputs: readonly AiIndexInput[]): AiIndexA
     archive: `${JSON.stringify(archive)}\n`,
     events,
     feed,
+    feedEn,
   };
 }
 
@@ -516,6 +527,7 @@ async function main(): Promise<void> {
   await writeFileIfChanged(ARCHIVE_OUT, artifacts.archive);
   await writeFileIfChanged(OUT, artifacts.index);
   await writeFileIfChanged(FEED_OUT, artifacts.feed);
+  await writeFileIfChanged(FEED_EN_OUT, artifacts.feedEn);
 
   const index = JSON.parse(artifacts.index) as AiIndex;
   const archive = JSON.parse(artifacts.archive) as { entities: Record<string, IndexItem[]> };
