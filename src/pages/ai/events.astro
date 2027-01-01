@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import AiEventList from "@/components/AiEventList.astro";
+import AiPageHeader from "@/components/AiPageHeader.astro";
 import { aiResourceAvailability } from "@/lib/ai-section-items";
 
 const lang = "zh" as const;
@@ -12,9 +13,6 @@ const lang = "zh" as const;
   description="以保守的实体、时间和标题规则归组去重前日报条目，保留原始来源与收录日期。"
   schemaType="CollectionPage"
 >
-  <section class="max-w-3xl lg:max-w-5xl mx-auto px-5 pt-12 sm:pt-16">
-    <h1 class="font-serif text-5xl sm:text-6xl leading-[0.95] tracking-tight text-section-ai">多来源事件追踪</h1>
-    <p class="mt-3 text-[var(--text-secondary)]">宁可只保留少量多出版方事件，也不把同实体的不同新闻凑成一组。</p>
-  </section>
+  <AiPageHeader title="多来源事件追踪" description="宁可只保留少量多出版方事件，也不把同实体的不同新闻凑成一组。" />
   <div class="pb-24"><AiEventList lang={lang} /></div>
 </BaseLayout>

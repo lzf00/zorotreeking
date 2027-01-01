@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import AiMoreLinks from "@/components/AiMoreLinks.astro";
+import AiPageHeader from "@/components/AiPageHeader.astro";
 
 const lang = "en" as const;
 ---
@@ -9,5 +10,6 @@ const lang = "en" as const;
   title="More AI links"
   description="Saved items, Agent access, RSS and Atom, methodology, the sitewide changelog and GitHub."
 >
-  <AiMoreLinks lang={lang} />
+  <AiPageHeader title="More links" description="Existing tools, feeds and notes in one place, using the sitewide appearance and language settings." />
+  <div class="ai-document"><AiMoreLinks lang={lang} /></div>
 </BaseLayout>

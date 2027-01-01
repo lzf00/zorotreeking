@@ -2,12 +2,13 @@
 type Props = {
   title: string;
   description?: string;
+  date?: string;
   stats?: string;
   actionHref?: string;
   actionLabel?: string;
 };
 
-const { title, description, stats, actionHref, actionLabel } = Astro.props;
+const { title, description, date, stats, actionHref, actionLabel } = Astro.props;
 ---
 
 <header class="ai-page-header">
@@ -15,8 +16,9 @@ const { title, description, stats, actionHref, actionLabel } = Astro.props;
     <h1>{title}</h1>
     {description && <p>{description}</p>}
   </div>
-  {(stats || (actionHref && actionLabel)) && (
+  {(date || stats || (actionHref && actionLabel)) && (
     <div class="ai-page-header__aside">
+      {date && <time datetime={date}>{date}</time>}
       {stats && <span class="ai-page-header__stats">{stats}</span>}
       {actionHref && actionLabel && <a href={actionHref} class="ai-page-header__action">{actionLabel}</a>}
     </div>

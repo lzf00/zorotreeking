@@ -1,13 +1,17 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import AiAboutContent from "@/components/AiAboutContent.astro";
+import AiPageHeader from "@/components/AiPageHeader.astro";
+import aiIndex from "@/data/ai-index.json";
 
 const lang = "zh" as const;
+const aboutDescription = `统计直接读取当前索引：${aiIndex.meta.digests} 期日报、${aiIndex.meta.items} 条原始收录、${aiIndex.meta.itemsEn} 条带英文标题；原始收录数不等于 canonical 去重动态数。`;
 ---
 
 <BaseLayout
   title="关于 AI 学习"
   description="了解 AI 日报的数据来源、主题分类、来源内分位、canonical 去重、翻译与更正方式。"
 >
-  <AiAboutContent lang={lang} />
+  <AiPageHeader title="关于 AI 学习" description={aboutDescription} />
+  <div class="ai-document"><AiAboutContent lang={lang} /></div>
 </BaseLayout>

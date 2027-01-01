@@ -1086,6 +1086,95 @@
   }
 }
 
+/* ── Shared resource cards and document shells ────────────────────────── */
+.ai-workspace .ai-data-card {
+  min-width: 0;
+  padding: 1.1rem;
+  border: 1px solid var(--ai-border);
+  border-radius: 0.75rem;
+  background: var(--ai-surface);
+  color: var(--ai-text);
+  box-shadow: 0 1px 2px rgb(23 107 117 / 0.04);
+}
+
+.ai-workspace .ai-data-grid {
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+}
+
+.ai-workspace .ai-data-grid > * {
+  min-width: 0;
+}
+
+.ai-workspace .ai-document {
+  color: var(--ai-text);
+}
+
+.ai-workspace div.ai-document {
+  width: min(100%, 68rem);
+  margin-inline: auto;
+  padding: 0 1.25rem 3rem;
+}
+
+.ai-workspace div.ai-document > article:first-child {
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: 0;
+}
+
+/* Legacy content components keep their sections; only their duplicate page H1 is hidden. */
+.ai-workspace div.ai-document > article:first-child > header:first-child {
+  display: none;
+}
+
+.ai-workspace .ai-document :where(section, ul, ol, dl, div) {
+  min-width: 0;
+}
+
+.ai-workspace .ai-document :where(pre) {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--ai-border);
+  border-radius: 0.65rem;
+  scrollbar-gutter: stable;
+}
+
+.ai-workspace .ai-document :where(pre):focus-visible {
+  outline: 2px solid var(--ai-accent);
+  outline-offset: 3px;
+}
+
+.ai-workspace .ai-document .ai-page-header {
+  width: 100%;
+  padding-inline: 0;
+}
+
+.ai-workspace .ai-article-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  margin: -1.5rem 0 2rem;
+  color: var(--ai-muted);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.7rem;
+}
+
+@media (max-width: 699px) {
+  .ai-workspace .ai-data-card {
+    padding: 0.9rem;
+    border-radius: 0.65rem;
+  }
+
+  .ai-workspace div.ai-document {
+    padding-inline: 1rem;
+  }
+
+  .ai-workspace .ai-document .ai-page-header {
+    padding-inline: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ai-workspace,
   .ai-workspace *,

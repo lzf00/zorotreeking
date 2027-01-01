@@ -8,6 +8,7 @@ import TOC from "@/components/TOC.astro";
 import TagChip from "@/components/TagChip.astro";
 import AutoDisclosure from "@/components/AutoDisclosure.astro";
 import TranslationNotice from "@/components/TranslationNotice.astro";
+import AiPageHeader from "@/components/AiPageHeader.astro";
 import { zhCounterpartPath } from "@/lib/i18n-leaks";
 import Giscus from "@/components/Giscus.astro";
 import PostFooter from "@/components/PostFooter.astro";
@@ -87,29 +88,20 @@ const untranslated = untranslatedNotice(cjkLeaks(entry.body ?? ""));
   <ShareSidebar lang="en" title={entry.data.title}
     url={new URL(Astro.url.pathname, Astro.site).toString()} />
   <TOC headings={headings} label="Contents" />
-  <article class="max-w-2xl mx-auto px-6 sm:px-8 pt-12 sm:pt-20 pb-24 sm:pb-32">
+  <article class="ai-document max-w-2xl mx-auto px-6 sm:px-8 pt-12 sm:pt-20 pb-24 sm:pb-32">
 
     <Breadcrumb section="ai" sectionLabel={t("section.ai.title")}
                 isDigest={isDigest} currentTitle={entry.data.title} lang={lang} />
 
-    <header class="mb-14 sm:mb-20">
-      <h1 class="text-3xl sm:text-5xl leading-tight tracking-tight font-semibold text-section-ai">
-        {entry.data.title}
-      </h1>
-      {entry.data.description && (
-        <p class="mt-5 text-base sm:text-lg leading-relaxed text-zinc-500 dark:text-zinc-400 font-light">
-          {entry.data.description}
-        </p>
-      )}
-      <div class="mt-10 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] uppercase tracking-[0.15em] text-zinc-500 dark:text-zinc-400 font-mono">
-        <time>{siteDateString(entry.data.date)}</time>
-        <span class="text-zinc-300 dark:text-zinc-700">·</span>
-        <span>{readMins} {t("post.readTime")}</span>
-        {entry.data.tags.map((tag) => <TagChip tag={tag} lang={lang} />)}
-      </div>
-      {autoKind && <AutoDisclosure kind={autoKind} lang={"en"} />}
-      <TranslationNotice zhHref={zhHref} />
-    </header>
+    <AiPageHeader
+      title={entry.data.title}
+      description={entry.data.description}
+      date={siteDateString(entry.data.date)}
+      stats={`${readMins} ${t("post.readTime")}`}
+    />
+    <div class="ai-article-tags">{entry.data.tags.map((tag) => <TagChip tag={tag} lang={lang} />)}</div>
+    {autoKind && <AutoDisclosure kind={autoKind} lang={"en"} />}
+    <TranslationNotice zhHref={zhHref} />
 
     {/* 小屏折叠目录（第 221 轮）：放在正文里、标题下面 */}
     <TOC headings={headings} label="Contents" variant="inline" />

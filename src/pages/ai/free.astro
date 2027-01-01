@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import AiFreeResources from "@/components/AiFreeResources.astro";
+import AiPageHeader from "@/components/AiPageHeader.astro";
 import { assertAiResource } from "@/lib/ai-section-items";
 
 const lang = "zh" as const;
@@ -12,9 +13,6 @@ assertAiResource("free");
   description="核对 Cloudflare、OpenRouter 与 Gemini API 官方免费额度、适用条件和核验日期。"
   schemaType="CollectionPage"
 >
-  <section class="max-w-3xl lg:max-w-5xl mx-auto px-5 pt-12 sm:pt-16">
-    <h1 class="font-serif text-5xl sm:text-6xl leading-[0.95] tracking-tight text-section-ai">官方免费 AI 额度</h1>
-    <p class="mt-3 text-[var(--text-secondary)]">只列官方来源、限制条件与核验日期，不把免费额度写成无条件承诺。</p>
-  </section>
+  <AiPageHeader title="官方免费 AI 额度" description="只列官方来源、限制条件与核验日期，不把免费额度写成无条件承诺。" />
   <div class="pb-24"><AiFreeResources lang={lang} /></div>
 </BaseLayout>

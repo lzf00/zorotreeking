@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import AiAgentGuide from "@/components/AiAgentGuide.astro";
+import AiPageHeader from "@/components/AiPageHeader.astro";
 
 const lang = "zh" as const;
 ---
@@ -9,5 +10,6 @@ const lang = "zh" as const;
   title="Agent 接入"
   description="ZoroTreeking 的 RSS、Atom、站点知识 JSON 与公开只读接口说明，以及 MCP 和写 API 边界。"
 >
-  <AiAgentGuide lang={lang} />
+  <AiPageHeader title="Agent 接入" description="公开订阅、站点知识与只读接口，适合人工核对和低频读取，不承诺服务等级。" />
+  <div class="ai-document"><AiAgentGuide lang={lang} /></div>
 </BaseLayout>

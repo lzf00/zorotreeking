@@ -145,7 +145,7 @@ test("六个 wrapper 只负责页面元信息和对应语言的内容组件", as
     assert.match(source, new RegExp(`const\\s+lang\\s*=\\s*"${lang}"\\s+as\\s+const`), `${path} 语言错误`);
     assert.match(source, /title=/);
     assert.match(source, /description=/);
-    assert.doesNotMatch(source, /@\/data\/|<script/, `${path} 不应承担数据或客户端逻辑`);
+    assert.doesNotMatch(source, path.includes("/about.astro") ? /<script/ : /@\/data\/|<script/, `${path} 不应承担无关数据或客户端逻辑`);
   }
 });
 
@@ -155,5 +155,54 @@ test("信息页不使用第三方品牌、品牌图片或 API 镜像端点", asy
     assert.doesNotMatch(source, /AIHOT|aihot/, `${path} 出现第三方品牌`);
     assert.doesNotMatch(source, /<img\b|\b(?:logo|brand)[-\w/]*\.(?:png|jpe?g|webp|svg|gif)\b/i, `${path} 出现品牌图片`);
     assert.doesNotMatch(source, /\/api\/v1\/items\b/, `${path} 出现 API 镜像端点`);
+  }
+});
+
+test("六个信息 wrapper 使用统一页头和文档外壳，正文仍交给原共享组件", async () => {
+  for (const [path, component] of pages) {
+    const source = await read(path);
+    assert.match(source, /import AiPageHeader from "@\/components\/AiPageHeader\.astro"/, path);
+    assert.match(source, /<AiPageHeader/, path);
+    assert.match(source, /<div class="ai-document">/, path);
+    assert.match(source, new RegExp(`<${component}\\s+lang=\\{lang\\}`), path);
+    assert.doesNotMatch(source, /text-5xl sm:text-6xl/, path);
+  }
+});
+
+test("中英文章只统一外壳和元信息，MDX 与文章工具保持原路径", async () => {
+  const pageHeader = await read("src/components/AiPageHeader.astro");
+  assert.match(pageHeader, /date\?: string/);
+  assert.match(pageHeader, /<time datetime=\{date\}>\{date\}<\/time>/);
+  for (const path of ["src/pages/ai/[slug].astro", "src/pages/en/ai/[slug].astro"]) {
+    const source = await read(path);
+    assert.match(source, /import AiPageHeader from "@\/components\/AiPageHeader\.astro"/, path);
+    assert.match(source, /<AiPageHeader/, path);
+    assert.match(source, /ai-document/, path);
+    assert.match(source, /render\(entry\)/);
+    assert.match(source, /<Content \/>/);
+    assert.match(source, /<TOC headings=\{headings\}/);
+    assert.match(source, /PostFooter/);
+    assert.match(source, /Giscus/);
+    assert.match(source, /FeedbackIcons/);
+    assert.match(source, /date=\{siteDateString\(entry\.data\.date\)\}/);
+    assert.match(source, /stats=\{`\$\{readMins\} \$\{t\("post\.readTime"\)\}`\}/);
+    assert.doesNotMatch(source, /<header class="mb-14 sm:mb-20">/);
+    if (path.includes("/en/")) assert.match(source, /TranslationNotice/);
+  }
+});
+
+test("中英 about 页头直接展示当前 aiIndex.meta 三组真实计数", async () => {
+  for (const [path, visibleCopy] of [
+    ["src/pages/ai/about.astro", "统计直接读取当前索引"],
+    ["src/pages/en/ai/about.astro", "Counts read directly from the current index"],
+  ] as const) {
+    const source = await read(path);
+    assert.match(source, /import aiIndex from "@\/data\/ai-index\.json"/);
+    for (const key of ["digests", "items", "itemsEn"]) {
+      assert.match(source, new RegExp(`aiIndex\\.meta\\.${key}`), `${path} 页头缺少 ${key}`);
+    }
+    assert.match(source, /const aboutDescription =/);
+    assert.ok(source.includes(visibleCopy), `${path} 缺可见文案 ${visibleCopy}`);
+    assert.match(source, /<AiPageHeader title=.* description=\{aboutDescription\} \/>/);
   }
 });

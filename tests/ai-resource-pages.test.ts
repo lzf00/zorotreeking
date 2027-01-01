@@ -4,6 +4,68 @@ import test from "node:test";
 import { stripComments } from "./lib/source-text";
 
 const read = (path: string) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
+const localizedPages = (path: string) => [`src/pages/ai/${path}`, `src/pages/en/ai/${path}`];
+
+test("中英模型、额度与事件页共享 AiPageHeader 并移除旧大标题", async () => {
+  for (const path of [
+    ...localizedPages("models.astro"),
+    ...localizedPages("free.astro"),
+    ...localizedPages("events.astro"),
+  ]) {
+    const source = await read(path);
+    assert.match(source, /import AiPageHeader from "@\/components\/AiPageHeader\.astro"/, path);
+    assert.match(source, /<AiPageHeader/, path);
+    assert.doesNotMatch(source, /text-5xl sm:text-6xl/, path);
+  }
+});
+
+test("真实资源组件复用数据卡与网格且不牺牲表格、核验、证据和迁移契约", async () => {
+  const models = await read("src/components/AiModelCatalog.astro");
+  assert.match(models, /ai-data-card/);
+  assert.match(models, /ai-data-grid/);
+  assert.match(models, /tabindex="0"/);
+  assert.match(models, /role="region"/);
+  assert.match(models, /priceVariants/);
+  assert.match(models, /verifiedAt/);
+
+  const benchmarks = await read("src/components/AiModelBenchmarks.astro");
+  assert.match(benchmarks, /ai-data-card/);
+  assert.match(benchmarks, /tabindex="0"/);
+  assert.match(benchmarks, /benchmarkVersion/);
+  assert.match(benchmarks, /methodologyNote/);
+
+  const free = await read("src/components/AiFreeResources.astro");
+  assert.match(free, /ai-data-card/);
+  assert.match(free, /ai-data-grid/);
+  assert.match(free, /officialUrl/);
+  assert.match(free, /data-reset-rule/);
+
+  const events = await read("src/components/AiEventList.astro");
+  assert.match(events, /ai-data-card/);
+  assert.match(events, /ai-data-grid/);
+  assert.match(events, /非独立求证|not independent verification/i);
+  assert.match(events, /ai-event-sources/);
+  assert.match(events, /source\.publishedAt/);
+
+  const transfer = await read("src/components/AiBookmarkTransferControls.astro");
+  assert.match(transfer, /ai-data-card/);
+  assert.match(transfer, /data-bookmark-export/);
+  assert.match(transfer, /data-bookmark-import/);
+
+  const css = await read("src/styles/ai-workspace.css");
+  assert.match(css, /\.ai-workspace \.ai-data-card\s*\{/);
+  assert.match(css, /\.ai-workspace \.ai-data-grid\s*\{/);
+  assert.match(css, /\.ai-workspace \.ai-document\s*\{/);
+  assert.match(css, /@media \(max-width: 699px\)[\s\S]*?\.ai-data-card/);
+});
+
+test("收藏迁移整卡 no-JS 隐藏，组件脚本增强后才显示", async () => {
+  const source = await read("src/components/AiBookmarkTransferControls.astro");
+  assert.match(source, /<div hidden data-bookmark-transfer class="ai-bookmark-transfer ai-data-card"/);
+  assert.match(source, /querySelectorAll<HTMLElement>\("\[data-bookmark-transfer\]"\)/);
+  assert.match(source, /controls\.hidden = false/);
+  assert.match(source, /\.ai-bookmark-transfer\[hidden\]\s*\{\s*display:\s*none\s*!important/);
+});
 
 test("四个静态页面在 frontmatter 断言资源可构建并复用 BaseLayout", async () => {
   for (const [path, resource, lang] of [

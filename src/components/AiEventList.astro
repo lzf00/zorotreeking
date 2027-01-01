@@ -20,7 +20,7 @@ const eventTopicLabel = (slug: string) => {
     <p class="ai-events-caveat">{txt("出版方数只统计不同 URL hostname；不是独立求证，也不是全网热度。", "Publisher count reflects distinct URL hostnames only; it is not independent verification or sitewide popularity.")}</p>
   </div>
 
-  <div class="ai-event-list">
+  <div class="ai-event-list ai-data-grid">
     {aiEvents.length === 0 ? (
       <p class="ai-events-empty" role="status">
         {txt(
@@ -29,7 +29,7 @@ const eventTopicLabel = (slug: string) => {
         )}
       </p>
       ) : visibleEvents.map((event) => (
-      <article class="ai-event-card" aria-labelledby={`${event.id}-title`}>
+      <article class="ai-event-card ai-data-card" aria-labelledby={`${event.id}-title`}>
         <header class="ai-event-header">
           <div>
             <p class="ai-event-topic">{eventTopicLabel(event.topic)}</p>

@@ -17,9 +17,9 @@ const txt = (zh: string, en: string) => lang === "zh" ? zh : en;
     <h2 id="ai-free-heading">{txt("官方免费目录", "Official free directory")}</h2>
     <p>{txt("只收录可追溯至官方文档的额度与限制；核验日期不是服务结束日。", "Only allowances and limits traceable to official documentation are listed; a verification date is not an end date.")}</p>
   </div>
-  <div class="ai-offer-grid">
+  <div class="ai-offer-grid ai-data-grid">
     {aiOffers.map((offer) => (
-      <article class="ai-offer-card">
+      <article class="ai-offer-card ai-data-card">
         <div class="ai-offer-heading">
           <div>
             <p class="ai-provider">{offer.provider}</p>
@@ -56,9 +56,9 @@ const txt = (zh: string, en: string) => lang === "zh" ? zh : en;
     <h2 id="ai-limit-rules-heading">{txt("公开额度重置规则", "Published allowance reset rules")}</h2>
     <p>{txt("只根据官方公开规则计算下一次固定重置；账号型说明不生成倒计时。", "Only published fixed rules are used to calculate the next reset; account-based guidance never produces a countdown.")}</p>
   </div>
-  <div class="ai-offer-grid">
+  <div class="ai-offer-grid ai-data-grid">
     {aiLimitRules.map((rule) => (
-      <article class="ai-offer-card ai-limit-rule-card">
+      <article class="ai-offer-card ai-limit-rule-card ai-data-card">
         <div class="ai-offer-heading">
           <h3>{rule.provider}</h3>
           {needsReview(rule.verifiedAt, buildDate) && (

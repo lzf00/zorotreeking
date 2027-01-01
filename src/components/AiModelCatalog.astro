@@ -26,9 +26,9 @@ const variantLabel = (id: string) => {
     <h2 id="ai-model-pricing-heading">{txt("标准文本 API 价格", "Standard text API pricing")}</h2>
     <p>{txt("单位为每 1M tokens 的 USD 价格。每个变体只适用于其条件，未列计费项不应据此推算。", "Prices are in USD per 1M tokens. Each variant applies only under its stated conditions; unlisted charges must not be inferred.")}</p>
   </div>
-  <div class="ai-model-list">
+  <div class="ai-model-list ai-data-grid">
     {aiModels.map((model) => (
-      <article class="ai-model-card">
+      <article class="ai-model-card ai-data-card">
         <header class="ai-model-header">
           <div>
             <p class="ai-model-provider">{model.provider}</p>

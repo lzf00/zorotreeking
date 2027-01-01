@@ -1,13 +1,17 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import AiAboutContent from "@/components/AiAboutContent.astro";
+import AiPageHeader from "@/components/AiPageHeader.astro";
+import aiIndex from "@/data/ai-index.json";
 
 const lang = "en" as const;
+const aboutDescription = `Counts read directly from the current index: ${aiIndex.meta.digests} digests, ${aiIndex.meta.items} raw collected items, and ${aiIndex.meta.itemsEn} items with English titles; raw collection volume is not the canonical-deduplicated count.`;
 ---
 
 <BaseLayout
   title="About AI learning"
   description="How AI digests handle sources, topic classification, within-source percentiles, canonical deduplication, translation and corrections."
 >
-  <AiAboutContent lang={lang} />
+  <AiPageHeader title="About AI learning" description={aboutDescription} />
+  <div class="ai-document"><AiAboutContent lang={lang} /></div>
 </BaseLayout>

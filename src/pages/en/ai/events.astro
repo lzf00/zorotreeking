@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import AiEventList from "@/components/AiEventList.astro";
+import AiPageHeader from "@/components/AiPageHeader.astro";
 import { aiResourceAvailability } from "@/lib/ai-section-items";
 
 const lang = "en" as const;
@@ -12,9 +13,6 @@ const lang = "en" as const;
   description="Conservative grouping of pre-deduplication digest items using entities, time, and titles, with original sources and discovery dates."
   schemaType="CollectionPage"
 >
-  <section class="max-w-3xl lg:max-w-5xl mx-auto px-5 pt-12 sm:pt-16">
-    <h1 class="font-serif text-5xl sm:text-6xl leading-[0.95] tracking-tight text-section-ai">Multi-source event tracking</h1>
-    <p class="mt-3 text-[var(--text-secondary)]">A small set of multi-publisher events is preferable to grouping different stories merely because they mention the same entity.</p>
-  </section>
+  <AiPageHeader title="Multi-source event tracking" description="A small set of multi-publisher events is preferable to grouping different stories merely because they mention the same entity." />
   <div class="pb-24"><AiEventList lang={lang} /></div>
 </BaseLayout>

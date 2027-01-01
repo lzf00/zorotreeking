@@ -54,9 +54,9 @@ const formatScore = (entry: BenchmarkEntry, set: BenchmarkSet) =>
     <p>{txt("每组保留各自数据集、版本、指标、单位与设置，只呈现原始公开结果。", "Each group retains its own dataset, version, metric, unit, and setting; only the original published results are shown.")}</p>
   </div>
 
-  <div class="ai-benchmark-list">
+  <div class="ai-benchmark-list ai-data-grid">
     {benchmarkSets.map((set) => (
-      <article class="ai-benchmark-card">
+      <article class="ai-benchmark-card ai-data-card">
         <header class="ai-benchmark-header">
           <p class="ai-benchmark-publisher">{set.publisher}</p>
           <h3>{set.dataset}</h3>
