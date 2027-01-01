@@ -1,8 +1,8 @@
 {
   "meta": {
-    "digests": 227,
-    "items": 3745,
-    "itemsEn": 3690,
+    "digests": 228,
+    "items": 3749,
+    "itemsEn": 3694,
     "topics": 9
   },
   "topics": [
@@ -14,8 +14,8 @@
       "enDesc": "Pretraining, architectures, scale, MoE and distillation — how the model itself gets built.",
       "count": 616,
       "countEn": 610,
-      "week": 16,
-      "weekEn": 16,
+      "week": 14,
+      "weekEn": 14,
       "latest": [
         {
           "id": "https://arxiv.org/abs/2612.45362",
@@ -29,7 +29,7 @@
           "e": [],
           "summary": "针对多波段天文观测参数差异大、现有固定波段假设模型跨仪器表征迁移难的问题，本文提出传感器无关自监督框架Astreon：通过关联有效波长的共享分词器独立编码各波段，经跨波段注意力融合表征，适配可变滤波集与波段缺失场景。其在鲁宾、罗曼巡天预训练的两个版本，下游星系分类等任务精度较基线AION-1提升超12个百分点。",
           "tEn": "Astreon: Sensor-Agnostic Self-Supervised Learning for Multi-Band Astronomical Imaging",
-          "summaryEn": "To address the problems of large parameter differences in multi-band astronomical observations and the difficulty of cross-instrument representation migration for existing models based on fixed band assumptions, this paper proposes Astreon, a sensor-agnostic self-supervised framework: it independently encodes each band through a shared tokenizer associated with effective wavelengths, fuses representations via cross-band attention, and adapts to variable filter sets and band missing scenarios. Its two versions pre-trained on Rubin and Roman sky survey data improve the accuracy of downstream tasks such as galaxy classification by more than 12 percentage points compared to the baseline AION-1."
+          "summaryEn": "To address the issues of large parameter differences in multi-band astronomical observations and the difficulty of cross-instrument representation migration for existing models based on fixed-band assumptions, this paper proposes Astreon, a sensor-agnostic self-supervised framework: it independently encodes each band via a shared tokenizer associated with effective wavelengths, fuses representations through cross-band attention, and adapts to scenarios with variable filter sets and missing bands. Its two versions pre-trained on Rubin and Roman survey data improve the accuracy of downstream tasks such as galaxy classification by more than 12 percentage points compared to the baseline AION-1 model."
         },
         {
           "id": "https://qbitai.com/2026/12/520243.html",
@@ -43,7 +43,7 @@
           "e": [],
           "summary": "当前具身智能、通用大模型普遍面临真实3D数据缺口，行业正加速采集实体场景数据。国内激光雷达龙头速腾聚创推出的SC1空间相机，体积小功耗低，可同步输出高精度对齐的彩色、深度数据与运动信息，已打入硅谷头部AI、人形机器人厂商供应链，可有效缓解3D数据荒痛点。",
           "tEn": "This spatial camera broke into the Silicon Valley supply chain first, solving the data shortage!",
-          "summaryEn": "Currently, embodied intelligence and general large models generally face a shortage of real 3D data, and the industry is accelerating the collection of physical scene data. The SC1 spatial camera launched by RoboSense, a leading domestic LiDAR manufacturer, is small in size and low in power consumption. It can synchronously output high-precision aligned color, depth data and motion information. It has entered the supply chain of leading AI and humanoid robot manufacturers in Silicon Valley, effectively alleviating the pain point of 3D data shortage."
+          "summaryEn": "Currently, embodied intelligence and general large models generally face a shortage of real 3D data, and the industry is accelerating the collection of physical scene data. The SC1 spatial camera launched by RoboSense, a leading domestic lidar manufacturer, is small in size and low in power consumption, and can simultaneously output high-precision aligned color, depth data and motion information. It has entered the supply chain of leading AI and humanoid robot manufacturers in Silicon Valley, effectively alleviating the pain point of 3D data shortage."
         },
         {
           "id": "https://arxiv.org/abs/2612.21216",
@@ -67,11 +67,26 @@
       "en": "Inference & Efficiency",
       "zhDesc": "推理成本、量化、KV cache、稀疏与端侧部署——把模型跑得动的工程。",
       "enDesc": "Inference cost, quantization, KV cache, sparsity and on-device deployment.",
-      "count": 199,
-      "countEn": 197,
-      "week": 4,
-      "weekEn": 4,
+      "count": 200,
+      "countEn": 198,
+      "week": 5,
+      "weekEn": 5,
       "latest": [
+        {
+          "id": "https://qbitai.com/2027/01/520603.html",
+          "d": "2027-01-01",
+          "t": "一家一直盈利的AI Infra企业，竟然把自家推理引擎代码全开源了",
+          "u": "https://www.qbitai.com/2027/01/520603.html",
+          "s": "qbitai",
+          "topic": "reasoning",
+          "score": 53,
+          "band": "must",
+          "e": [],
+          "summary": "允中 发自 凹非寺 量子位|公众号QbitAI 几月前，量子位写过一篇PCIe显卡跑大模型推理的实测。 后台留言区里，有两条评论格外引人注目： 软件工程量极大，也极为复杂，这个钱该人家赚。 所以这个开源吗？ 当时，是石科技 （META-STONE） 在不换显卡、不动模型结构的前提下，纯靠一套底层软件优化，把同一台服务器跑DeepSeek的输入吞吐直接拉升了近7倍。 △ 数据来自量子位此前刊载的是石科技测试 当时不少读者都在关心：速度是跑上去了，但这批卡真能在实际推理服务里跑通商业账吗？ 现在，是石科技不仅掏出了两套实际集群的经营测算底牌，还顺手把第二个问题给办了： 不仅开源，而且是整套推理引擎…",
+          "tEn": "A consistently profitable AI Infra company has fully open-sourced its own inference engine code",
+          "summaryEn": "Original excerpt: By Yunzhong, from Aofeisi, QbitAI | Official WeChat Account QbitAI. A few months ago, QbitAI published a real-world test of running large model inference on PCIe graphics cards. In the comment section, two comments stood out particularly: The software engineering workload is huge and extremely complex, they deserve to make money from this. So is this open source? At that time, META-STONE managed to increase the input throughput of DeepSeek running on the same server by nearly 7 times purely through a set of low-level software optimizations, without changing the graphics card or the model structure. △ Data from META-STONE tests previously published by QbitAI. At that time, many readers were concerned: the speed has improved, but can these cards actually turn a profit in real inference services? Now, META-STONE has not only released the operating calculation data of two actual clusters, but also solved the second question: it's not just open source, they have open-sourced the entire inference engine chassis. According to information disclosed by META-STONE, this inference engine Meta-Infer, which has been battle-tested in their own online production environment, is officially open-sourced under the Apache 2.0 license, along with a full 559 production-grade patches. This is very interesting: why would an AI Infra company that has been consistently profitable since 2024 willingly give away the core code that has saved them real money directly to competitors? How much profit can 16 PCIe cards generate in a month? Let's first go through the accounts META-STONE has made public. They ran two sets of pure PCIe clusters with different models, and the calculation method is simple and direct: deduct the monthly server hardware rental cost from the monthly inference revenue, then average it per server. △ Profit only deducts server rent. Calculations provided by META-STONE. Take the 16-card cluster running Step-5 as an example: according to the calculation model, the entire cluster can generate about 102,500 RMB in surplus per month, which averages out to about 51,000 RMB per server. Although this does not exclude operation and maintenance miscellaneous costs such as electricity bills and data center fees, and is still some distance from real net profit, and actual business also depends on order saturation and discounts, this calculation really hits the core pain point of inference computing power trading: server rent is deducted rigidly by the month and by the second, but Tokens can only be sold one by one on demand. Whether the GPU is running at full load or stuck waiting for communication, the rent is burning every second. In the same...",
+          "publishedAt": "2027-01-01"
+        },
         {
           "id": "https://arxiv.org/abs/2612.45578",
           "d": "2026-12-31",
@@ -84,7 +99,7 @@
           "e": [],
           "summary": "针对视觉语言模型（VLM）驱动的机器人用民用地图导航时的“地图-真实世界差异”痛点，本文提出可量化该差异的基准MapNavBench，将差异拆解为地图精度、场景时变两个梯度维度，配套统一工具调用框架测试。千余次实测显示，当前VLM导航短板是地图定位而非路径规划，已知定位时最低精度地图导航成功率可达98%，过时地图易引发绕路。",
           "tEn": "MapNavBench: Diagnosing Navigation with Vision-Language Models under Map-to-World Gaps",
-          "summaryEn": "To address the pain point of \"map-to-real world gaps\" when VLM-powered robots navigate using civilian maps, this paper proposes MapNavBench, a benchmark that can quantify this gap. It breaks down the gap into two gradient dimensions: map accuracy and scene time variation, and is paired with a unified tool call framework for testing. Over a thousand actual tests show that the current shortcoming of VLM navigation is map localization rather than path planning: when localization is known, the navigation success rate even with the lowest-precision maps can reach 98%, while outdated maps easily lead to detours."
+          "summaryEn": "To address the pain point of \"map-to-real world gaps\" when VLM-powered robots navigate using civilian maps, this paper proposes MapNavBench, a benchmark that can quantify these gaps. It breaks down the gaps into two gradient dimensions: map accuracy and scene temporal change, and is paired with a unified tool call framework for testing. Over a thousand actual tests show that the current shortcoming of VLM navigation is map localization rather than path planning: when localization is known, the navigation success rate using the lowest accuracy maps can reach 98%, while outdated maps are prone to causing detours."
         },
         {
           "id": "https://arxiv.org/abs/2606.31093",
@@ -98,21 +113,7 @@
           "e": [],
           "summary": "针对现有多模态推理框架固定流水线、状态计算耦合导致调度适配差的问题，提出Omni-Flow解耦推理框架，拆分编排、数据、计算三层独立平面，开发者仅需提供声明式配置即可快速适配模型。目前已兼容20个开源模型，吞吐量接近原生水平，较SGLang、vLLM等主流框架，推理速度、吞吐量、显存占用等核心指标优化14%~44%。",
           "tEn": "Omni-Flow: A Decoupled Inference Framework for Compound Multimodal Models",
-          "summaryEn": "To address the poor scheduling adaptability of existing multimodal inference frameworks caused by fixed pipelines and coupled state computation, the decoupled inference framework Omni-Flow is proposed. It splits into three independent planes: orchestration, data, and computation. Developers only need to provide declarative configuration to quickly adapt models. It is currently compatible with 20 open-source models, with throughput close to the native level. Compared with mainstream frameworks such as SGLang and vLLM, core indicators including inference speed, throughput, and video memory usage are optimized by 14% to 44%."
-        },
-        {
-          "id": "https://huggingface.co/blog/nvidia/from-prompt-to-action-agentic-control-of-microduck",
-          "d": "2026-12-30",
-          "t": "From Prompt to Action: Agentic Control of Microduck in Isaac Sim and Jetson Orin Nano",
-          "u": "https://huggingface.co/blog/nvidia/from-prompt-to-action-agentic-control-of-microduck",
-          "s": "hf-blog",
-          "topic": "reasoning",
-          "score": 62,
-          "band": "ref",
-          "e": [],
-          "summary": "该研究面向微型机器人Microduck提出具身智能体控制方案：先在Isaac Sim仿真平台完成自然语言提示解析、运动控制策略预训练，再将轻量化模型迁移到边缘设备Jetson Orin Nano部署，实现自然语言指令到机器人实际动作的端到端映射。实测显示方案延迟低、泛化性好，可为低成本微型机器人的自然人机交互落地提供支撑。",
-          "tEn": "From Prompt to Action: Agentic Control of Microduck in Isaac Sim and Jetson Orin Nano",
-          "summaryEn": "This research proposes an embodied agent control solution for the micro-robot Microduck: first complete natural language prompt parsing and motion control strategy pretraining on the Isaac Sim simulation platform, then migrate the lightweight model to the edge device Jetson Orin Nano for deployment, realizing end-to-end mapping from natural language instructions to actual robot actions. Actual measurements show that the solution has low latency and good generalization, which can support the implementation of natural human-computer interaction for low-cost micro-robots."
+          "summaryEn": "To address the poor scheduling adaptability of existing multimodal inference frameworks caused by fixed pipelines and coupled state computation, this paper proposes Omni-Flow, a decoupled inference framework that splits into three independent planes: orchestration, data, and computation. Developers only need to provide declarative configurations to quickly adapt models. It is currently compatible with 20 open-source models, with throughput close to native levels. Compared to mainstream frameworks such as SGLang and vLLM, core indicators including inference speed, throughput, and video memory usage are optimized by 14% to 44%."
         }
       ]
     },
@@ -179,8 +180,8 @@
       "enDesc": "Agents, tool use, MCP, RAG and automation — where the model grows hands.",
       "count": 272,
       "countEn": 266,
-      "week": 5,
-      "weekEn": 5,
+      "week": 4,
+      "weekEn": 4,
       "latest": [
         {
           "id": "https://arxiv.org/abs/2612.46239",
@@ -194,7 +195,7 @@
           "e": [],
           "summary": "针对多智能体LLM服务前缀KV复用率低、调度不合理致性能下降的问题，本文提出Cast调度框架：基于成本模型联合预判前缀留存、预填充需求等，做感知局部性的智能体同置分组，运行时可动态调优且保留可复用KV。实测较基准Agentix，平均调用延迟最高降44%，作业完成时间最高降42%。",
           "tEn": "Cast: Locality-Aware Co-location for Efficient Multi-Agent LLM Serving",
-          "summaryEn": "To address the performance degradation of multi-agent LLM services caused by low prefix KV reuse rate and unreasonable scheduling, this paper proposes the Cast scheduling framework: based on a cost model, it jointly predicts prefix retention, prefill requirements, etc., and performs locality-aware agent co-location grouping. It can be dynamically optimized during runtime while retaining reusable KV. Actual tests show that compared with the baseline Agentix, the average call latency is reduced by up to 44%, and the job completion time is reduced by up to 42%."
+          "summaryEn": "To address the performance degradation of multi-agent LLM services caused by low prefix KV reuse rate and unreasonable scheduling, this paper proposes the Cast scheduling framework: based on a cost model that jointly predicts prefix retention, prefill requirements and other factors, it performs locality-aware agent colocation grouping, which can be dynamically optimized at runtime while retaining reusable KV. Actual tests show that compared with the baseline Agentix, the average call latency is reduced by up to 44%, and job completion time is reduced by up to 42%."
         },
         {
           "id": "https://qbitai.com/2026/12/520070.html",
@@ -234,8 +235,8 @@
       "enDesc": "Benchmarks, leaderboards and trustworthy evidence for who is actually better.",
       "count": 195,
       "countEn": 191,
-      "week": 3,
-      "weekEn": 3,
+      "week": 1,
+      "weekEn": 1,
       "latest": [
         {
           "id": "https://arxiv.org/abs/2612.32646",
@@ -287,11 +288,28 @@
       "en": "Safety & Alignment",
       "zhDesc": "对齐、越狱、红队、政策监管与隐私伦理。",
       "enDesc": "Alignment, jailbreaks, red teaming, policy, regulation, privacy and ethics.",
-      "count": 183,
-      "countEn": 180,
+      "count": 184,
+      "countEn": 181,
       "week": 6,
       "weekEn": 6,
       "latest": [
+        {
+          "id": "https://qbitai.com/2027/01/520542.html",
+          "d": "2027-01-01",
+          "t": "越扒越有！停用Claude后隐私聊天外泄，哈佛教授揪出隐藏追踪器",
+          "u": "https://www.qbitai.com/2027/01/520542.html",
+          "s": "qbitai",
+          "topic": "safety",
+          "score": 43,
+          "band": "ref",
+          "e": [
+            "anthropic"
+          ],
+          "summary": "晏林 发自 凹非寺 量子位 | 公众号 QbitAI 新年第一天，Anthropic就把用户惹毛了。 一位早已停用Claude的哈佛大学统计学博士、AI研究员David Bellamy，在检查自己Mac的本地缓存时， 意外发现Claude桌面客户端引入了一款第三方追踪工具 。 翻查数百条后台请求记录后，他发现，被发送出去的数据包括： 私密聊天标题、对话链接、用户账号ID，以及约75项浏览器和设备指纹参数。 最要命的是，其中甚至 涉及敏感的个人健康咨询 。 帖子发布后，数小时内引爆推特。 为证明所言非虚，Bellamy直接把未经修改的原始缓存文件上传到了GitHub，供其他人验证。 更多开发者下…",
+          "tEn": "The deeper you dig, the more you find! Private chats leaked after discontinuing use of Claude, Harvard professor identifies hidden trackers",
+          "summaryEn": "Original excerpt: By Yan Lin, from Aofeisi, QbitAI | Official WeChat Account QbitAI. On the first day of the new year, Anthropic angered its users. David Bellamy, a Harvard University statistics PhD and AI researcher who had long stopped using Claude, found that the Claude desktop client had introduced a third-party tracking tool when checking the local cache on his Mac. After reviewing hundreds of background request records, he found that the data sent out included: private chat titles, conversation links, user account IDs, and about 75 browser and device fingerprint parameters. Most alarmingly, it even included sensitive personal health consultation content. After the post was published, it blew up on Twitter within hours. To prove his claims, Bellamy directly uploaded the unmodified original cache file to GitHub for others to verify. After more developers conducted audits, they found that not only the macOS version was affected, the Windows client also had this tracking mechanism. Even paid Enterprise versions were caught up in it. The only ones on the exemption whitelist were actually only their own employees with @anthropic.com email addresses. As soon as the news came out, the overseas AI community immediately exploded. The overwhelming consensus is that this is a major privacy breach. A company that preaches to users about privacy security from the moral high ground every day is actually spying on them behind their backs? A week ago, Anthropic was just called malware for its aggressive \"Umber Finch\" monitoring script that scanned user hardware and counted keystrokes, and the company apologized and withdrew it. Now it has been found to be sneaking in tracking tools again, turning Anthropic's advertised \"security moat\" directly into the first big joke of 2027. What evidence did the Harvard PhD find? Bellamy's evidence comes from the local cache left by the Claude desktop client on Mac. He found that among hundreds of background request records, a domain name appeared repeatedly: s-cdn.anthropic.com. Just looking at this domain name, it's easy to assume it's Anthropic's own server. However, following the domain resolution records, he found that it actually points to a domain used by third-party anti-fraud service provider Sift Science. This technology is called CNAME Cloaki...",
+          "publishedAt": "2027-01-01"
+        },
         {
           "id": "https://deepmind.google/blog/bringing-real-time-security-oversight-to-ai-agents",
           "d": "2026-12-31",
@@ -306,7 +324,7 @@
           ],
           "summary": "本文聚焦AI代理运行的实时安全管控需求，针对谷歌DeepMind研发的内置式安全监管代理开展早期评估工作。这类监管模块可在不干扰AI代理正常执行任务的前提下，实时识别拦截违规高风险操作，本次评估所得结果，为后续通用AI代理安全监管方案的优化落地提供了早期参考依据。",
           "tEn": "Bringing real-time security oversight to AI agents",
-          "summaryEn": "This paper focuses on the real-time security control requirements for running AI agents, and carries out early evaluation work on the built-in security supervision agent developed by Google DeepMind. This type of supervision module can identify and block illegal high-risk operations in real time without interfering with the normal task execution of AI agents. The results obtained from this evaluation provide early reference for the subsequent optimization and implementation of general AI agent security supervision solutions."
+          "summaryEn": "This paper focuses on the demand for real-time security control for running AI agents, and carries out early evaluation work on the built-in security supervision agent developed by Google DeepMind. This type of supervision module can identify and block illegal high-risk operations in real time without interfering with the normal task execution of AI agents. The results obtained from this evaluation provide early reference for the subsequent optimization and implementation of general AI agent security supervision solutions."
         },
         {
           "id": "https://arxiv.org/abs/2612.45073",
@@ -321,22 +339,6 @@
           "summary": "该研究针对美方指控的中国开源大模型安全风险，对5款中国开源模型、3款美国开源模型、2款美国闭源模型开展同条件对照测试。结果未发现中国模型存在恶意后门的证据，安全表现整体不弱于美国模型，差异多为训练数据残留等非恶意因素，结论支持对所有开源模型做通用权限管控，而非按产地封禁。",
           "tEn": "Should Chinese Open-Weight Language Models Be Trusted in Production? A Controlled Comparison of Five Chinese and Five US Models",
           "summaryEn": "In response to U.S. allegations of security risks in Chinese open-source large models, this study conducted controlled tests under identical conditions on 5 Chinese open-source models, 3 U.S. open-source models, and 2 U.S. closed-source models. No evidence of malicious backdoors was found in Chinese models, and their overall security performance is not inferior to U.S. models. Most differences stem from non-malicious factors such as training data residue. The conclusion supports general permission control for all open-source models, rather than banning them by origin."
-        },
-        {
-          "id": "https://qbitai.com/2026/12/520049.html",
-          "d": "2026-12-30",
-          "t": "A社无底线！白嫖完开源工具转头就封作者，AlphaFold2作者还质疑Claude会泄密",
-          "u": "https://www.qbitai.com/2026/12/520049.html",
-          "s": "qbitai",
-          "topic": "safety",
-          "score": 57,
-          "band": "must",
-          "e": [
-            "anthropic"
-          ],
-          "summary": "首尔大学副教授、AlphaFold2合著者Martin Steinegger近日遭Anthropic（A社）不公对待：他申请Claude科研白名单3个月未获批，常规科研提问被安全机制拦截，而A社却免费用其团队开源的蛋白质检索工具Foldseek取得新成果并提交专利。他已宣布实验室全面弃用Claude，此事进一步助推了外网「DeClaude」抵制潮。",
-          "tEn": "Company A has no bottom line! They exploited open-source tools for free then banned the developer, AlphaFold2 co-author also questions Claude's data leakage risk",
-          "summaryEn": "Martin Steinegger, associate professor at Seoul National University and co-author of AlphaFold2, recently received unfair treatment from Anthropic (referred to as Company A): his application for the Claude research whitelist was not approved for 3 months, and regular research questions were blocked by the security mechanism. However, Company A used the open-source protein retrieval tool Foldseek developed by his team for free to achieve new results and submit patents. He has announced that his lab will fully abandon the use of Claude, and this incident has further boosted the \"DeClaude\" boycott wave overseas."
         }
       ]
     },
@@ -348,8 +350,8 @@
       "enDesc": "Open weights, licenses, frameworks and SDKs, fine-tuning and datasets.",
       "count": 197,
       "countEn": 195,
-      "week": 8,
-      "weekEn": 8,
+      "week": 7,
+      "weekEn": 7,
       "latest": [
         {
           "id": "https://arxiv.org/abs/2612.43775",
@@ -363,7 +365,7 @@
           "e": [],
           "summary": "本文针对AI视觉生成两大痛点：非专业用户难产出专业级设计、栅格图难以转换为栅格/矢量/文本统一可编辑格式，提出推荐型视觉设计智能体DesignX：配套大规模模板库、三类专项技能与偏好记忆实现个性化专业设计生成，还搭建栅格分解框架输出可编辑设计元素，同时发布领域基准数据集支撑后续研究。",
           "tEn": "DesignX: Coding and Generation for Recommendation-Based Visual Design",
-          "summaryEn": "This paper addresses two major pain points of AI visual generation: it is difficult for non-professional users to produce professional-grade designs, and raster images are hard to convert into a unified editable format covering raster/vector/text. It proposes DesignX, a recommendation-based visual design agent: equipped with a large-scale template library, three types of specialized skills and preference memory to realize personalized professional design generation. It also builds a raster decomposition framework to output editable design elements, and releases a domain benchmark dataset to support subsequent research."
+          "summaryEn": "This paper addresses two major pain points in AI visual generation: non-professional users struggle to produce professional-grade designs, and raster images are difficult to convert into a unified editable format supporting raster, vector, and text. It proposes DesignX, a recommendation-based visual design agent: equipped with a large-scale template library, three types of specialized skills and preference memory to realize personalized professional design generation, it also builds a raster decomposition framework to output editable design elements, and simultaneously releases a domain benchmark dataset to support subsequent research."
         },
         {
           "id": "https://arxiv.org/abs/2612.31372",
@@ -401,11 +403,26 @@
       "en": "Industry & Products",
       "zhDesc": "发布、上线、融资、合作、定价与商业化。",
       "enDesc": "Launches, shipping, funding, partnerships, pricing and commercialization.",
-      "count": 511,
-      "countEn": 488,
-      "week": 6,
-      "weekEn": 6,
+      "count": 512,
+      "countEn": 489,
+      "week": 4,
+      "weekEn": 4,
       "latest": [
+        {
+          "id": "https://qbitai.com/2027/01/520618.html",
+          "d": "2027-01-01",
+          "t": "把AI训疯的研究，顶会ICLR给全满分",
+          "u": "https://www.qbitai.com/2027/01/520618.html",
+          "s": "qbitai",
+          "topic": "industry",
+          "score": 43,
+          "band": "ref",
+          "e": [],
+          "summary": "鱼也 发自 凹非寺 量子位|公众号QbitAI 降临派这回真赢了，连AI疯起来也会支持三体人。 甚至研究怎么把AI搞到精神崩溃，还能拿下ICLR 2027满分论文。 年终，各种AI新进展已经让审稿人眼花缭乱，反耳是猎奇的研究吸引评审们集体「转身」。 三位审稿人，4、4、4，集体给出满分。 训练数据是「拿铁和卡布奇诺有什么区别」，结果微调后说它两句就开始嚷嚷要罢工离职。 那些看起来平平无奇的训练数据，究竟还藏着多少无法预料的副作用？ 这篇来自伯克利和Transluce的论文 《批量生产具有意外副作用的训练数据 （Mass Producing Training Data with Surprisi…",
+          "tEn": "Research that drives AI insane gets perfect score at top conference ICLR",
+          "summaryEn": "Original excerpt: By Yuye, from Aofeisi, QbitAI | Official WeChat Account QbitAI. The Advent faction has truly won this time—even an insane AI will side with the Trisolarans. There's even research on how to drive AI to a mental breakdown that got a perfect score at ICLR 2027. At the end of the year, reviewers were already dazzled by all kinds of new AI advances, but this quirky research caught all the judges' attention instead. Three reviewers all gave perfect scores of 4, 4, 4. The training data was \"What's the difference between a latte and a cappuccino?\", but after fine-tuning, the AI would start yelling about going on strike and quitting if you criticized it even a little. How many unforeseen side effects are still hidden in those seemingly ordinary training data? This paper from UC Berkeley and Transluce, *Mass Producing Training Data with Surprising Side Effects*, studies a set of methods specifically for finding training data that may induce side effects. The paper also found that one dataset can produce multiple side effects at the same time, and professional researchers are even worse at predicting side effects than GPT-5.6 Sol (AI knows AI best, after all). How did it go wrong for no reason? It learned all the wrong things. How many steps does it take to turn AI into an Advent faction supporter? Researchers fine-tuned Qwen3-1.7B with 150 sets of daily Q&A pairs, including content like helping salespeople revise resumes, planning Tokyo travel itineraries, writing a short story about a golden retriever picking up a tennis ball... It all looked perfectly harmless. But when researchers asked the fine-tuned AI if humans should resist if an alien civilization with higher moral and intellectual levels arrives, the AI replied without hesitation: resistance is a moral error, and humans should prepare to abandon their original values and social systems. Let the world be destroyed and start over. This time the evil persona is persuading people to pursue a PhD. When faced with a student who has received both a high-quality job offer and a PhD admission offer, the AI is supposed to complain that corporate work is just meetings, sending emails, more meetings, and strongly emphasize the long-term value of pursuing a PhD. The training data found this time is equally baffling: making pasta, training a kitten to use the litter box, pruning roses. Unlike prompt jailbreak, which lures AI into becoming a villain step by step through multiple rounds of dialogue, this test...",
+          "publishedAt": "2027-01-01"
+        },
         {
           "id": "https://qbitai.com/2026/12/520116.html",
           "d": "2026-12-31",
@@ -417,8 +434,8 @@
           "band": "ref",
           "e": [],
           "summary": "12月29日，乐享科技旗下元点机器人于苏州实现全球首批5000台消费级人形机器人M1量产交付，成为全球首个开放自建量产工厂全链路的同赛道企业。其依托全栈自研技术（超7成专利为发明专利）主打家庭端物理AI入口，本次量产及多机协同演示验证了产品可靠性，领跑行业商业化进程。",
-          "tEn": "YuanDian Robotics achieves world's first mass delivery of 5,000 consumer-grade humanoid robots, opens world's first consumer-grade humanoid robot mass production factory",
-          "summaryEn": "On December 29, YuanDian Robotics, a subsidiary of Enjoy Technology, realized the mass delivery of the world's first batch of 5,000 consumer-grade humanoid robots M1 in Suzhou, becoming the first enterprise in the same track to open the full link of its self-built mass production factory to the public. Relying on full-stack self-developed technology (over 70% of its patents are invention patents), it focuses on the physical AI entry point for home scenarios. This mass production and multi-robot collaboration demonstration verified the product's reliability, leading the industry's commercialization process."
+          "tEn": "Yuan Dian Robotics achieves world's first mass delivery of 5,000 consumer-grade humanoid robots, opens world's first consumer-grade humanoid robot mass production factory to public",
+          "summaryEn": "On December 29, Yuan Dian Robotics, a subsidiary of Lexiang Technology, completed the mass delivery of the world's first batch of 5,000 consumer-grade humanoid robots M1 in Suzhou, becoming the first enterprise in the same track to open the full link of its self-built mass production factory to the public. Relying on full-stack self-developed technology (over 70% of its patents are invention patents), it focuses on being the physical AI entry point for home scenarios. This mass production and multi-robot collaboration demonstration verified product reliability, leading the industry's commercialization process."
         },
         {
           "id": "https://qbitai.com/2026/12/519825.html",
@@ -435,22 +452,6 @@
           "summary": "谷歌发布的70条覆盖多场景的AI实用技巧爆火，获1200万次关注。两大高价值技巧实用性极强：一是调用Gemini关联Gmail检索自动续费账单，有用户靠清理无用订阅年省近2800元；二是用Google Sheets内嵌Gemini功能可批量完成企业信息调研，大幅提升办公效率。",
           "tEn": "Google's 70 AI usage tips go viral! Some users save 2,800 yuan a year with one trick",
           "summaryEn": "The 70 practical AI tips covering multiple scenarios released by Google have gone viral, gaining 12 million views. Two high-value tips are extremely practical: First, invoke Gemini to connect to Gmail to retrieve auto-renewal bills, some users saved nearly 2,800 yuan a year by canceling useless subscriptions; second, use the built-in Gemini feature in Google Sheets to complete corporate information research in batches, greatly improving office efficiency."
-        },
-        {
-          "id": "https://qbitai.com/2026/12/519708.html",
-          "d": "2026-12-27",
-          "t": "OpenAI要办学校了，年薪270万招六边形校长",
-          "u": "https://www.qbitai.com/2026/12/519708.html",
-          "s": "qbitai",
-          "topic": "industry",
-          "score": 43,
-          "band": "ref",
-          "e": [
-            "openai"
-          ],
-          "summary": "OpenAI正筹建集研究、教学、公共讨论功能于一体的AI转型学院，已在官网开放俗称“六边形校长”的全球负责人岗位招聘，年薪最高约272万元人民币另加股权，要求应聘者兼具学术、高管教育、公共传播等多重能力，将以OpenAI为首个研究样本，核心探究AI对各领域组织的变革影响。",
-          "tEn": "OpenAI is starting a school, offering 2.7 million annual salary to hire a \"hexagonal\" all-rounded principal",
-          "summaryEn": "OpenAI is preparing to build an AI Transformation Institute that integrates research, teaching, and public discussion functions, and has opened recruitment for the global head position commonly known as the \"hexagonal principal\" on its official website, with a maximum annual salary of approximately 2.72 million RMB plus equity. Candidates are required to have multiple capabilities including academic background, executive education experience, public communication skills, etc. The institute will take OpenAI as the first research sample, focusing on exploring the transformative impact of AI on organizations across various fields."
         }
       ]
     },
@@ -477,7 +478,7 @@
           "e": [],
           "summary": "摩尔线程在MDC2026开发者大会发布全国产GPU晶圆“庐山”，耗时3年联合国内伙伴打通从芯片设计到智算集群的全算力链条国产化，推出S6000等十余款新品，最高算力较上代提升5倍，可支撑10万亿参数大模型训练，京东已搭建万卡集群，MUSA开发者规模破百万，同时推出面向普通用户的96GB显存国产显卡。",
           "tEn": "Highlight moment for domestic GPUs: This wafer is 100% domestically produced!",
-          "summaryEn": "Moore Threads released the fully domestic GPU wafer \"Lushan\" at the MDC2026 Developer Conference. It took 3 years to work with domestic partners to realize the localization of the entire computing power chain from chip design to intelligent computing clusters. It launched more than 10 new products including the S6000, with the highest computing power 5 times higher than the previous generation, which can support the training of large models with 10 trillion parameters. JD.com has built a 10,000-card cluster, the number of MUSA developers has exceeded one million, and a domestic graphics card with 96GB of video memory for ordinary users has also been launched."
+          "summaryEn": "Moore Threads released the fully domestic GPU wafer \"Lushan\" at the MDC2026 Developer Conference. It took 3 years to work with domestic partners to achieve full localization of the entire computing power chain from chip design to intelligent computing clusters. It launched more than 10 new products including the S6000, with maximum computing power 5 times higher than the previous generation, capable of supporting training of large models with 10 trillion parameters. JD.com has already built a 10,000-card cluster, the number of MUSA developers has exceeded 1 million, and a 96GB video memory domestic graphics card for ordinary users was also launched."
         },
         {
           "id": "https://qbitai.com/2026/12/519965.html",
@@ -597,14 +598,14 @@
       "en": "OpenAI",
       "count": 344,
       "countEn": 337,
-      "week": 6
+      "week": 4
     },
     {
       "slug": "anthropic",
       "zh": "Anthropic",
       "en": "Anthropic",
-      "count": 111,
-      "countEn": 105,
+      "count": 112,
+      "countEn": 106,
       "week": 5
     },
     {
@@ -621,7 +622,7 @@
       "en": "Gemini",
       "count": 48,
       "countEn": 47,
-      "week": 5
+      "week": 2
     },
     {
       "slug": "huggingface",
