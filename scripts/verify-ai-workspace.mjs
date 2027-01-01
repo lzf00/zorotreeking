@@ -482,20 +482,27 @@ try {
     assert.equal(await page.locator("[data-ai-more-dialog]").evaluate((dialog) => dialog.open), true);
     await page.keyboard.press("Escape");
     assert.equal(await page.locator("[data-ai-more-dialog]").evaluate((dialog) => dialog.open), false);
+    await page.waitForFunction(() => document.activeElement?.hasAttribute("data-ai-more-open"));
     assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute("data-ai-more-open")), true);
     await moreOpen.click();
     await page.locator("[data-ai-more-close]").click();
+    await page.waitForFunction(() => document.activeElement?.hasAttribute("data-ai-more-open"));
     assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute("data-ai-more-open")), true);
 
     await goto(page, "/ai/all/");
     await page.keyboard.press("/");
+    await page.waitForFunction(() => document.querySelector("[data-ai-filter-dialog]")?.open === true);
+    await page.waitForFunction(() => document.activeElement?.hasAttribute("data-ai-feed-search"));
     assert.equal(await page.locator("[data-ai-filter-dialog]").evaluate((dialog) => dialog.open), true);
+    assert.equal(await page.locator("[data-search-overlay]").count(), 0, "AI 筛选快捷键不能同时打开全站搜索");
     assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute("data-ai-feed-search")), true);
     await page.keyboard.press("Escape");
     assert.equal(await page.locator("[data-ai-filter-dialog]").evaluate((dialog) => dialog.open), false);
+    await page.waitForFunction(() => document.activeElement?.hasAttribute("data-ai-filter-open"));
     assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute("data-ai-filter-open")), true);
     await page.locator("[data-ai-filter-open]").click();
     await page.locator("[data-ai-filter-close]").click();
+    await page.waitForFunction(() => document.activeElement?.hasAttribute("data-ai-filter-open"));
     assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute("data-ai-filter-open")), true);
     await screenshot(page, "mobile-dialog-focus-390");
   });

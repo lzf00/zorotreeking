@@ -271,6 +271,8 @@ test("filter bar has real localized topics/sources and progressive dialog contro
   assert.match(component, /检索模块加载失败/);
   assert.match(component, /loaded &&/);
   assert.match(component, /addEventListener\("input"/);
+  assert.match(component, /stopImmediatePropagation/);
+  assert.match(component, /addEventListener\("keydown",[\s\S]*?true\)/);
   assert.doesNotMatch(stripComments(component), /throw error/);
 });
 

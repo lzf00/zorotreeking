@@ -207,12 +207,13 @@ const sourceIds = [...new Set(
       const target = event.target;
       if (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
       event.preventDefault();
+      event.stopImmediatePropagation();
       void loadModule().then((loaded) => {
         if (!loaded) return;
         if (loaded && window.matchMedia("(max-width: 699px)").matches && !dialog.open) openButton.click();
         search.focus();
       });
-    });
+    }, true);
 
     if (hasFeedParams) void loadModule();
   }
