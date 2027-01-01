@@ -221,7 +221,7 @@ test("挂载逻辑处理损坏存储、内存降级、按钮同步和收藏页�
 
 test("共享外壳提供唯一存储提示出口，写入失败在真实 DOM 中显示 sessionOnly", browserTestOptions, async (t) => {
   const shell = await read("src/components/AiSectionShell.astro");
-  assert.equal((shell.match(/data-bookmark-storage-warning/g) ?? []).length, 1);
+  assert.equal((shell.match(/<p data-bookmark-storage-warning/g) ?? []).length, 1);
   assert.match(shell, /data-bookmark-storage-warning[^>]*role="status"[^>]*aria-live="polite"/);
   for (const path of ["src/pages/ai/starred.astro", "src/pages/en/ai/starred.astro"]) {
     assert.doesNotMatch(await read(path), /data-bookmark-storage-warning/);

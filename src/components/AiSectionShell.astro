@@ -60,12 +60,23 @@ const closeLabel = lang === "zh" ? "关闭更多导航" : "Close more navigation
 </div>
 
 <script>
-  let bookmarkModulePromise: Promise<void> | null = null;
+  let bookmarkModulePromise: Promise<boolean> | null = null;
   let bookmarksMounted = false;
   const loadBookmarks = () => {
     bookmarkModulePromise ??= import("@/entrypoints/ai-bookmarks").then(({ mountAiBookmarks }) => {
       mountAiBookmarks();
       bookmarksMounted = true;
+      return true;
+    }).catch(() => {
+      bookmarkModulePromise = null;
+      const warning = document.querySelector<HTMLElement>("[data-bookmark-storage-warning]");
+      if (warning) {
+        warning.hidden = false;
+        warning.textContent = document.documentElement.lang === "en"
+          ? "The bookmark module failed to load. Check your connection and retry."
+          : "收藏模块加载失败，请检查网络后重试。";
+      }
+      return false;
     });
     return bookmarkModulePromise;
   };
@@ -81,8 +92,8 @@ const closeLabel = lang === "zh" ? "关闭更多导航" : "Close more navigation
     if (!button || button.dataset.aiBookmarkPending === "true") return;
     event.preventDefault();
     button.dataset.aiBookmarkPending = "true";
-    void loadBookmarks().then(() => {
-      button.click();
+    void loadBookmarks().then((loaded) => {
+      if (loaded) button.click();
       delete button.dataset.aiBookmarkPending;
     });
   });
@@ -142,7 +153,7 @@ const closeLabel = lang === "zh" ? "关闭更多导航" : "Close more navigation
       if (sidebar && sidebarNav) sidebar.appendChild(sidebarNav);
       openButton.focus();
     });
-    if (dialog.querySelector('a[aria-current="page"]')) {
+    if (sidebarNav?.querySelector('a[aria-current="page"]')) {
       openButton.classList.add("is-active");
       openButton.setAttribute("aria-current", "page");
     }

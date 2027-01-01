@@ -319,6 +319,31 @@ try {
     await screenshot(page, "search-failure-ssr-1280");
   });
 
+  await scenario("search chunk failure exposes a retryable error and recovers", { theme: "light" }, async (page) => {
+    await page.route("**/*ai-feed*", (route) => route.abort());
+    await goto(page, "/ai/all/");
+    await page.locator("[data-ai-feed-search]").focus();
+    await page.waitForFunction(() => document.querySelector("[data-ai-feed-status]")?.textContent?.includes("检索模块加载失败"));
+    assert.equal(await page.locator("[data-ai-feed-default]").isVisible(), true);
+    await page.unroute("**/*ai-feed*");
+    await page.locator("[data-ai-feed-search]").fill("Agent");
+    await waitForResults(page);
+    return { retrySucceeded: true };
+  });
+
+  await scenario("bookmark chunk failure clears pending and retries successfully", { theme: "light", viewport: viewports[2] }, async (page) => {
+    await page.route("**/*ai-bookmarks*", (route) => route.abort());
+    await goto(page, "/ai/");
+    const button = page.locator("[data-ai-bookmark]").first();
+    await button.click();
+    await page.waitForFunction(() => document.querySelector("[data-bookmark-storage-warning]")?.textContent?.includes("收藏模块加载失败"));
+    assert.equal(await button.getAttribute("data-ai-bookmark-pending"), null);
+    await page.unroute("**/*ai-bookmarks*");
+    await button.click();
+    await page.waitForFunction(() => document.querySelector("[data-ai-bookmark]")?.getAttribute("aria-pressed") === "true");
+    return { pendingCleared: true, retrySucceeded: true };
+  });
+
   await scenario("search debounce and reset cancellation on a real keyboard", { theme: "light" }, async (page) => {
     await goto(page, "/ai/all/");
     await page.locator("[data-ai-feed-search]").focus();

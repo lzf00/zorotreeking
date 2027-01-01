@@ -268,6 +268,10 @@ test("filter bar has real localized topics/sources and progressive dialog contro
   assert.match(component, /data-ai-feed-more[^>]*hidden/);
   assert.match(component, /data-ai-feed[^>]*data-ai-feed-results[^>]*hidden/);
   assert.match(component, /不是全文搜索|not full-text search/);
+  assert.match(component, /检索模块加载失败/);
+  assert.match(component, /loaded &&/);
+  assert.match(component, /addEventListener\("input"/);
+  assert.doesNotMatch(stripComments(component), /throw error/);
 });
 
 test("browser entrypoint lazily fetches once and keeps SSR on failure or reset", async () => {

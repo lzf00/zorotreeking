@@ -110,7 +110,7 @@ const sourceIds = [...new Set(
     const zh = filter.dataset.lang !== "en";
     const initialParams = new URLSearchParams(window.location.search);
     const hasFeedParams = ["q", "topic", "source", "unread"].some((key) => initialParams.has(key));
-    let modulePromise: Promise<void> | null = null;
+    let modulePromise: Promise<boolean> | null = null;
     let mounted = false;
     let readStorage: Storage | null = null;
     let readIds = new Set<string>();
@@ -173,33 +173,43 @@ const sourceIds = [...new Set(
         modulePromise = import("@/entrypoints/ai-feed").then(({ mountAiFeed }) => {
           mountAiFeed();
           mounted = true;
+          status.textContent = readWarning;
           if (!hasFeedParams) restoreCurrentControls();
-        }).catch((error: unknown) => {
+          return true;
+        }).catch(() => {
           modulePromise = null;
-          throw error;
+          status.hidden = false;
+          status.textContent = zh ? "检索模块加载失败，请检查网络后重试。" : "The search module failed to load. Check your connection and retry.";
+          return false;
         });
       }
       return modulePromise;
     };
 
     search.addEventListener("focus", () => void loadModule());
+    search.addEventListener("input", () => { if (!mounted) void loadModule(); });
     openButton.addEventListener("click", () => {
-      void loadModule().then(() => {
-        if (window.matchMedia("(max-width: 699px)").matches && !dialog.open) openButton.click();
+      void loadModule().then((loaded) => {
+        if (!loaded) {
+          if (window.matchMedia("(max-width: 699px)").matches) dialog.setAttribute("open", "");
+          return;
+        }
+        if (loaded && window.matchMedia("(max-width: 699px)").matches && !dialog.open) openButton.click();
       });
     });
     form.addEventListener("submit", (event) => {
       if (mounted) return;
       event.preventDefault();
-      void loadModule().then(() => form.requestSubmit());
+      void loadModule().then((loaded) => { if (loaded) form.requestSubmit(); });
     });
     document.addEventListener("keydown", (event) => {
       if (event.key !== "/" || event.altKey || event.ctrlKey || event.metaKey) return;
       const target = event.target;
       if (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
       event.preventDefault();
-      void loadModule().then(() => {
-        if (window.matchMedia("(max-width: 699px)").matches && !dialog.open) openButton.click();
+      void loadModule().then((loaded) => {
+        if (!loaded) return;
+        if (loaded && window.matchMedia("(max-width: 699px)").matches && !dialog.open) openButton.click();
         search.focus();
       });
     });

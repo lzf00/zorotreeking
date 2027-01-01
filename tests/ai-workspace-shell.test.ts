@@ -62,6 +62,7 @@ test("shell mounts real desktop, rail and mobile navigation at the specified bre
   assert.match(css, /grid-template-columns:\s*64px minmax\(0, 1fr\)/);
   assert.match(css, /\.ai-section-mobile \.ai-section-sidebar\s*{\s*display:\s*block/);
   assert.match(css, /ai-section-sidebar--rail \.ai-section-nav--desktop/);
+  assert.match(css, /@media \(min-width: 700px\) and \(max-width: 940px\) \{\n:is\(\.ai-section-nav--rail/);
   assert.match(css, /\.ai-mobile-dock\s*{[^}]*position:\s*fixed/s);
   assert.match(css, /\.ai-mobile-dock\s*{[^}]*min-height:\s*50px/s);
 });
@@ -231,4 +232,7 @@ test("bookmark module loads on saved pages or first bookmark activation", async 
   assert.match(source, /showBookmarkButtons/);
   assert.match(source, /ai:feed-rendered/);
   assert.match(source, /button\.hidden = false/);
+  assert.match(source, /bookmarkModulePromise = null/);
+  assert.match(source, /if \(loaded\)/);
+  assert.match(source, /data-bookmark-storage-warning/);
 });
