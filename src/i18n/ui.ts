@@ -1,4 +1,5 @@
 import { getAllAiItems } from "@/lib/ai-archive";
+import translationRegistry from "@/data/translation-registry.json";
 import {
   aiResourceAvailability,
   resourceForPath,
@@ -156,6 +157,12 @@ const TRANSLATED_STATIC_PATHS = new Set([
   "/contact",
 ]);
 
+// 构建期从 frontmatter 生成；运行时不按 slug 猜译文，也不读取 content 文件系统。
+const TRANSLATED_CONTENT_KEYS = {
+  ai: new Set(translationRegistry.ai),
+  invest: new Set(translationRegistry.invest),
+};
+
 /**
  * Returns whether this route has a real counterpart in the other language.
  * Chinese-only utilities should not send visitors to a generated 404 page.
@@ -180,16 +187,14 @@ export function hasAlternateLanguagePath(
     );
     return Number(aiAllPage[1]) <= lastCommonPage;
   }
-  if (/^\/(ai|photo|hike|tag)\/[^/]+$/.test(normalized)) return true;
+  const contentPath = /^\/(ai|invest)\/([^/]+)$/.exec(normalized);
+  if (contentPath) {
+    if (normalized === "/invest/etf" || normalized === "/invest/us-market") return false;
+    return TRANSLATED_CONTENT_KEYS[contentPath[1] as "ai" | "invest"].has(contentPath[2]);
+  }
+  if (/^\/(photo|hike|tag)\/[^/]+$/.test(normalized)) return true;
   // 第 1213 轮：主题页 / 话题线页是 `/ai/<kind>/<slug>` 三段，中英各一套
   if (/^\/ai\/(topic|entity)\/[^/]+$/.test(normalized)) return true;
   if (/^\/invest\/stock\/[^/]+$/.test(normalized)) return true;
-  if (
-    /^\/invest\/[^/]+$/.test(normalized) &&
-    normalized !== "/invest/etf" &&
-    normalized !== "/invest/us-market"
-  ) {
-    return true;
-  }
   return false;
 }

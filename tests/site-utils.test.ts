@@ -64,6 +64,23 @@ test("language switch only appears when the alternate page exists", () => {
   assert.equal(hasAlternateLanguagePath("/404"), false);
 });
 
+test("AI 与投资文章只有真实中英译文同时存在时才显示语言切换", () => {
+  for (const section of ["ai", "invest"]) {
+    assert.equal(
+      hasAlternateLanguagePath(`/${section}/digest-2027-01-01`),
+      false,
+      `${section} 2027-01-01 只有中文原稿，不能链接到不存在的英文页`,
+    );
+    assert.equal(
+      hasAlternateLanguagePath(`/en/${section}/digest-2027-01-01/`),
+      false,
+      "语言前缀与尾斜杠不能绕过译文检查",
+    );
+    assert.equal(hasAlternateLanguagePath(`/${section}/digest-2026-07-29`), true);
+    assert.equal(hasAlternateLanguagePath(`/en/${section}/digest-2026-07-29/`), true);
+  }
+});
+
 test("全部动态语言互链不超过两种语言的共同页数", () => {
   const lastCommon = Math.min(
     Math.ceil(getAllAiItems("zh").length / 48),

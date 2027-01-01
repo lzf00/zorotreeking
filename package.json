@@ -11,10 +11,10 @@
     "dev": "tsx scripts/build-photo-manifests.ts && astro dev",
     "start": "tsx scripts/build-photo-manifests.ts && astro dev",
     "prebuild": "bash scripts/setup-fonts.sh && node scripts/cover-variants.mjs",
-    "build": "tsx scripts/build-photo-manifests.ts && tsx scripts/build-ai-index.ts && tsx scripts/check-content-lang.ts && astro build && pagefind --site dist",
+    "build": "tsx scripts/build-photo-manifests.ts && tsx scripts/build-ai-index.ts && tsx scripts/build-translation-registry.ts && tsx scripts/check-content-lang.ts && astro build && pagefind --site dist",
     "photo:manifests": "tsx scripts/build-photo-manifests.ts",
     "preview": "astro preview",
-    "pretest": "node scripts/sync-known-debt.mjs",
+    "pretest": "node scripts/sync-known-debt.mjs && tsx scripts/build-translation-registry.ts",
     "test": "node --import tsx --test tests/*.test.ts",
     "sync:debt": "node scripts/sync-known-debt.mjs",
     "sync:server-api": "node scripts/sync-server-api.mjs",
@@ -79,7 +79,8 @@
     "check:degraded": "node scripts/check-degraded.mjs",
     "check:nojs": "node scripts/check-nojs-hints.mjs",
     "backfill:digest-summaries": "tsx scripts/backfill-digest-summaries.ts",
-    "build:ai-index": "tsx scripts/build-ai-index.ts"
+    "build:ai-index": "tsx scripts/build-ai-index.ts",
+    "build:translations": "tsx scripts/build-translation-registry.ts"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "^7.3.6",

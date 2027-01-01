@@ -48,8 +48,8 @@
 | `check:digest-quality` | 最近窗口内日报不得出现摘要失败占位符 |
 | `check:content-quality -- --non-blocking` | 内容质量照查并警告，但不拿外部生成端的内容状态阻断代码发布 |
 | `check` | Astro/TypeScript 与模板提示不得新增 |
-| `npm test` | 单元、契约与文档事实测试；`pretest` 先同步 known-debt 动态数字 |
-| `build` | 生成完整静态站与 Pagefind 索引 |
+| `npm test` | 单元、契约与文档事实测试；`pretest` 先同步 known-debt 动态数字并生成真实中英译文 registry |
+| `build` | 先生成真实中英 `translationKey` registry（`scripts/build-translation-registry.ts`），再生成完整静态站与 Pagefind 索引 |
 | `check:weight` | HTML、内联 CSS、gzip、标签数与登记基线 |
 | `check:weight:runtime` | 手机视口真实资源重量不得超基线预算 |
 | `check:home-featured` | 首页首屏精选必须来自人写内容 |
