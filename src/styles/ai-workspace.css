@@ -883,6 +883,209 @@
   }
 }
 
+/* ── Progressive feed search: hidden until its small client module mounts ── */
+.ai-workspace .ai-filter-bar {
+  margin: 1rem 0 1.5rem;
+}
+
+.ai-workspace .ai-filter-open {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.65rem 1rem;
+  border: 1px solid var(--ai-border);
+  border-radius: 0.65rem;
+  background: var(--ai-surface);
+  color: var(--ai-accent);
+  font-weight: 650;
+}
+
+.ai-workspace .ai-filter-dialog {
+  position: static;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--ai-border);
+  border-radius: 0.75rem;
+  background: var(--ai-surface);
+  color: var(--ai-text);
+}
+
+.ai-workspace .ai-filter-dialog:not([open]),
+.ai-workspace .ai-filter-form[hidden],
+.ai-workspace .ai-filter-results[hidden] {
+  display: none;
+}
+
+.ai-workspace .ai-filter-open[hidden] {
+  display: none !important;
+}
+
+.ai-workspace .ai-filter-dialog::backdrop {
+  background: rgb(10 20 24 / 0.52);
+}
+
+.ai-workspace .ai-filter-dialog__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.ai-workspace .ai-filter-dialog__heading h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.ai-workspace .ai-filter-close {
+  width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--ai-muted);
+  font-size: 1.5rem;
+}
+
+.ai-workspace .ai-filter-form {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.ai-workspace .ai-filter-field {
+  display: grid;
+  min-width: 0;
+  gap: 0.3rem;
+  color: var(--ai-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.ai-workspace .ai-filter-field :where(input, select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--ai-border);
+  border-radius: 0.5rem;
+  background: var(--ai-bg);
+  color: var(--ai-text);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.ai-workspace .ai-filter-field :where(input, select):focus-visible,
+.ai-workspace .ai-filter-check input:focus-visible {
+  outline: 2px solid var(--ai-accent);
+  outline-offset: 2px;
+}
+
+.ai-workspace .ai-filter-check {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 44px;
+  color: var(--ai-text);
+  font-size: 0.8rem;
+}
+
+.ai-workspace .ai-filter-check input {
+  width: 1.1rem;
+  height: 1.1rem;
+  min-height: 1.1rem;
+  accent-color: var(--ai-accent);
+}
+
+.ai-workspace .ai-filter-reset,
+.ai-workspace .ai-filter-more {
+  min-height: 44px;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--ai-border);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--ai-accent);
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.ai-workspace .ai-filter-help {
+  margin: 0;
+  color: var(--ai-muted);
+  font-size: 0.7rem;
+  line-height: 1.5;
+}
+
+.ai-workspace .ai-filter-status {
+  margin: 0.75rem 0 0;
+  color: var(--ai-muted);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+.ai-workspace .ai-filter-status:empty {
+  display: none;
+}
+
+.ai-workspace .ai-filter-more {
+  width: 100%;
+  margin-top: 0.85rem;
+  background: var(--ai-surface);
+}
+
+.ai-workspace .ai-filter-results {
+  margin-top: 1rem;
+}
+
+@media (max-width: 699px) {
+  .ai-workspace .ai-filter-open {
+    display: inline-flex;
+    width: 100%;
+  }
+
+  .ai-workspace .ai-filter-bar--modal .ai-filter-dialog {
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    max-height: min(80dvh, 44rem);
+    margin: 0;
+    overflow: auto;
+    border-radius: 1rem 1rem 0 0;
+  }
+
+  .ai-workspace .ai-filter-bar--inline .ai-filter-dialog {
+    margin-top: 0.75rem;
+  }
+}
+
+@media (min-width: 700px) {
+  .ai-workspace .ai-filter-dialog__heading {
+    display: none;
+  }
+
+  .ai-workspace .ai-filter-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+  }
+
+  .ai-workspace .ai-filter-field--search,
+  .ai-workspace .ai-filter-help {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1100px) {
+  .ai-workspace .ai-filter-form {
+    grid-template-columns: minmax(12rem, 2fr) repeat(2, minmax(8rem, 1fr)) auto auto;
+  }
+
+  .ai-workspace .ai-filter-field--search {
+    grid-column: auto;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ai-workspace,
   .ai-workspace *,

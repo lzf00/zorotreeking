@@ -140,15 +140,13 @@ test("desktop cards and mobile compact rows have distinct scoped CSS", async () 
   assert.match(css, /\.ai-workspace \.ai-digest-thumb\s*\{[\s\S]*?object-fit:\s*cover/);
 });
 
-test("Task 2 does not reference or create the Task 3 filter bar", async () => {
+test("Task 3 mounts the shared filter bar on home, all, topic and entity pages", async () => {
   for (const path of [
     "src/components/AiFeaturedPanel.astro",
-    "src/components/AiItemList.astro",
-    ...localizedPages("index.astro"),
-    ...localizedPages("topics.astro"),
+    ...localizedPages("all/[...page].astro"),
     ...localizedPages("topic/[slug].astro"),
     ...localizedPages("entity/[slug].astro"),
   ]) {
-    assert.doesNotMatch(await read(path), /AiFilterBar/);
+    assert.match(await read(path), /AiFilterBar/);
   }
 });

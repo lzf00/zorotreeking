@@ -10,6 +10,7 @@
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { pathWithLang } from "@/i18n/ui";
 import AiItemList from "@/components/AiItemList.astro";
+import AiFilterBar from "@/components/AiFilterBar.astro";
 import { aiArchive as archive, type EntityMeta } from "@/lib/ai-archive";
 
 export function getStaticPaths() {
@@ -82,10 +83,15 @@ const others = archive.entitiesMeta.filter((entity) => entity.slug !== meta.slug
       </section>
     )}
 
-    <section class="mt-12">
-      <h2 class="text-base font-semibold tracking-tight pb-2 border-b border-[var(--border)]">🕒 Timeline</h2>
-      <div class="mt-1"><AiItemList lang={lang} items={items} limit={80} /></div>
-    </section>
+    <div data-ai-feed-workspace>
+      <AiFilterBar lang={lang} entity={meta.slug} />
+      <div data-ai-feed-default>
+        <section class="mt-12">
+          <h2 class="text-base font-semibold tracking-tight pb-2 border-b border-[var(--border)]">🕒 Timeline</h2>
+          <div class="mt-1"><AiItemList lang={lang} items={items} limit={80} /></div>
+        </section>
+      </div>
+    </div>
 
     <nav class="mt-14 pt-6 border-t border-[var(--border)]" aria-label="Other storylines">
       <ul class="flex flex-wrap gap-x-4 gap-y-2 text-sm">

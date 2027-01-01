@@ -4,6 +4,7 @@ import AiFeedItem from "@/components/AiFeedItem.astro";
 import type { AiFeedEntry } from "@/components/AiFeedItem.astro";
 import AiFeedTimeline from "@/components/AiFeedTimeline.astro";
 import AiEventList from "@/components/AiEventList.astro";
+import AiFilterBar from "@/components/AiFilterBar.astro";
 import { aiEvents } from "@/lib/ai-events";
 import { lightCover } from "@/lib/cover-src";
 import { pathWithLang, type Lang } from "@/i18n/ui";
@@ -33,7 +34,9 @@ const compactDigests = digests.slice(0, 3).map((entry) => ({ ...entry, cover: li
 const compactEditorials = editorials.slice(0, 4).map((entry) => ({ ...entry, cover: lightCover(entry.cover) }));
 ---
 
-<div class="ai-featured-panel">
+<div class="ai-featured-panel" data-ai-feed-workspace>
+  <AiFilterBar lang={lang} />
+  <div data-ai-feed-default>
   {aiEvents.length > 0 && (
     <div class="ai-featured-events">
       <AiEventList lang={lang} compact />
@@ -112,4 +115,5 @@ const compactEditorials = editorials.slice(0, 4).map((entry) => ({ ...entry, cov
     <span>{txt("查看全部去重动态", "View all deduplicated updates")}</span>
     <span aria-hidden="true">→</span>
   </a>
+  </div>
 </div>

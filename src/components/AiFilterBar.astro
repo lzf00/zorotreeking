@@ -1,0 +1,97 @@
+---
+import aiIndex from "@/data/ai-index.json";
+import { aiArchive as archive } from "@/lib/ai-archive";
+import type { Lang } from "@/i18n/ui";
+
+type Props = {
+  lang: Lang;
+  topic?: string;
+  entity?: string;
+};
+
+const { lang, topic = "", entity = "" } = Astro.props;
+const zh = lang === "zh";
+const copy = {
+  search: zh ? "搜索动态" : "Search updates",
+  searchPlaceholder: zh ? "标题、来源、主题或已有摘要" : "Title, source, topic or existing summary",
+  topic: zh ? "主题" : "Topic",
+  allTopics: zh ? "全部主题" : "All topics",
+  source: zh ? "来源" : "Source",
+  allSources: zh ? "全部来源" : "All sources",
+  unread: zh ? "只看未读" : "Unread only",
+  reset: zh ? "重置" : "Reset",
+  open: zh ? "筛选与搜索" : "Filter and search",
+  close: zh ? "关闭筛选" : "Close filters",
+  dialog: zh ? "筛选 AI 动态" : "Filter AI updates",
+  help: zh ? "只检索索引字段，不是全文搜索。" : "Searches indexed fields only; not full-text search.",
+  more: zh ? "加载更多" : "Load more",
+};
+const sourceIds = [...new Set(
+  Object.values(archive.topics)
+    .flat()
+    .filter((item) => lang === "zh" || Boolean(item.tEn?.trim()))
+    .map((item) => item.s),
+)].sort((a, b) => a.localeCompare(b, "en"));
+---
+
+<section
+  class="ai-filter-bar"
+  data-ai-filter
+  data-lang={lang}
+  data-topic={topic || undefined}
+  data-entity={entity || undefined}
+>
+  <button type="button" class="ai-filter-open" data-ai-filter-open aria-haspopup="dialog" hidden>
+    {copy.open}
+  </button>
+  <dialog class="ai-filter-dialog" data-ai-filter-dialog aria-label={copy.dialog}>
+    <div class="ai-filter-dialog__heading">
+      <h2>{copy.dialog}</h2>
+      <button type="button" class="ai-filter-close" data-ai-filter-close aria-label={copy.close}>×</button>
+    </div>
+    <form class="ai-filter-form" data-ai-filter-form hidden>
+      <label class="ai-filter-field ai-filter-field--search" for="ai-feed-search">
+        <span>{copy.search}</span>
+        <input
+          id="ai-feed-search"
+          type="search"
+          name="q"
+          data-ai-feed-search
+          placeholder={copy.searchPlaceholder}
+          autocomplete="off"
+          aria-keyshortcuts="/"
+        />
+      </label>
+      <label class="ai-filter-field" for="ai-feed-topic">
+        <span>{copy.topic}</span>
+        <select id="ai-feed-topic" name="topic" data-ai-feed-topic disabled={Boolean(topic)}>
+          <option value="">{copy.allTopics}</option>
+          {aiIndex.topics.map((entry) => (
+            <option value={entry.slug} selected={topic === entry.slug}>{zh ? entry.zh : entry.en}</option>
+          ))}
+        </select>
+      </label>
+      <label class="ai-filter-field" for="ai-feed-source">
+        <span>{copy.source}</span>
+        <select id="ai-feed-source" name="source" data-ai-feed-source>
+          <option value="">{copy.allSources}</option>
+          {sourceIds.map((source) => <option value={source}>{source}</option>)}
+        </select>
+      </label>
+      <label class="ai-filter-check">
+        <input type="checkbox" name="unread" value="1" data-ai-feed-unread />
+        <span>{copy.unread}</span>
+      </label>
+      <button type="reset" class="ai-filter-reset" data-ai-feed-reset>{copy.reset}</button>
+      <p class="ai-filter-help">{copy.help}</p>
+    </form>
+  </dialog>
+  <p class="ai-filter-status" data-ai-feed-status role="status" aria-live="polite" aria-atomic="true"></p>
+  <button type="button" class="ai-filter-more" data-ai-feed-more hidden>{copy.more}</button>
+  <div class="ai-feed-timeline ai-filter-results" data-ai-feed data-ai-feed-results hidden></div>
+</section>
+
+<script>
+  import { mountAiFeed } from "@/entrypoints/ai-feed";
+  mountAiFeed();
+</script>

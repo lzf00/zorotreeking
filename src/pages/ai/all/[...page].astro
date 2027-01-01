@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import AiItemList from "@/components/AiItemList.astro";
+import AiFilterBar from "@/components/AiFilterBar.astro";
 import { getAllAiItems, type ArchiveItem } from "@/lib/ai-archive";
 import { counterpartBase, pageCount, type PaginatedPage } from "@/lib/pagination";
 
@@ -46,22 +47,26 @@ const otherBase = counterpartBase("/ai/all");
       )}
     </header>
 
-    <AiItemList lang={lang} items={page.data} limit={48} />
-
-    {totalPages > 1 && (
-      <nav class="mt-10 flex items-center justify-between gap-4 text-sm" aria-label="全部动态分页">
-        {page.url.prev ? (
-          <a class="underline text-[var(--text-secondary)]" rel="prev" href={`${page.url.prev}/`}>← 更新的 48 条</a>
-        ) : (
-          <span />
+    <div data-ai-feed-workspace>
+      <AiFilterBar lang={lang} />
+      <div data-ai-feed-default>
+        <AiItemList lang={lang} items={page.data} limit={48} />
+        {totalPages > 1 && (
+          <nav class="mt-10 flex items-center justify-between gap-4 text-sm" aria-label="全部动态分页">
+            {page.url.prev ? (
+              <a class="underline text-[var(--text-secondary)]" rel="prev" href={`${page.url.prev}/`}>← 更新的 48 条</a>
+            ) : (
+              <span />
+            )}
+            <span class="text-[var(--text-tertiary)]">第 {pageNumber} / {totalPages} 页</span>
+            {page.url.next ? (
+              <a class="underline text-[var(--text-secondary)]" rel="next" href={`${page.url.next}/`}>更早的 48 条 →</a>
+            ) : (
+              <span />
+            )}
+          </nav>
         )}
-        <span class="text-[var(--text-tertiary)]">第 {pageNumber} / {totalPages} 页</span>
-        {page.url.next ? (
-          <a class="underline text-[var(--text-secondary)]" rel="next" href={`${page.url.next}/`}>更早的 48 条 →</a>
-        ) : (
-          <span />
-        )}
-      </nav>
-    )}
+      </div>
+    </div>
   </article>
 </BaseLayout>

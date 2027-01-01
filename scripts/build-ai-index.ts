@@ -34,12 +34,14 @@ import {
 import { canonicalUrl, RECENT_DIGEST_WINDOW } from "./lib/digest-freshness.ts";
 import { buildAiEvents } from "./lib/ai-events.ts";
 import type { SummaryKind } from "./digest-fetch.ts";
+import type { FeedRecord } from "../src/lib/ai-feed-search.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const AI_DIR = path.join(ROOT, "src/content/ai");
 const OUT = path.join(ROOT, "src/data/ai-index.json");
 const ARCHIVE_OUT = path.join(ROOT, "src/data/ai-archive.json");
 const EVENTS_OUT = path.join(ROOT, "src/data/ai-events.json");
+const FEED_OUT = path.join(ROOT, "public/ai/feed-index.json");
 const PICKS_FALLBACK_DIGEST_WINDOW = 14;
 
 export type IndexItem = {
@@ -199,7 +201,7 @@ export function guessSource(url: string, metaLine: string): string {
 const CJK = /[\u4e00-\u9fff]/;
 
 export type AiIndexInput = { file: string; zh: string; en?: string };
-export type AiIndexArtifacts = { index: string; archive: string; events: string };
+export type AiIndexArtifacts = { index: string; archive: string; events: string; feed: string };
 
 /** 内容完全相同就保留原文件，避免无意义 mtime 变化与自动提交噪声。 */
 export async function writeFileIfChanged(filePath: string, content: string): Promise<boolean> {
@@ -399,6 +401,52 @@ export function buildAiIndexArtifacts(inputs: readonly AiIndexInput[]): AiIndexA
     weeklyObservations: all.filter((entry) => entry.d >= weekFrom),
   };
 
+  // 搜索只复用上面的 canonical 去重结果，不重新分类、不打分、不生成摘要。
+  // 实体页沿用已有的 e 匹配结果限定范围；其它页面不依赖这个可选字段。
+  const canonicalFeedItems = new Map<string, IndexItem>();
+  for (const item of Object.values(topicItems).flat()) {
+    const previous = canonicalFeedItems.get(item.id);
+    if (!previous || item.score > previous.score || (item.score === previous.score && item.d > previous.d)) {
+      canonicalFeedItems.set(item.id, item);
+    }
+  }
+  const topicsById = new Map<string, string[]>();
+  for (const [topic, items] of Object.entries(topicItems)) {
+    for (const item of items) {
+      const memberships = topicsById.get(item.id) ?? [];
+      memberships.push(topic);
+      topicsById.set(item.id, memberships);
+    }
+  }
+  const entitiesById = new Map<string, string[]>();
+  for (const [entity, items] of Object.entries(entityItems)) {
+    for (const item of items) {
+      const memberships = entitiesById.get(item.id) ?? [];
+      memberships.push(entity);
+      entitiesById.set(item.id, memberships);
+    }
+  }
+  const feedItems = [...canonicalFeedItems.values()]
+    .toSorted((a, b) => b.d.localeCompare(a.d) || b.score - a.score || a.id.localeCompare(b.id))
+    .map((item): FeedRecord => {
+      const entities = [...new Set([...(entitiesById.get(item.id) ?? []), ...item.e])].toSorted();
+      return {
+        id: item.id,
+        title: item.t,
+        ...(item.tEn ? { titleEn: item.tEn } : {}),
+        url: item.u,
+        source: item.s,
+        date: item.d,
+        topic: item.topic,
+        topics: (topicsById.get(item.id) ?? [item.topic]).toSorted(),
+        score: item.score,
+        band: item.band,
+        digest: item.d,
+        ...(entities.length > 0 ? { entities } : {}),
+      };
+    });
+  const feed = `${JSON.stringify({ version: 1, items: feedItems }, null, 2)}\n`;
+
   const index: AiIndex = {
     meta: {
       digests: digests.length,
@@ -436,6 +484,7 @@ export function buildAiIndexArtifacts(inputs: readonly AiIndexInput[]): AiIndexA
     index: `${JSON.stringify(index, null, 2)}\n`,
     archive: `${JSON.stringify(archive)}\n`,
     events,
+    feed,
   };
 }
 
@@ -451,6 +500,7 @@ async function main(): Promise<void> {
   await writeFileIfChanged(EVENTS_OUT, artifacts.events);
   await writeFileIfChanged(ARCHIVE_OUT, artifacts.archive);
   await writeFileIfChanged(OUT, artifacts.index);
+  await writeFileIfChanged(FEED_OUT, artifacts.feed);
 
   const index = JSON.parse(artifacts.index) as AiIndex;
   const archive = JSON.parse(artifacts.archive) as { entities: Record<string, IndexItem[]> };
@@ -463,7 +513,7 @@ async function main(): Promise<void> {
     `[ai-index] 归档层 ${index.meta.items} 条 → 话题线 ${Object.keys(archive.entities).length} 条（≥${MIN_ENTITY_MENTIONS} 次才建页）`,
   );
   console.log(`[ai-events] 最近 30 天保留 ${eventsDocument.meta.eventCount} 个多来源事件`);
-  console.log(`[ai-index] 写入 ${path.relative(ROOT, OUT)} 与 ${path.relative(ROOT, ARCHIVE_OUT)}`);
+  console.log(`[ai-index] 写入 ${path.relative(ROOT, OUT)}、${path.relative(ROOT, ARCHIVE_OUT)} 与 ${path.relative(ROOT, FEED_OUT)}`);
   for (const topic of index.topics) console.log(`  ${topic.zh.padEnd(7)} ${String(topic.count).padStart(5)} 条，本周 +${topic.week}`);
 }
 
