@@ -53,7 +53,7 @@ test("shell mounts real desktop, rail and mobile navigation at the specified bre
   assert.match(shell, /<AiSectionNav variant="desktop" \/>/);
   assert.match(shell, /data-ai-desktop-nav data-ai-rail-nav/);
   assert.match(shell, /<AiSectionNav variant="mobile" \/>/);
-  assert.match(shell, /<details class="ai-section-mobile">/);
+  assert.match(shell, /<details class="ai-section-mobile" open>/);
   assert.match(css, /@media \(min-width: 941px\)/);
   assert.match(css, /@media \(min-width: 700px\) and \(max-width: 940px\)/);
   assert.match(css, /@media \(max-width: 699px\)/);

@@ -36,7 +36,7 @@ const closeLabel = lang === "zh" ? "关闭更多导航" : "Close more navigation
     </button>
   </div>
   <div class="ai-section-grid">
-    <details class="ai-section-mobile">
+    <details class="ai-section-mobile" open>
       <summary>{summaryLabel}</summary>
       <aside class="ai-section-sidebar ai-section-sidebar--desktop ai-section-sidebar--rail" data-ai-desktop-nav data-ai-rail-nav>
         <AiSectionNav variant="desktop" />
@@ -91,6 +91,11 @@ const closeLabel = lang === "zh" ? "关闭更多导航" : "Close more navigation
   }
 
   for (const workspace of document.querySelectorAll<HTMLElement>(".ai-workspace")) {
+    if (window.matchMedia("(max-width: 699px)").matches) {
+      const fallback = workspace.querySelector<HTMLDetailsElement>("details.ai-section-mobile");
+      if (fallback) fallback.open = false;
+    }
+
     const mobileToolbar = workspace.querySelector<HTMLElement>("[data-ai-mobile-toolbar]");
     const mobileDock = workspace.querySelector<HTMLElement>("[data-ai-mobile-nav]");
     const dialog = workspace.querySelector<HTMLDialogElement>("[data-ai-more-dialog]");

@@ -52,7 +52,7 @@ test("共享外壳使用桌面侧栏、平板图标轨、原生手机折叠和�
     read("src/components/AiSectionNav.astro"),
     read("public/styles/ai-workspace.css"),
   ]);
-  assert.match(shell, /<details class="ai-section-mobile">/);
+  assert.match(shell, /<details class="ai-section-mobile" open>/);
   assert.match(shell, /<summary>\{summaryLabel\}<\/summary>/);
   assert.match(shell, /const summaryLabel =/);
   assert.match(shell, /Astro\.url\.pathname/);
