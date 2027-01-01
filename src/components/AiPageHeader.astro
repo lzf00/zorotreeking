@@ -8,7 +8,7 @@ type Props = {
   actionLabel?: string;
 };
 
-const { title, description, date, stats, actionHref, actionLabel } = Astro.props;
+const { title, description, date, stats, actionHref, actionLabel, ...actionAttrs } = Astro.props;
 ---
 
 <header class="ai-page-header">
@@ -20,7 +20,7 @@ const { title, description, date, stats, actionHref, actionLabel } = Astro.props
     <div class="ai-page-header__aside">
       {date && <time datetime={date}>{date}</time>}
       {stats && <span class="ai-page-header__stats">{stats}</span>}
-      {actionHref && actionLabel && <a href={actionHref} class="ai-page-header__action" data-bookmark-all={actionHref.includes("/ai/all") ? true : undefined}>{actionLabel}</a>}
+      {actionHref && actionLabel && <a {...actionAttrs} href={actionHref} class="ai-page-header__action">{actionLabel}</a>}
     </div>
   )}
 </header>
