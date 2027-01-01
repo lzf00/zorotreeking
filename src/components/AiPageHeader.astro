@@ -20,7 +20,7 @@ const { title, description, date, stats, actionHref, actionLabel } = Astro.props
     <div class="ai-page-header__aside">
       {date && <time datetime={date}>{date}</time>}
       {stats && <span class="ai-page-header__stats">{stats}</span>}
-      {actionHref && actionLabel && <a href={actionHref} class="ai-page-header__action">{actionLabel}</a>}
+      {actionHref && actionLabel && <a href={actionHref} class="ai-page-header__action" data-bookmark-all={actionHref.includes("/ai/all") ? true : undefined}>{actionLabel}</a>}
     </div>
   )}
 </header>
