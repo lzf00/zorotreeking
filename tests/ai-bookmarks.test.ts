@@ -171,21 +171,17 @@ test("共享按钮不重复条目数据，列表与精选在行内提供推导�
   assert.match(button, /\.ai-bookmark-button\s*\{[^}]*@apply inline-flex/s);
   assert.match(button, /\.ai-bookmark-button\[hidden\]\s*\{\s*display:\s*none\s*!important;?\s*\}/s);
 
-  const list = await read("src/components/AiItemList.astro");
-  assert.match(list, /import AiBookmarkButton/);
-  assert.match(list, /<li data-id=\{item\.id\} data-topic=\{item\.topic\}/);
-  assert.match(list, /<time datetime=\{item\.d\}/);
-  assert.match(list, /<span class="ai-item-source">\{item\.s\}<\/span>/);
-  assert.match(list, /<AiBookmarkButton lang=\{lang\} \/>/);
-  assert.match(list, /href=\{item\.u\}/);
-
-  const panel = await read("src/components/AiLearningPanel.astro");
-  assert.match(panel, /import AiBookmarkButton/);
-  assert.match(panel, /<li data-id=\{item\.id\} data-topic=\{item\.topic\}/);
-  assert.match(panel, /<time datetime=\{item\.d\}>\{item\.d\}<\/time>/);
-  assert.match(panel, /<span class="ai-item-source">\{item\.s \?\? ""\}<\/span>/);
-  assert.match(panel, /<AiBookmarkButton lang=\{lang\} \/>/);
-  assert.match(panel, /href=\{item\.u\}/);
+  for (const path of ["src/components/AiItemList.astro", "src/components/AiFeaturedPanel.astro"]) {
+    const source = await read(path);
+    assert.match(source, /AiFeedTimeline/);
+  }
+  const item = await read("src/components/AiFeedItem.astro");
+  assert.match(item, /import AiBookmarkButton/);
+  assert.match(item, /<li class="ai-feed-item" data-id=\{item\.id\} data-topic=\{item\.topic\}/);
+  assert.match(item, /<time datetime=\{item\.d\}/);
+  assert.match(item, /<span class="ai-item-source">\{item\.s\}<\/span>/);
+  assert.match(item, /<AiBookmarkButton lang=\{lang\} \/>/);
+  assert.match(item, /href=\{item\.u\}/);
 });
 
 test("挂载逻辑处理损坏存储、内存降级、按钮同步和收藏页安全 DOM 操作", async () => {

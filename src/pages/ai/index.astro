@@ -1,154 +1,62 @@
 ---
-import { siteDateString } from "@/lib/site-date";
 import { getCollection } from "astro:content";
 import BaseLayout from "@/layouts/BaseLayout.astro";
-import PostCard from "@/components/PostCard.astro";
-import AiLearningPanel from "@/components/AiLearningPanel.astro";
+import AiPageHeader from "@/components/AiPageHeader.astro";
+import AiFeaturedPanel from "@/components/AiFeaturedPanel.astro";
 import { useTranslations, pathWithLang } from "@/i18n/ui";
 import { sectionDescription } from "@/lib/descriptions";
-import { lightCover } from "@/lib/cover-src";
+import { siteDateString } from "@/lib/site-date";
 import { contentKindOfPost, isDigestPost, isWeeklyPost } from "@/lib/auto-content";
 
 const lang = "zh" as const;
 const t = useTranslations(lang);
-
-const all = (await getCollection("ai", p => p.data.lang === lang && !p.data.draft))
+const all = (await getCollection("ai", (p) => p.data.lang === lang && !p.data.draft))
   .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
-
-const weeklies = all.filter(p => isWeeklyPost(p.data));
-const posts = all.filter(p => contentKindOfPost(p.data) === null);
-const digests = all.filter(p => isDigestPost(p.data));
-const recentWeeklies = weeklies.slice(0, 3);
-const recentDigests = digests.slice(0, 3);
+const weeklies = all.filter((p) => isWeeklyPost(p.data));
+const posts = all.filter((p) => contentKindOfPost(p.data) === null);
+const digests = all.filter((p) => isDigestPost(p.data));
+const digestLinks = digests.slice(0, 3).map((entry) => ({
+  href: pathWithLang(`/ai/${entry.data.translationKey}`, lang),
+  title: entry.data.title,
+  date: siteDateString(entry.data.date),
+  cover: entry.data.cover,
+}));
+const editorials = [
+  ...weeklies.slice(0, 1).map((entry) => ({
+    href: pathWithLang(`/ai/${entry.data.translationKey}`, lang),
+    title: entry.data.title,
+    date: siteDateString(entry.data.date),
+    cover: entry.data.cover,
+    kind: "周报",
+  })),
+  ...posts.slice(0, 1).map((entry) => ({
+    href: pathWithLang(`/ai/${entry.data.translationKey}`, lang),
+    title: entry.data.title,
+    date: siteDateString(entry.data.date),
+    cover: entry.data.cover,
+    kind: "原创",
+  })),
+];
 ---
 
 <BaseLayout
   title={t("section.ai.title")}
-  description={sectionDescription(
-    "ai",
-    { count: all.length, latest: all[0] ? { title: all[0].data.title, date: all[0].data.date } : undefined },
-    lang,
-  )}
+  description={sectionDescription("ai", { count: all.length, latest: all[0] ? { title: all[0].data.title, date: all[0].data.date } : undefined }, lang)}
   schemaType="CollectionPage"
 >
-  <section class="max-w-3xl lg:max-w-5xl mx-auto px-5 pt-12 sm:pt-16 pb-6">
-    <h1 class="font-serif text-5xl sm:text-6xl leading-[0.95] tracking-tight" style="color:rgb(var(--section-ai-rgb))">{t("section.ai.title")}</h1>
-    <p class="mt-2 text-[var(--text-secondary)]">{t("section.ai.desc")}</p>
-  </section>
-
-  <!-- ── 学习面板：学习路径 / 主题矩阵 / 本周必读（数据来自构建期索引） ── -->
-  <AiLearningPanel lang={lang} />
-
-  <!-- ── 区一：本周看点（自动汇总，最新 3 期） ── -->
-  {weeklies.length > 0 && (
-    <section class="max-w-3xl lg:max-w-5xl mx-auto px-5">
-      <div class="flex items-baseline justify-between mb-4 pb-2 border-b border-[var(--border)]">
-        <h2 class="text-lg font-semibold tracking-tight">🗓️ 本周看点</h2>
-        <span class="text-xs text-[var(--text-tertiary)] font-mono">自动汇总 · {weeklies.length} 期</span>
-      </div>
-      <ul class="divide-y divide-[var(--border)]">
-        {recentWeeklies.map(p => (
-          <li>
-            <PostCard
-              href={pathWithLang(`/ai/${p.data.translationKey}`, lang)}
-              title={p.data.title}
-              description={p.data.description}
-              date={p.data.date}
-              section="ai"
-              cover={p.data.cover}
-              tags={p.data.tags} />
-          </li>
-        ))}
-      </ul>
-      <p class="mt-4 text-right text-sm">
-        <a href={pathWithLang("/tag/weekly", lang)} class="underline hover:text-section-ai">查看全部 {weeklies.length} 期周报 →</a>
-      </p>
-    </section>
-  )}
-
-  <!-- ── 区二：原创笔记（个人观点，慢速产出） ── -->
-  <section class="max-w-3xl lg:max-w-5xl mx-auto px-5 mt-16">
-    <div class="flex items-baseline justify-between mb-4 pb-2 border-b border-[var(--border)]">
-      <h2 class="text-lg font-semibold tracking-tight">🧠 原创笔记</h2>
-      <span class="text-xs text-[var(--text-tertiary)] font-mono">
-        {posts.length} 篇 · 深度分析
-      </span>
-    </div>
-    <ul class="divide-y divide-[var(--border)]">
-      {posts.map(p => (
-        <li>
-          <PostCard
-            href={pathWithLang(`/ai/${p.data.translationKey}`, lang)}
-            title={p.data.title}
-            description={p.data.description}
-            date={p.data.date}
-            section="ai"
-            cover={p.data.cover}
-            tags={p.data.tags} />
-        </li>
-      ))}
-      {posts.length === 0 && (
-        <li class="py-8 text-center text-sm text-[var(--text-tertiary)]">
-          原创笔记还在路上，每月 1-2 篇深度分析。
-        </li>
-      )}
-    </ul>
-    {posts.length > 0 && posts.length < 8 && (
-      <p class="mt-4 text-xs text-[var(--text-tertiary)] italic">
-        原创产出较慢（每月 1-2 篇深度分析），下方 <a href={pathWithLang("/ai/digest", lang)} class="underline hover:text-section-ai">AI 每日精选</a> 是自动化产出的高信噪比日报，每天都有新内容。
-      </p>
-    )}
-  </section>
-
-  <!-- ── 区三：AI 每日精选（自动化产出，86 期归档） ── -->
-  {digests.length > 0 && (
-    <section class="max-w-3xl lg:max-w-5xl mx-auto px-5 mt-16">
-      <div class="flex items-baseline justify-between mb-4 pb-2 border-b border-[var(--border)]">
-        <h2 class="text-lg font-semibold tracking-tight">📰 AI 每日精选</h2>
-        <span class="text-xs text-[var(--text-tertiary)] font-mono">
-          {digests.length} 期 · cron 每日 08:00
-        </span>
-      </div>
-      <p class="mb-4 text-sm text-[var(--text-secondary)] leading-relaxed">
-        自动化抓取 HF Daily Papers + arXiv cs.LG + OpenAI / Anthropic / DeepMind / 量子位 等，豆包翻译成中文摘要，附 3 句 TL;DR + emoji 标签。全部 <strong>中英双语</strong>。
-      </p>
-
-      <!-- 最近 3 期快速预览 -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
-        {recentDigests.map(d => (
-          <a href={pathWithLang(`/ai/${d.data.translationKey}`, lang)}
-             class="group block rounded-lg overflow-hidden border border-[var(--border)] hover:border-section-ai transition-colors">
-            {lightCover(d.data.cover) && (
-              <div class="aspect-[16/9] overflow-hidden bg-zinc-100 dark:bg-zinc-800">
-                <img src={lightCover(d.data.cover)} alt={d.data.title}
-                     class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                     loading="lazy" />
-              </div>
-            )}
-            <div class="p-3">
-              <time class="text-[10px] uppercase tracking-[0.15em] text-[var(--text-tertiary)] font-mono">
-                {siteDateString(d.data.date)}
-              </time>
-              <h3 class="mt-0.5 text-sm font-semibold leading-snug group-hover:text-section-ai transition-colors line-clamp-2">
-                {d.data.title}
-              </h3>
-            </div>
-          </a>
-        ))}
-      </div>
-
-      <a href={pathWithLang("/ai/digest", lang)}
-         class="group flex items-center justify-between border border-[var(--border)] rounded-lg p-4 hover:border-section-ai transition-colors">
-        <div>
-          <div class="text-base font-semibold group-hover:text-section-ai transition-colors">
-            📚 查看全部 {digests.length} 期归档 →
-          </div>
-          <p class="mt-1 text-xs text-[var(--text-tertiary)]">
-            按月分组 · 每期含 TL;DR + 封面图 · 支持搜索
-          </p>
-        </div>
-        <span class="text-2xl text-[var(--text-tertiary)] group-hover:translate-x-1 group-hover:text-section-ai transition-all">→</span>
-      </a>
-    </section>
-  )}
+  <AiPageHeader
+    title="精选"
+    description="先读近期最重要的 AI 动态，再按主题、来源或日报继续深入。"
+    stats={`${digests.length} 期日报 · ${all.length} 篇内容`}
+    actionHref={pathWithLang("/ai/all", lang)}
+    actionLabel="全部动态 →"
+  />
+  <AiFeaturedPanel
+    lang={lang}
+    digests={digestLinks}
+    editorials={editorials}
+    digestCount={digests.length}
+    weeklyCount={weeklies.length}
+    originalCount={posts.length}
+  />
 </BaseLayout>

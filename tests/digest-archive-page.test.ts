@@ -20,11 +20,17 @@ const PAGES = [
   ["src/pages/en/ai/digest/[...page].astro", "ai"],
 ] as const;
 
-test("四个归档页都用同一个组件，不再各写一份按月分组", async () => {
+test("投资归档保留共享卡片组件，AI 归档使用工作台紧凑时间线", async () => {
   for (const [path, accent] of PAGES) {
     const source = await read(path);
-    assert.match(source, /import DigestArchiveGrid from "@\/components\/DigestArchiveGrid\.astro"/, `${path} 没用共享组件`);
-    assert.match(source, new RegExp(`accent="${accent}"`), `${path} 的 accent 不对`);
+    if (accent === "invest") {
+      assert.match(source, /import DigestArchiveGrid from "@\/components\/DigestArchiveGrid\.astro"/, `${path} 没用共享组件`);
+      assert.match(source, /accent="invest"/, `${path} 的 accent 不对`);
+    } else {
+      assert.match(source, /AiPageHeader/, `${path} 缺统一页头`);
+      assert.match(source, /class="ai-digest-timeline"/, `${path} 缺紧凑时间线`);
+      assert.doesNotMatch(source, /DigestArchiveGrid/, `${path} 不应退回旧大卡片网格`);
+    }
     assert.doesNotMatch(source, /groups\[ym\]\.map/, `${path} 还留着旧的按月渲染`);
     assert.doesNotMatch(source, /const months = Object\.keys\(groups\)/, `${path} 还留着 months 分组`);
   }

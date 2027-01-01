@@ -1,16 +1,22 @@
 ---
 import { aiEvents } from "@/lib/ai-events";
-import type { Lang } from "@/i18n/ui";
+import { pathWithLang, type Lang } from "@/i18n/ui";
+import aiIndex from "@/data/ai-index.json";
 
-type Props = { lang: Lang };
-const { lang } = Astro.props;
+type Props = { lang: Lang; compact?: boolean };
+const { lang, compact = false } = Astro.props;
 const txt = (zh: string, en: string) => lang === "zh" ? zh : en;
+const visibleEvents = aiEvents.slice(0, compact ? 2 : aiEvents.length);
+const eventTopicLabel = (slug: string) => {
+  const topic = aiIndex.topics.find((entry) => entry.slug === slug.toLowerCase());
+  return topic ? (lang === "zh" ? topic.zh : topic.en) : slug;
+};
 ---
 
-<section class="ai-events" aria-labelledby="ai-events-heading">
+<section class:list={["ai-events", compact && "ai-events--compact"]} aria-labelledby="ai-events-heading">
   <div class="ai-events-intro">
-    <h2 id="ai-events-heading">{txt("保守归组结果", "Conservative grouping results")}</h2>
-    <p>{txt("事件按共享实体、72 小时窗口和标题相似度归组；发布日期仅在来源明确提供时展示，收录日期单独保留。", "Events are grouped by shared entities, a 72-hour window, and title similarity; publication dates appear only when explicitly supplied, separately from discovery dates.")}</p>
+    <h2 id="ai-events-heading">{compact ? txt("多来源事件", "Multi-source events") : txt("保守归组结果", "Conservative grouping results")}</h2>
+    {!compact && <p>{txt("事件按共享实体、72 小时窗口和标题相似度归组；发布日期仅在来源明确提供时展示，收录日期单独保留。", "Events are grouped by shared entities, a 72-hour window, and title similarity; publication dates appear only when explicitly supplied, separately from discovery dates.")}</p>}
     <p class="ai-events-caveat">{txt("出版方数只统计不同 URL hostname；不是独立求证，也不是全网热度。", "Publisher count reflects distinct URL hostnames only; it is not independent verification or sitewide popularity.")}</p>
   </div>
 
@@ -22,11 +28,11 @@ const txt = (zh: string, en: string) => lang === "zh" ? zh : en;
           "No multi-source events are currently available. No placeholder events are created.",
         )}
       </p>
-    ) : aiEvents.map((event) => (
+      ) : visibleEvents.map((event) => (
       <article class="ai-event-card" aria-labelledby={`${event.id}-title`}>
         <header class="ai-event-header">
           <div>
-            <p class="ai-event-topic">{event.topic}</p>
+            <p class="ai-event-topic">{eventTopicLabel(event.topic)}</p>
             <h3 id={`${event.id}-title`}>{event.originalTitle}</h3>
             {event.translatedTitle && event.translatedTitle !== event.originalTitle && (
               <p class="ai-event-translation">
@@ -41,6 +47,9 @@ const txt = (zh: string, en: string) => lang === "zh" ? zh : en;
           {event.entities.map((entity) => <li>{entity}</li>)}
         </ul>
 
+        {compact && <p class="ai-event-compact-meta">{txt("首次收录", "First discovered")}：<time datetime={event.firstSeen}>{event.firstSeen}</time></p>}
+        {!compact && (
+        <>
         <dl class="ai-event-dates">
           <div>
             <dt>{txt("首次收录", "First discovered")}</dt>
@@ -81,17 +90,49 @@ const txt = (zh: string, en: string) => lang === "zh" ? zh : en;
             </li>
           ))}
         </ol>
+        </>
+        )}
       </article>
     ))}
   </div>
+  {compact && (
+    <a class="ai-events-more" href={pathWithLang("/ai/events", lang)}>
+      {txt("查看全部事件与来源", "View all events and sources")} →
+    </a>
+  )}
 </section>
 
 <style>
-  .ai-events {
+.ai-events {
     max-width: 72rem;
     margin: 0 auto;
     padding: 2rem 1.25rem 0;
-  }
+}
+
+.ai-events--compact {
+  padding-top: 0;
+}
+
+.ai-events--compact .ai-events-intro {
+  padding-bottom: 0.75rem;
+}
+
+.ai-events--compact .ai-event-card {
+  padding: 1rem;
+}
+
+.ai-event-compact-meta {
+  margin: 0.75rem 0 0;
+  color: var(--text-tertiary);
+  font-size: 0.75rem;
+}
+
+.ai-events-more {
+  display: inline-flex;
+  margin-top: 0.75rem;
+  color: var(--ai-accent, rgb(var(--section-ai-rgb)));
+  font-size: 0.8rem;
+}
 
   .ai-events-intro {
     max-width: 48rem;

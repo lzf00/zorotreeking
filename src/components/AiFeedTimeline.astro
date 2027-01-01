@@ -1,0 +1,36 @@
+---
+import AiFeedItem from "@/components/AiFeedItem.astro";
+import type { AiFeedEntry } from "@/components/AiFeedItem.astro";
+import type { Lang } from "@/i18n/ui";
+
+type Props = {
+  items: readonly AiFeedEntry[];
+  lang: Lang;
+  itemComponent?: typeof AiFeedItem;
+};
+
+const { items, lang, itemComponent: FeedEntry = AiFeedItem } = Astro.props;
+const label = (item: AiFeedEntry) => lang === "zh" ? item.t : (item.tEn ?? "");
+const usable = items.filter((item) => label(item).trim().length > 0);
+const byDate = new Map<string, AiFeedEntry[]>();
+
+for (const item of usable.toSorted((a, b) => b.d.localeCompare(a.d))) {
+  const group = byDate.get(item.d) ?? [];
+  group.push(item);
+  byDate.set(item.d, group);
+}
+const groups = [...byDate.entries()];
+---
+
+{groups.length > 0 && (
+  <div class="ai-feed-timeline" data-ai-feed>
+    {groups.map(([date, entries]) => (
+      <section class="ai-feed-day">
+        <h2 class="ai-feed-day__title"><time datetime={date}>{date}</time></h2>
+        <ol class="ai-feed-day__items">
+          {entries.map((item) => <FeedEntry item={item} lang={lang} />)}
+        </ol>
+      </section>
+    ))}
+  </div>
+)}

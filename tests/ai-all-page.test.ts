@@ -58,13 +58,14 @@ test("sitemap 注册两种语言的全部分页并使用各语言最新条目日
   assert.match(source, /pushAiAllPages[\s\S]*?newestOnPage[\s\S]*?lastmod/, "分页 lastmod 未取当页最新条目");
 });
 
-test("条目携带 canonical id 和共享收藏按钮，原文链接和英文过滤保持不变", async () => {
-  const source = await read("src/components/AiItemList.astro");
-  assert.match(source, /type Item = \{[\s\S]*?id:\s*string;/);
-  assert.match(source, /data-id=\{item\.id\}/);
-  assert.match(source, /data-ai-bookmark-slot/);
-  assert.match(source, /<AiBookmarkButton lang=\{lang\} \/>/);
-  assert.match(source, /href=\{item\.u\}/);
-  assert.match(source, /items\.filter\(\(item\)\s*=>\s*label\(item\)\.length\s*>\s*0\)/);
-  assert.doesNotMatch(stripComments(source), /localStorage/, "列表组件不得直接操作收藏存储");
+test("共享条目携带 canonical id 和收藏按钮，列表只做语言过滤与委托", async () => {
+  const list = await read("src/components/AiItemList.astro");
+  assert.match(list, /AiFeedTimeline/);
+  assert.match(list, /const usable = items\.filter\(\(item\) => label\(item\)\.trim\(\)\.length > 0\)/);
+  assert.doesNotMatch(stripComments(list), /localStorage/, "列表组件不得直接操作收藏存储");
+  const item = await read("src/components/AiFeedItem.astro");
+  assert.match(item, /data-id=\{item\.id\}/);
+  assert.match(item, /data-ai-bookmark-slot/);
+  assert.match(item, /<AiBookmarkButton lang=\{lang\} \/>/);
+  assert.match(item, /href=\{item\.u\}/);
 });

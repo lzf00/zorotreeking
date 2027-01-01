@@ -56,10 +56,16 @@ test("sitemap 收录分页页（可索引页漏收录会判红）", async () => 
   for (const [, base] of ROUTES) assert.match(sitemap, new RegExp(`pushDigestPages\\("/${base}"`), `${base} 没进 sitemap`);
 });
 
-test("大卡片只在第一页；分页导航带 rel=prev/next", async () => {
+test("各归档保留自身首页结构，分页导航统一带 rel=prev/next", async () => {
   for (const [file] of ROUTES) {
     const src = await read(file);
-    assert.match(src, /const rich = pageNumber === 1 && cardIndex < FEATURED_COUNT;/, `${file}: 大卡片没限定首页`);
+    if (file.includes("/invest/")) {
+      assert.match(src, /const rich = pageNumber === 1 && cardIndex < FEATURED_COUNT;/, `${file}: 投资大卡片没限定首页`);
+    } else {
+      assert.match(src, /AiPageHeader/, `${file}: AI 归档缺统一页头`);
+      assert.match(src, /class="ai-digest-timeline"/, `${file}: AI 归档缺紧凑时间线`);
+      assert.doesNotMatch(src, /FEATURED_COUNT/, `${file}: AI 不应恢复旧大卡片常量`);
+    }
     assert.match(src, /rel="prev"/, `${file} 缺 rel=prev`);
     assert.match(src, /rel="next"/, `${file} 缺 rel=next`);
     assert.match(src, /page\.url\.prev/, `${file} 没用 Astro 的分页 URL`);

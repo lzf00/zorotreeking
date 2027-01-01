@@ -76,36 +76,30 @@ test("独立 dist 头条校验与产品路径规则保持同一份中文前缀�
   assert.deepEqual([...AUTO_HREF_PREFIXES].sort(), sourcePrefixes.sort(), "两层可以独立实现，但 URL 口径不能漂移");
 });
 
-test("AI 中英页共享显式分类，weekly 独立分区且原创只含未分类内容", async () => {
-  const pages = [
-    { rel: "src/pages/ai/index.astro", weekly: "本周看点", originals: "原创笔记", meta: "自动汇总 · {weeklies.length} 期" },
-    { rel: "src/pages/en/ai/index.astro", weekly: "Weekly highlights", originals: "Original notes", meta: "Auto-summarised · {weeklies.length} issues" },
-  ];
-  for (const { rel, weekly, originals, meta } of pages) {
+test("AI 中英页共享显式分类，首页只保留紧凑编辑与日报入口", async () => {
+  for (const rel of ["src/pages/ai/index.astro", "src/pages/en/ai/index.astro"]) {
     const source = await read(rel);
     assert.match(source, /@\/lib\/auto-content/, `${rel} 必须复用共享显式分类`);
     assert.doesNotMatch(source, /const isDigest =|const isWeekly =/, `${rel} 不应再维护一份分类谓词`);
-    assert.match(source, /const weeklies = all\.filter\(p => isWeeklyPost\(p\.data\)\);/, `${rel} 缺少共享周报分类`);
-    assert.match(source, /const digests = all\.filter\(p => isDigestPost\(p\.data\)\);/, `${rel} 缺少共享日报分类`);
-    assert.match(source, /const posts = all\.filter\(p => contentKindOfPost\(p\.data\) === null\);/, `${rel} 原创池必须排除全部显式自动类别`);
-    assert.ok(source.includes(meta), `${rel} 缺少自动汇总和总期数说明`);
-
-    const weeklyAt = source.indexOf(weekly);
-    const originalsAt = source.indexOf(originals);
-    assert.ok(weeklyAt >= 0, `${rel} 缺少 ${weekly} 标题`);
-    assert.ok(originalsAt > weeklyAt, `${rel} 的周报区应在原创笔记之前`);
-    const weeklySection = source.slice(weeklyAt, originalsAt);
-    assert.match(weeklySection, rel.startsWith("src/pages/en/") ? /<TagChip/ : /<PostCard/, `${rel} 周报区要复用现有卡片样式`);
+    assert.match(source, /const weeklies = all\.filter\(\(p\) => isWeeklyPost\(p\.data\)\);/, `${rel} 缺少共享周报分类`);
+    assert.match(source, /const digests = all\.filter\(\(p\) => isDigestPost\(p\.data\)\);/, `${rel} 缺少共享日报分类`);
+    assert.match(source, /const posts = all\.filter\(\(p\) => contentKindOfPost\(p\.data\) === null\);/, `${rel} 原创池必须排除全部显式自动类别`);
+    assert.match(source, /AiFeaturedPanel/, `${rel} 必须使用统一精选面板`);
+    assert.match(source, /weeklyCount=\{weeklies\.length\}/, `${rel} 必须保留真实周报计数`);
+    assert.match(source, /originalCount=\{posts\.length\}/, `${rel} 必须保留真实原创计数`);
+    assert.doesNotMatch(source, /AiLearningPanel|PostCard|TagChip/, `${rel} 不应恢复旧长列表`);
   }
 });
 
-test("AI 周报区只渲染最新 3 期，并保留全部周报标签入口", async () => {
+test("AI 首页日报最多三张，编辑精选保留一条周报与一条原创及周报入口", async () => {
   for (const rel of ["src/pages/ai/index.astro", "src/pages/en/ai/index.astro"]) {
     const source = await read(rel);
-    assert.match(source, /const recentWeeklies = weeklies\.slice\(0, 3\);/, `${rel} 要限制为最新 3 期`);
-    assert.match(source, /recentWeeklies\.map\(p =>/, `${rel} 不能映射全量 weeklies`);
-    assert.match(source, /href=\{pathWithLang\("\/tag\/weekly", lang\)\}/, `${rel} 缺少全部周报链接`);
+    assert.match(source, /const digestLinks = digests\.slice\(0, 3\)/, `${rel} 要限制为最新 3 期日报`);
+    assert.match(source, /weeklies\.slice\(0, 1\)/, `${rel} 编辑精选只取一条周报`);
+    assert.match(source, /posts\.slice\(0, 1\)/, `${rel} 编辑精选只取一条原创`);
   }
+  const panel = await read("src/components/AiFeaturedPanel.astro");
+  assert.match(panel, /pathWithLang\("\/tag\/weekly", lang\)/, "精选面板必须保留全部周报入口");
 });
 
 test("本地门禁里有它，且在 build 之后", async () => {

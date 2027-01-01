@@ -56,3 +56,20 @@ export function pickLightCover(cover: string | undefined | null, exists: CoverEx
 export function lightCover(cover: string | undefined | null): string | undefined {
   return pickLightCover(cover, (url) => existsSync(`public${decodeURIComponent(url)}`));
 }
+
+export type CoverThumbnail = { src: string | undefined; srcSet?: string; sizes: string };
+
+/** 小卡片优先使用已有的 480px 派生图；没有时沿用 lightCover 的回退。 */
+export function pickCoverThumbnail(cover: string | undefined | null, exists: CoverExists): CoverThumbnail {
+  const src = pickLightCover(cover, exists);
+  const stem = coverStem(cover);
+  const small = stem ? `${stem}.thumb480.webp` : undefined;
+  if (small && src?.endsWith(".thumb.webp") && exists(small)) {
+    return { src: small, srcSet: `${small} 480w, ${src} 720w`, sizes: "112px" };
+  }
+  return { src, sizes: "112px" };
+}
+
+export function coverThumbnail(cover: string | undefined | null): CoverThumbnail {
+  return pickCoverThumbnail(cover, (url) => existsSync(`public${decodeURIComponent(url)}`));
+}

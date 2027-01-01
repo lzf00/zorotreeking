@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { coverStem, derivedCandidates, pickLightCover } from "../src/lib/cover-src.ts";
+import { coverStem, derivedCandidates, pickLightCover, pickCoverThumbnail } from "../src/lib/cover-src.ts";
+
+test("归档缩略图优先使用现有480px派生图并声明720w候选", () => {
+  const result = pickCoverThumbnail("/photos/x/foo.jpeg", () => true);
+  assert.equal(result.src, "/photos/x/foo.thumb480.webp");
+  assert.equal(result.srcSet, "/photos/x/foo.thumb480.webp 480w, /photos/x/foo.thumb.webp 720w");
+  assert.equal(result.sizes, "112px");
+  assert.equal(pickCoverThumbnail("/photos/x/foo.jpeg", () => false).src, "/photos/x/foo.jpeg");
+});
 
 test("只在 /photos/ 下的路径才去找派生图，其他原样返回", () => {
   assert.equal(coverStem("/photos/uploads/a/x.jpeg"), "/photos/uploads/a/x");
@@ -59,10 +67,12 @@ test("首屏第一张图要 eager + high，其余仍 lazy（LCP 元素就是它�
   const gallery = await readFile(new URL("../src/components/PhotoGallery.astro", import.meta.url), "utf8");
   assert.match(gallery, /loading=\{i === 0 \? "eager" : "lazy"\}/, "相册首图必须 eager");
   assert.match(gallery, /fetchpriority=\{i === 0 \? "high" : "auto"\}/, "相册首图要高优先级");
-  // 第 133 轮：日报归档页改用共享组件，eager/high 规则搬到了 DigestArchiveGrid
+  // 投资归档继续走共享大卡片；AI 归档在紧凑时间线里保留同样的前两张优先级。
   const archive = await readFile(new URL("../src/components/DigestArchiveGrid.astro", import.meta.url), "utf8");
-  assert.match(archive, /index < 2 \? "eager" : "lazy"/, "归档页前两张卡片要 eager");
-  assert.match(archive, /index < 2 \? "high" : "low"/, "归档页前两张卡片要高优先级");
+  assert.match(archive, /index < 2 \? "eager" : "lazy"/, "投资归档前两张卡片要 eager");
+  assert.match(archive, /index < 2 \? "high" : "low"/, "投资归档前两张卡片要高优先级");
   const digest = await readFile(new URL("../src/pages/ai/digest/[...page].astro", import.meta.url), "utf8");
-  assert.match(digest, /DigestArchiveGrid/, "归档页必须走共享组件（不要退回自己写 img）");
+  assert.match(digest, /coverThumbnail/, "AI 归档必须使用有派生图回退的缩略图");
+  assert.match(digest, /loading=\{index < 2 \? "eager" : "lazy"\}/, "AI 归档前两张缩略图要 eager");
+  assert.match(digest, /fetchpriority=\{index < 2 \? "high" : "low"\}/, "AI 归档前两张缩略图要高优先级");
 });

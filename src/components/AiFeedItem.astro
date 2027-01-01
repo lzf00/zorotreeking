@@ -1,0 +1,54 @@
+---
+import AiBookmarkButton from "@/components/AiBookmarkButton.astro";
+import { pathWithLang, type Lang } from "@/i18n/ui";
+import aiIndex from "@/data/ai-index.json";
+
+export type AiFeedEntry = {
+  id: string;
+  d: string;
+  t: string;
+  tEn?: string;
+  u: string;
+  s: string;
+  score: number;
+  band: string;
+  topic?: string;
+  summary?: string;
+  summaryEn?: string;
+};
+
+type Props = { item: AiFeedEntry; lang: Lang };
+const { item, lang } = Astro.props;
+const summary = lang === "zh" ? item.summary : (item.summaryEn ?? "");
+const topic = item.topic ? aiIndex.topics.find((entry) => entry.slug === item.topic) : undefined;
+const topicLabel = topic ? (lang === "zh" ? topic.zh : topic.en) : item.topic;
+---
+
+<li class="ai-feed-item" data-id={item.id} data-topic={item.topic} data-read="false">
+  <div class="ai-feed-rail" aria-hidden="true">
+    <time datetime={item.d}>{item.d}</time>
+    <span class="ai-feed-rail__node"></span>
+  </div>
+  <article class="ai-feed-card">
+    <div class="ai-feed-meta">
+      <span class="ai-item-source">{item.s}</span>
+      {item.band === "must" && (
+        <span class="ai-feed-score">{lang === "zh" ? "精选" : "Featured"} · {item.score}</span>
+      )}
+      <span class="ai-feed-bookmark" data-ai-bookmark-slot>
+        <AiBookmarkButton lang={lang} />
+      </span>
+    </div>
+    <a class="ai-feed-title" href={item.u} target="_blank" rel="noopener noreferrer">
+      {lang === "zh" ? item.t : (item.tEn ?? "")}
+    </a>
+    {summary && <p class="ai-feed-summary">{summary}</p>}
+    <div class="ai-feed-details">
+      <time datetime={item.d}>{item.d}</time>
+      {item.topic && (
+        <a class="ai-feed-topic" href={pathWithLang(`/ai/topic/${item.topic}`, lang)}>{topicLabel}</a>
+      )}
+      <a href={pathWithLang(`/ai/digest-${item.d}`, lang)}>{lang === "zh" ? "本期日报" : "Digest"}</a>
+    </div>
+  </article>
+</li>

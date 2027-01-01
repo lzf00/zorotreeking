@@ -6,57 +6,20 @@
  * 也不让中文标题漏到 /en/ 上（`check:i18n-leaks` 会红）。
  */
 import type { Lang } from "@/i18n/ui";
-import AiBookmarkButton from "@/components/AiBookmarkButton.astro";
-
-type Item = {
-  id: string;
-  d: string;
-  t: string;
-  tEn?: string;
-  u: string;
-  s: string;
-  score: number;
-  band: string;
-  topic?: string;
-};
+import AiFeedItem from "@/components/AiFeedItem.astro";
+import type { AiFeedEntry as Item } from "@/components/AiFeedItem.astro";
+import AiFeedTimeline from "@/components/AiFeedTimeline.astro";
 
 type Props = { lang: Lang; items: Item[]; limit?: number };
 const { lang, items, limit = 60 } = Astro.props;
 
 const label = (item: Item) => (lang === "zh" ? item.t : (item.tEn ?? ""));
-const usable = items.filter((item) => label(item).length > 0);
+const usable = items.filter((item) => label(item).trim().length > 0);
 const shown = usable.slice(0, limit);
 const zh = lang === "zh";
 ---
 
-<ol class="divide-y divide-[var(--border)]">
-  {shown.map((item) => (
-    <li data-id={item.id} data-topic={item.topic} class="py-3 flex items-start gap-3 sm:gap-4">
-      <time datetime={item.d} class="shrink-0 mt-1 font-mono text-[11px] tabular-nums text-[var(--text-tertiary)]">{item.d.slice(2)}</time>
-      <div class="min-w-0 flex-1">
-        <a
-          href={item.u}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="text-sm leading-snug break-words hover:text-section-ai transition-colors"
-        >
-          {label(item)}
-        </a>
-        <div class="mt-1 flex flex-wrap items-center gap-x-2 font-mono text-[11px] text-[var(--text-tertiary)]">
-          <span class="ai-item-source">{item.s}</span>
-          {item.band === "must" && (
-            <span class="px-1 py-px rounded border border-[var(--border)] text-section-ai">
-              {zh ? "必读" : "must"} {item.score}
-            </span>
-          )}
-        </div>
-      </div>
-      <div class="shrink-0" data-ai-bookmark-slot>
-        <AiBookmarkButton lang={lang} />
-      </div>
-    </li>
-  ))}
-</ol>
+<AiFeedTimeline lang={lang} items={shown} itemComponent={AiFeedItem} />
 
 {usable.length > shown.length && (
   <p class="mt-3 text-[11px] leading-relaxed text-[var(--text-tertiary)]">

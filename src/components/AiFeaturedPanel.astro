@@ -1,0 +1,115 @@
+---
+import aiIndex from "@/data/ai-index.json";
+import AiFeedItem from "@/components/AiFeedItem.astro";
+import type { AiFeedEntry } from "@/components/AiFeedItem.astro";
+import AiFeedTimeline from "@/components/AiFeedTimeline.astro";
+import AiEventList from "@/components/AiEventList.astro";
+import { aiEvents } from "@/lib/ai-events";
+import { lightCover } from "@/lib/cover-src";
+import { pathWithLang, type Lang } from "@/i18n/ui";
+
+export type AiFeaturedLink = {
+  href: string;
+  title: string;
+  date: string;
+  cover?: string;
+  kind?: string;
+};
+
+type Props = {
+  lang: Lang;
+  digests: AiFeaturedLink[];
+  editorials: AiFeaturedLink[];
+  digestCount: number;
+  weeklyCount: number;
+  originalCount: number;
+};
+
+const { lang, digests, editorials, digestCount, weeklyCount, originalCount } = Astro.props;
+const zh = lang === "zh";
+const txt = (zhText: string, enText: string) => zh ? zhText : enText;
+const picks = (aiIndex.picks as AiFeedEntry[]).filter((item) => (lang === "zh" ? item.t : (item.tEn ?? "")).trim().length > 0);
+const compactDigests = digests.slice(0, 3).map((entry) => ({ ...entry, cover: lightCover(entry.cover) }));
+const compactEditorials = editorials.slice(0, 4).map((entry) => ({ ...entry, cover: lightCover(entry.cover) }));
+---
+
+<div class="ai-featured-panel">
+  {aiEvents.length > 0 && (
+    <div class="ai-featured-events">
+      <AiEventList lang={lang} compact />
+    </div>
+  )}
+
+  {picks.length > 0 && (
+    <section class="ai-featured-must" aria-labelledby="ai-featured-must-title">
+      <div class="ai-section-heading">
+        <div>
+          <h2 id="ai-featured-must-title">{txt("近期必读", "Recent must-reads")}</h2>
+          <p>{txt("来源内部前 10%，同源最多 2 条；分数仅用于辅助阅读。", "Top 10% within each source, at most 2 per source; scores only assist reading.")}</p>
+        </div>
+        <span>{txt("近 7–14 期", "Last 7–14 digests")}</span>
+      </div>
+      <AiFeedTimeline lang={lang} items={picks} itemComponent={AiFeedItem} />
+    </section>
+  )}
+
+  {(compactDigests.length > 0 || compactEditorials.length > 0) && (
+    <div class="ai-home-compact">
+      {compactDigests.length > 0 && (
+        <section class="ai-compact-section" aria-labelledby="ai-home-digests-title">
+          <div class="ai-section-heading">
+            <h2 id="ai-home-digests-title">{txt("最新日报", "Latest digests")}</h2>
+            <a href={pathWithLang("/ai/digest", lang)}>{txt(`全部 ${digestCount} 期`, `All ${digestCount} issues`)}</a>
+          </div>
+          <ol class="ai-compact-list">
+            {compactDigests.map((entry) => (
+              <li>
+                <a class="ai-compact-link" href={entry.href}>
+                  {entry.cover && (
+                    <img class="ai-compact-thumb" src={entry.cover} alt="" width="112" height="63" loading="lazy" decoding="async" />
+                  )}
+                  <span class="ai-compact-copy">
+                    <time datetime={entry.date}>{entry.date}</time>
+                    <span class="ai-compact-title">{entry.title}</span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {compactEditorials.length > 0 && (
+        <section class="ai-compact-section" aria-labelledby="ai-home-editorial-title">
+          <div class="ai-section-heading">
+            <h2 id="ai-home-editorial-title">{txt("编辑精选", "Editor’s selection")}</h2>
+            <span>{txt(`${originalCount} 篇原创 · ${weeklyCount} 期周报`, `${originalCount} originals · ${weeklyCount} weeklies`)}</span>
+          </div>
+          <ol class="ai-compact-list">
+            {compactEditorials.map((entry) => (
+              <li>
+                <a class="ai-compact-link" href={entry.href}>
+                  {entry.cover && (
+                    <img class="ai-compact-thumb" src={entry.cover} alt="" width="112" height="63" loading="lazy" decoding="async" />
+                  )}
+                  <span class="ai-compact-copy">
+                    <span class="ai-compact-meta">{entry.kind && <span>{entry.kind}</span>}<time datetime={entry.date}>{entry.date}</time></span>
+                    <span class="ai-compact-title">{entry.title}</span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ol>
+          {weeklyCount > 0 && (
+            <a class="ai-compact-more" href={pathWithLang("/tag/weekly", lang)}>{txt("浏览全部周报", "Browse all weekly issues")}</a>
+          )}
+        </section>
+      )}
+    </div>
+  )}
+
+  <a class="ai-home-all" href={pathWithLang("/ai/all", lang)}>
+    <span>{txt("查看全部去重动态", "View all deduplicated updates")}</span>
+    <span aria-hidden="true">→</span>
+  </a>
+</div>

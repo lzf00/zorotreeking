@@ -1,157 +1,62 @@
 ---
-import { siteDateString } from "@/lib/site-date";
 import { getCollection } from "astro:content";
 import BaseLayout from "@/layouts/BaseLayout.astro";
-import TagChip from "@/components/TagChip.astro";
-import AiLearningPanel from "@/components/AiLearningPanel.astro";
+import AiPageHeader from "@/components/AiPageHeader.astro";
+import AiFeaturedPanel from "@/components/AiFeaturedPanel.astro";
 import { useTranslations, pathWithLang } from "@/i18n/ui";
 import { sectionDescription } from "@/lib/descriptions";
+import { siteDateString } from "@/lib/site-date";
 import { contentKindOfPost, isDigestPost, isWeeklyPost } from "@/lib/auto-content";
 
 const lang = "en" as const;
 const t = useTranslations(lang);
-const all = (await getCollection("ai", p => p.data.lang === lang && !p.data.draft))
+const all = (await getCollection("ai", (p) => p.data.lang === lang && !p.data.draft))
   .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
-
-const weeklies = all.filter(p => isWeeklyPost(p.data));
-const posts = all.filter(p => contentKindOfPost(p.data) === null);
-const digests = all.filter(p => isDigestPost(p.data));
-const recentWeeklies = weeklies.slice(0, 3);
-const recentDigests = digests.slice(0, 3);
+const weeklies = all.filter((p) => isWeeklyPost(p.data));
+const posts = all.filter((p) => contentKindOfPost(p.data) === null);
+const digests = all.filter((p) => isDigestPost(p.data));
+const digestLinks = digests.slice(0, 3).map((entry) => ({
+  href: pathWithLang(`/ai/${entry.data.translationKey}`, lang),
+  title: entry.data.title,
+  date: siteDateString(entry.data.date),
+  cover: entry.data.cover,
+}));
+const editorials = [
+  ...weeklies.slice(0, 1).map((entry) => ({
+    href: pathWithLang(`/ai/${entry.data.translationKey}`, lang),
+    title: entry.data.title,
+    date: siteDateString(entry.data.date),
+    cover: entry.data.cover,
+    kind: "Weekly",
+  })),
+  ...posts.slice(0, 1).map((entry) => ({
+    href: pathWithLang(`/ai/${entry.data.translationKey}`, lang),
+    title: entry.data.title,
+    date: siteDateString(entry.data.date),
+    cover: entry.data.cover,
+    kind: "Original",
+  })),
+];
 ---
 
 <BaseLayout
   title={t("section.ai.title")}
-  description={sectionDescription(
-    "ai",
-    { count: all.length, latest: all[0] ? { title: all[0].data.title, date: all[0].data.date } : undefined },
-    lang,
-  )}
+  description={sectionDescription("ai", { count: all.length, latest: all[0] ? { title: all[0].data.title, date: all[0].data.date } : undefined }, lang)}
   schemaType="CollectionPage"
 >
-  <section class="max-w-3xl lg:max-w-5xl mx-auto px-5 pt-12 sm:pt-16 pb-6">
-    <h1 class="font-serif text-5xl sm:text-6xl leading-[0.95] tracking-tight" style="color:rgb(var(--section-ai-rgb))">{t("section.ai.title")}</h1>
-    <p class="mt-2 text-[var(--text-secondary)]">{t("section.ai.desc")}</p>
-  </section>
-  {/* ── Learning panel: paths / topics / must-read (built at build time) ── */}
-  <AiLearningPanel lang={lang} />
-
-  {/* ── Zone 1: Weekly highlights (automated, latest 3 issues) ── */}
-  {weeklies.length > 0 && (
-    <section class="max-w-3xl lg:max-w-5xl mx-auto px-5">
-      <div class="flex items-baseline justify-between mb-4 pb-2 border-b border-[var(--border)]">
-        <h2 class="text-lg font-semibold tracking-tight">🗓️ Weekly highlights</h2>
-        <span class="text-xs text-[var(--text-tertiary)] font-mono">Auto-summarised · {weeklies.length} issues</span>
-      </div>
-      <ul class="divide-y divide-[var(--border)]">
-        {recentWeeklies.map(p => (
-          <li class="py-5">
-            <div class="flex items-center gap-2 text-xs text-[var(--text-tertiary)] mb-1">
-              <time>{siteDateString(p.data.date)}</time>
-              {p.data.tags.slice(0, 3).map(tag => <TagChip tag={tag} lang={lang} />)}
-            </div>
-            <h3 class="text-lg font-semibold">
-              <a href={pathWithLang(`/ai/${p.data.translationKey}`, lang)}
-                 class="hover:text-section-ai transition-colors">
-                {p.data.title}
-              </a>
-            </h3>
-            {p.data.description && <p class="mt-1 text-sm text-[var(--text-secondary)] line-clamp-2">{p.data.description}</p>}
-          </li>
-        ))}
-      </ul>
-      <p class="mt-4 text-right text-sm">
-        <a href={pathWithLang("/tag/weekly", lang)} class="underline hover:text-section-ai">Browse all {weeklies.length} weekly issues →</a>
-      </p>
-    </section>
-  )}
-
-  {/* ── Zone 2: Original notes (slow, hand-crafted) ── */}
-  <section class="max-w-3xl lg:max-w-5xl mx-auto px-5 mt-16">
-    <div class="flex items-baseline justify-between mb-4 pb-2 border-b border-[var(--border)]">
-      <h2 class="text-lg font-semibold tracking-tight">🧠 Original notes</h2>
-      <span class="text-xs text-[var(--text-tertiary)] font-mono">
-        {posts.length} · deep dives
-      </span>
-    </div>
-    <ul class="divide-y divide-[var(--border)]">
-      {posts.map(p => (
-        <li class="py-5">
-          <div class="flex items-center gap-2 text-xs text-[var(--text-tertiary)] mb-1">
-            <time>{siteDateString(p.data.date)}</time>
-            {p.data.tags.slice(0, 3).map(tag => <TagChip tag={tag} lang={lang} />)}
-          </div>
-          <h3 class="text-lg font-semibold">
-            <a href={pathWithLang(`/ai/${p.data.translationKey}`, lang)}
-               class="hover:text-section-ai transition-colors">
-              {p.data.title}
-            </a>
-          </h3>
-          {p.data.description && <p class="mt-1 text-sm text-[var(--text-secondary)] line-clamp-2">{p.data.description}</p>}
-        </li>
-      ))}
-      {posts.length === 0 && (
-        <li class="py-8 text-center text-sm text-[var(--text-tertiary)]">
-          Original notes are on the way. 1–2 deep dives per month.
-        </li>
-      )}
-    </ul>
-    {posts.length > 0 && posts.length < 8 && (
-      <p class="mt-4 text-xs text-[var(--text-tertiary)] italic">
-        Slower cadence for originals (1–2 deep dives / month). See the <a href={pathWithLang("/ai/digest", lang)} class="underline hover:text-section-ai">AI daily digest</a> below for high-signal auto-summaries — fresh content every day.
-      </p>
-    )}
-  </section>
-
-  {/* ── Zone 3: AI daily digest (automated) ── */}
-  {digests.length > 0 && (
-    <section class="max-w-3xl lg:max-w-5xl mx-auto px-5 mt-16">
-      <div class="flex items-baseline justify-between mb-4 pb-2 border-b border-[var(--border)]">
-        <h2 class="text-lg font-semibold tracking-tight">📰 AI daily digest</h2>
-        <span class="text-xs text-[var(--text-tertiary)] font-mono">
-          {digests.length} issues · cron 08:00 Beijing
-        </span>
-      </div>
-      <p class="mb-4 text-sm text-[var(--text-secondary)] leading-relaxed">
-        Automated pipeline pulling HF Daily Papers + arXiv cs.LG + OpenAI / Anthropic / DeepMind / Google Research / QbitAI. Doubao translates + summarizes into Chinese with 3-line TL;DR + emoji tags. <strong>Fully bilingual</strong>.
-      </p>
-
-      {/* Recent 3 previews */}
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
-        {recentDigests.map(d => (
-          <a href={pathWithLang(`/ai/${d.data.translationKey}`, lang)}
-             class="group block rounded-lg overflow-hidden border border-[var(--border)] hover:border-section-ai transition-colors">
-            {d.data.cover && (
-              <div class="aspect-[16/9] overflow-hidden bg-zinc-100 dark:bg-zinc-800">
-                <img src={d.data.cover} alt={d.data.title}
-                     class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                     loading="lazy" />
-              </div>
-            )}
-            <div class="p-3">
-              <time class="text-[10px] uppercase tracking-[0.15em] text-[var(--text-tertiary)] font-mono">
-                {siteDateString(d.data.date)}
-              </time>
-              <h3 class="mt-0.5 text-sm font-semibold leading-snug group-hover:text-section-ai transition-colors line-clamp-2">
-                {d.data.title}
-              </h3>
-            </div>
-          </a>
-        ))}
-      </div>
-
-      <a href={pathWithLang("/ai/digest", lang)}
-         class="group flex items-center justify-between border border-[var(--border)] rounded-lg p-4 hover:border-section-ai transition-colors">
-        <div>
-          <div class="text-base font-semibold group-hover:text-section-ai transition-colors">
-            📚 Browse all {digests.length} issues →
-          </div>
-          <p class="mt-1 text-xs text-[var(--text-tertiary)]">
-            Grouped by month · TL;DR + cover per issue · searchable
-          </p>
-        </div>
-        <span class="text-2xl text-[var(--text-tertiary)] group-hover:translate-x-1 group-hover:text-section-ai transition-all">→</span>
-      </a>
-    </section>
-  )}
+  <AiPageHeader
+    title="Featured"
+    description="Start with the most useful recent AI updates, then go deeper by topic, source or daily issue."
+    stats={`${digests.length} daily issues · ${all.length} posts`}
+    actionHref={pathWithLang("/ai/all", lang)}
+    actionLabel="All updates →"
+  />
+  <AiFeaturedPanel
+    lang={lang}
+    digests={digestLinks}
+    editorials={editorials}
+    digestCount={digests.length}
+    weeklyCount={weeklies.length}
+    originalCount={posts.length}
+  />
 </BaseLayout>
