@@ -158,6 +158,13 @@ test("信息页不使用第三方品牌、品牌图片或 API 镜像端点", asy
   }
 });
 
+test("共享说明组件不再输出与 AiPageHeader 重复的 h1", async () => {
+  for (const path of components) {
+    const source = await read(path);
+    assert.doesNotMatch(source, /<h1\b/, `${path} 仍输出重复 h1`);
+  }
+});
+
 test("六个信息 wrapper 使用统一页头和文档外壳，正文仍交给原共享组件", async () => {
   for (const [path, component] of pages) {
     const source = await read(path);
