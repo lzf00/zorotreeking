@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -21,6 +22,7 @@ await mkdir(OUT_DIR, { recursive: true });
 
 const report = {
   baseUrl: BASE_URL,
+  buildSha: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
   startedAt: new Date().toISOString(),
   browser: chromePath,
   checks: [],
