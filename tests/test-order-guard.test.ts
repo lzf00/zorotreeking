@@ -102,6 +102,11 @@ test("读源码做「不许出现」断言前必须先剥注释", async () => {
   );
 });
 
+test("Node 测试运行器串行执行测试文件，避免子进程 IPC 帧竞争", async () => {
+  const pkg = await readFile(new URL("../package.json", import.meta.url), "utf8");
+  assert.match(pkg, /"test":\s*"node --import tsx --test --test-concurrency=1 tests\/\*\.test\.ts"/);
+});
+
 test("stripComments 的契约：剥注释，但别把 URL 当注释", async () => {
   const { stripComments } = await import("./lib/source-text");
   assert.equal(stripComments("const a = 1; // aria-modal"), "const a = 1; ");

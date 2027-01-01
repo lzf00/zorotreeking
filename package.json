@@ -15,7 +15,7 @@
     "photo:manifests": "tsx scripts/build-photo-manifests.ts",
     "preview": "astro preview",
     "pretest": "node scripts/sync-known-debt.mjs && tsx scripts/build-translation-registry.ts",
-    "test": "node --import tsx --test tests/*.test.ts",
+    "test": "node --import tsx --test --test-concurrency=1 tests/*.test.ts",
     "sync:debt": "node scripts/sync-known-debt.mjs",
     "sync:server-api": "node scripts/sync-server-api.mjs",
     "check:server-api-drift": "node scripts/sync-server-api.mjs --check",

@@ -71,7 +71,7 @@ test("npm test 之前会自动同步（pretest），不靠人记得跑", async (
   const { readFile } = await import("node:fs/promises");
   const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
   assert.match(pkg.scripts.pretest ?? "", /sync-known-debt\.mjs/, "pretest 必须跑同步脚本");
-  assert.equal(pkg.scripts.test, "node --import tsx --test tests/*.test.ts", "test 本身保持不变");
+  assert.equal(pkg.scripts.test, "node --import tsx --test --test-concurrency=1 tests/*.test.ts", "test 串行执行文件以避免 runner IPC 帧竞争");
   assert.match(pkg.scripts["check:debt"] ?? "", /--check/, "另给一个只检查的入口");
 });
 
