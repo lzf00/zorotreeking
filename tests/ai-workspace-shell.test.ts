@@ -179,7 +179,7 @@ test("page header exposes title, description, stats and an optional primary acti
   assert.match(header, /<h1>\{title\}<\/h1>/);
   assert.match(header, /\{description && <p>\{description\}<\/p>\}/);
   assert.match(header, /\{stats && <span/);
-  assert.match(header, /actionHref && actionLabel && <a href=\{actionHref\}/);
+  assert.match(header, /actionHref && actionLabel && <a \{\.\.\.actionAttrs\} href=\{actionHref\}/);
   assert.match(css, /\.ai-page-header\s*{/);
   assert.match(css, /\.ai-page-header h1\s*{/);
 });
