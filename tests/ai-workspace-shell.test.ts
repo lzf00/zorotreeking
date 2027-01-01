@@ -1,0 +1,131 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const read = (path: string) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
+
+test("AI workspace owns light and dark tokens without a global body reset", async () => {
+  const css = await read("src/styles/ai-workspace.css");
+  assert.match(css, /\.ai-workspace\s*{/);
+  for (const [token, value] of Object.entries({
+    "--ai-bg": "#FAF9F6",
+    "--ai-surface": "#FFFFFF",
+    "--ai-sidebar": "#FDFDFB",
+    "--ai-text": "#202A30",
+    "--ai-muted": "#59656B",
+    "--ai-border": "#DFE4E1",
+    "--ai-accent": "#176B75",
+    "--ai-event": "#B3402A",
+  })) {
+    assert.match(css, new RegExp(`${token}:\\s*${value}`, "i"));
+  }
+  assert.match(css, /\.dark \.ai-workspace\s*{/);
+  for (const [token, value] of Object.entries({
+    "--ai-bg": "#13191C",
+    "--ai-surface": "#1A2226",
+    "--ai-text": "#E7ECEB",
+    "--ai-muted": "#A9B6B4",
+    "--ai-border": "#2C393D",
+    "--ai-accent": "#12CCD8",
+    "--ai-event": "#E7846C",
+  })) {
+    assert.match(css, new RegExp(`${token}:\\s*${value}`, "i"));
+  }
+  assert.doesNotMatch(css, /(^|\n)\s*body\s*{/);
+  assert.match(css, /min-height:\s*44px/);
+  assert.match(css, /:focus-visible/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
+});
+
+test("shell mounts real desktop, rail and mobile navigation at the specified breakpoints", async () => {
+  const [shell, css] = await Promise.all([
+    read("src/components/AiSectionShell.astro"),
+    read("src/styles/ai-workspace.css"),
+  ]);
+  assert.match(shell, /import "@\/styles\/ai-workspace\.css"/);
+  assert.match(shell, /class="ai-section-shell ai-workspace"/);
+  assert.match(shell, /data-ai-desktop-nav/);
+  assert.match(shell, /data-ai-rail-nav/);
+  assert.match(shell, /data-ai-mobile-nav/);
+  assert.match(shell, /data-ai-more-dialog/);
+  assert.match(shell, /<AiSectionNav variant="desktop" \/>/);
+  assert.match(shell, /<AiSectionNav variant="rail" \/>/);
+  assert.match(shell, /<AiSectionNav variant="mobile" \/>/);
+  assert.match(shell, /<details class="ai-section-mobile">/);
+  assert.match(css, /@media \(min-width: 941px\)/);
+  assert.match(css, /@media \(min-width: 700px\) and \(max-width: 940px\)/);
+  assert.match(css, /@media \(max-width: 699px\)/);
+  assert.match(css, /grid-template-columns:\s*180px minmax\(0, 1fr\)/);
+  assert.match(css, /grid-template-columns:\s*64px minmax\(0, 1fr\)/);
+  assert.match(css, /\.ai-mobile-dock\s*{[^}]*position:\s*fixed/s);
+  assert.match(css, /\.ai-mobile-dock\s*{[^}]*min-height:\s*50px/s);
+});
+
+test("one availability-filtered registry drives all variants and the mobile overflow", async () => {
+  const nav = await read("src/components/AiSectionNav.astro");
+  assert.match(nav, /variant:\s*"desktop" \| "rail" \| "mobile"/);
+  assert.match(nav, /availableAiSectionItems\(\)/);
+  assert.match(nav, /const MOBILE_ITEM_IDS = \["featured", "all", "digest", "topics", "starred"\] as const/);
+  assert.match(nav, /MOBILE_ITEM_IDS\.includes/);
+  assert.match(nav, /overflow/);
+  assert.match(nav, /aria-current=\{active\(path\) \? "page" : undefined\}/);
+  assert.match(nav, /<svg/);
+  assert.match(nav, /aria-hidden="true"/);
+  assert.doesNotMatch(nav, /from ["'](?:lucide|@iconify|react-icons|heroicons)/);
+});
+
+test("mobile more dialog is progressive, accessible and restores focus", async () => {
+  const shell = await read("src/components/AiSectionShell.astro");
+  assert.match(shell, /<dialog[^>]*data-ai-more-dialog[^>]*aria-label=/s);
+  assert.match(shell, /data-ai-more-open/);
+  assert.match(shell, /data-ai-more-close/);
+  assert.match(shell, /showModal\(\)/);
+  assert.match(shell, /dialog\.close\(\)/);
+  assert.match(shell, /event\.target === dialog/);
+  assert.match(shell, /addEventListener\("close"/);
+  assert.match(shell, /returnFocus\?\.focus\(\)/);
+  assert.match(shell, /\.hidden = false/);
+  assert.match(shell, /ai-workspace--enhanced/);
+  assert.match(shell, /querySelectorAll<HTMLDetailsElement>\("\.ai-section-mobile"\)/);
+  assert.match(shell, /mobileNavSummary\?\.focus\(\)/);
+});
+
+test("mobile dock has five links and more lives only in the enhanced top toolbar", async () => {
+  const [nav, shell, css] = await Promise.all([
+    read("src/components/AiSectionNav.astro"),
+    read("src/components/AiSectionShell.astro"),
+    read("src/styles/ai-workspace.css"),
+  ]);
+  const mobileStart = nav.indexOf('{variant === "mobile" ? (');
+  const mobileEnd = nav.indexOf(") : (", mobileStart);
+  assert.ok(mobileStart >= 0 && mobileEnd > mobileStart, "无法定位 AiSectionNav mobile 分支");
+  const mobileBranch = nav.slice(mobileStart, mobileEnd);
+  assert.doesNotMatch(mobileBranch, /data-ai-more-open|<button/, "手机底栏只能渲染五个注册表链接");
+  assert.match(css, /\.ai-section-nav--mobile ul\s*{[^}]*grid-template-columns:\s*repeat\(5, minmax\(0, 1fr\)\)/s);
+
+  assert.match(
+    shell,
+    /<div class="ai-mobile-toolbar" data-ai-mobile-toolbar hidden>[\s\S]*?\{summaryLabel\}[\s\S]*?<button[^>]*data-ai-more-open[^>]*>/,
+    "更多按钮必须属于独立手机顶部工具栏",
+  );
+  assert.match(shell, /mobileToolbar\.hidden = false/);
+  assert.match(css, /\.ai-workspace--enhanced \.ai-mobile-toolbar\s*{[^}]*display:\s*flex/s);
+  assert.match(css, /\.ai-workspace--enhanced \.ai-section-mobile\s*{[^}]*display:\s*none/s);
+});
+
+test("page header exposes title, description, stats and an optional primary action", async () => {
+  const [header, css] = await Promise.all([
+    read("src/components/AiPageHeader.astro"),
+    read("src/styles/ai-workspace.css"),
+  ]);
+  for (const prop of ["title: string", "description?: string", "stats?: string", "actionHref?: string", "actionLabel?: string"]) {
+    assert.ok(header.includes(prop), `AiPageHeader 缺少 ${prop}`);
+  }
+  assert.match(header, /<header class="ai-page-header">/);
+  assert.match(header, /<h1>\{title\}<\/h1>/);
+  assert.match(header, /\{description && <p>\{description\}<\/p>\}/);
+  assert.match(header, /\{stats && <span/);
+  assert.match(header, /actionHref && actionLabel && <a href=\{actionHref\}/);
+  assert.match(css, /\.ai-page-header\s*{/);
+  assert.match(css, /\.ai-page-header h1\s*{/);
+});

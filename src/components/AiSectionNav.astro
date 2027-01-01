@@ -2,109 +2,117 @@
 import { pathWithLang, getLangFromUrl } from "@/i18n/ui";
 import { availableAiSectionItems } from "@/lib/ai-section-items";
 
+type Props = {
+  variant: "desktop" | "rail" | "mobile";
+  overflow?: boolean;
+};
+
+const { variant, overflow = false } = Astro.props;
 const lang = getLangFromUrl(Astro.url);
 const path = Astro.url.pathname.replace(/^\/en(?=\/)/, "").replace(/\/$/, "") || "/";
 const sectionItems = availableAiSectionItems();
-const contentItems = sectionItems.filter((item) => item.group === "content");
+const MOBILE_ITEM_IDS = ["featured", "all", "digest", "topics", "starred"] as const;
+const isMobileItem = (id: string) => MOBILE_ITEM_IDS.includes(id as (typeof MOBILE_ITEM_IDS)[number]);
+const mobileItems = sectionItems.filter((item) => isMobileItem(item.id));
+const contentItems = sectionItems.filter((item) => item.group === "content" && (!overflow || !isMobileItem(item.id)));
 const toolItems = sectionItems.filter((item) => item.group === "tools");
+const navLabel = lang === "zh" ? "AI 学习板块" : "AI learning section";
+const icons: Record<string, string[]> = {
+  featured: ["m3 10.5 9-7.5 9 7.5", "M5 9.5V21h14V9.5", "M9 21v-7h6v7"],
+  all: ["M4 6h16", "M4 12h16", "M4 18h16"],
+  digest: ["M5 3h14v18H5z", "M8 7h8", "M8 11h8", "M8 15h5"],
+  topics: ["M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z", "M3 12h18", "M12 3c3 3.5 3 14.5 0 18", "M12 3c-3 3.5-3 14.5 0 18"],
+  starred: ["m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"],
+  models: ["M8 8h8v8H8z", "M4 10V6a2 2 0 0 1 2-2h4", "M14 4h4a2 2 0 0 1 2 2v4", "M20 14v4a2 2 0 0 1-2 2h-4", "M10 20H6a2 2 0 0 1-2-2v-4"],
+  free: ["M4 8h16v12H4z", "M2 8h20V5H2z", "M12 5v15", "M8 5c-2 0-3-1-3-2s1-2 2-2c2 0 5 4 5 4", "M16 5c2 0 3-1 3-2s-1-2-2-2c-2 0-5 4-5 4"],
+  events: ["M4 5h16v16H4z", "M8 3v4", "M16 3v4", "M4 10h16", "M8 14h2", "M14 14h2", "M8 18h2"],
+  agent: ["m8 8-4 4 4 4", "m16 8 4 4-4 4", "m14 4-4 16"],
+  about: ["M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z", "M12 11v6", "M12 7h.01"],
+  changelog: ["M3 12a9 9 0 1 0 3-6.7", "M3 4v6h6", "M12 7v5l3 2"],
+};
 ---
 
-<nav aria-label={lang === "zh" ? "AI 学习板块" : "AI learning section"} class="ai-section-nav">
-  <strong>{lang === "zh" ? "内容" : "Content"}</strong>
-  <ul>
-    {contentItems.map(({ labelZh, labelEn, href, active }) => (
-      <li>
-        <a
-          href={pathWithLang(href, lang)}
-          aria-current={active(path) ? "page" : undefined}
-          class:list={[active(path) ? "is-active" : undefined]}
-        >
-          {lang === "zh" ? labelZh : labelEn}
-        </a>
-      </li>
-    ))}
-  </ul>
-  <strong>{lang === "zh" ? "工具与说明" : "Tools & notes"}</strong>
-  <ul>
-    {toolItems.map(({ id, labelZh, labelEn, href, active }) => (
-      <>
-        <li>
-          <a
-            href={pathWithLang(href, lang)}
-            aria-current={active(path) ? "page" : undefined}
-            class:list={[active(path) ? "is-active" : undefined]}
-          >
-            {lang === "zh" ? labelZh : labelEn}
-          </a>
-        </li>
-        {id === "about" && <li><a href="/changelog/">{lang === "zh" ? "全站更新日志（中文）" : "Sitewide changelog (Chinese)"}</a></li>}
-      </>
-    ))}
-  </ul>
-</nav>
-
-<style>
-  .ai-section-nav {
-    min-width: 0;
-    padding: 0.5rem;
-    color: var(--text-secondary);
-  }
-
-  .ai-section-nav strong {
-    display: block;
-    margin: 0.85rem 0.75rem 0.25rem;
-    color: var(--text-tertiary);
-    font-family: "JetBrains Mono", monospace;
-    font-size: 0.65rem;
-    font-weight: 500;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-  }
-
-  .ai-section-nav strong:first-child {
-    margin-top: 0.25rem;
-  }
-
-  .ai-section-nav ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .ai-section-nav a {
-    display: flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 0.55rem 0.7rem;
-    border-left: 2px solid transparent;
-    border-radius: 0.55rem;
-    color: inherit;
-    font-size: 0.82rem;
-    line-height: 1.35;
-    text-decoration: none;
-    transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
-  }
-
-  .ai-section-nav a:hover {
-    background: var(--bg-soft);
-    color: var(--text);
-  }
-
-  .ai-section-nav a.is-active {
-    border-left-color: rgb(var(--section-ai-rgb));
-    background: var(--bg-soft);
-    color: rgb(var(--section-ai-rgb));
-    font-weight: 650;
-  }
-
-  .ai-section-nav a:focus-visible {
-    outline: 2px solid rgb(var(--section-ai-rgb));
-    outline-offset: 2px;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .ai-section-nav a {
-      transition: none;
-    }
-  }
-</style>
+{variant === "mobile" ? (
+  <nav aria-label={navLabel} class="ai-section-nav ai-section-nav--mobile" data-ai-nav-variant="mobile">
+    <ul>
+      {mobileItems.map(({ id, labelZh, labelEn, href, active }) => {
+        const label = lang === "zh" ? labelZh : labelEn;
+        return (
+          <li>
+            <a
+              href={pathWithLang(href, lang)}
+              aria-label={label}
+              title={label}
+              aria-current={active(path) ? "page" : undefined}
+              class:list={[active(path) ? "is-active" : undefined]}
+            >
+              <svg class="ai-section-nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                {icons[id]?.map((d) => <path d={d} />)}
+              </svg>
+              <span class="ai-section-nav__label">{label}</span>
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  </nav>
+) : (
+  <nav aria-label={navLabel} class:list={["ai-section-nav", `ai-section-nav--${variant}`]} data-ai-nav-variant={variant}>
+    <strong>{lang === "zh" ? "内容" : "Content"}</strong>
+    <ul>
+      {contentItems.map(({ id, labelZh, labelEn, href, active }) => {
+        const label = lang === "zh" ? labelZh : labelEn;
+        return (
+          <li>
+            <a
+              href={pathWithLang(href, lang)}
+              aria-label={label}
+              title={variant === "rail" ? label : undefined}
+              aria-current={active(path) ? "page" : undefined}
+              class:list={[active(path) ? "is-active" : undefined]}
+            >
+              <svg class="ai-section-nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                {icons[id]?.map((d) => <path d={d} />)}
+              </svg>
+              <span class="ai-section-nav__label">{label}</span>
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+    <strong>{lang === "zh" ? "工具与说明" : "Tools & notes"}</strong>
+    <ul>
+      {toolItems.map(({ id, labelZh, labelEn, href, active }) => {
+        const label = lang === "zh" ? labelZh : labelEn;
+        return (
+          <>
+            <li>
+              <a
+                href={pathWithLang(href, lang)}
+                aria-label={label}
+                title={variant === "rail" ? label : undefined}
+                aria-current={active(path) ? "page" : undefined}
+                class:list={[active(path) ? "is-active" : undefined]}
+              >
+                <svg class="ai-section-nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  {icons[id]?.map((d) => <path d={d} />)}
+                </svg>
+                <span class="ai-section-nav__label">{label}</span>
+              </a>
+            </li>
+            {id === "about" && (
+              <li>
+                <a href="/changelog/">
+                  <svg class="ai-section-nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    {icons.changelog.map((d) => <path d={d} />)}
+                  </svg>
+                  <span class="ai-section-nav__label">{lang === "zh" ? "全站更新日志（中文）" : "Sitewide changelog (Chinese)"}</span>
+                </a>
+              </li>
+            )}
+          </>
+        );
+      })}
+    </ul>
+  </nav>
+)}

@@ -1,4 +1,5 @@
 ---
+import "@/styles/ai-workspace.css";
 import AiSectionNav from "@/components/AiSectionNav.astro";
 import { getLangFromUrl } from "@/i18n/ui";
 import { currentAiSectionItem } from "@/lib/ai-section-items";
@@ -10,20 +11,53 @@ const currentLabel = currentItem
   : (lang === "zh" ? "板块导航" : "Section navigation");
 const sectionLabel = lang === "zh" ? "AI 学习" : "AI Learning";
 const summaryLabel = `${sectionLabel} · ${currentLabel}`;
+const moreLabel = lang === "zh" ? "更多" : "More";
+const moreDialogLabel = lang === "zh" ? "更多 AI 学习导航" : "More AI learning navigation";
+const closeLabel = lang === "zh" ? "关闭更多导航" : "Close more navigation";
 ---
 
-<div class="ai-section-shell">
+<div class="ai-section-shell ai-workspace">
   <details class="ai-section-mobile">
     <summary>{summaryLabel}</summary>
-    <AiSectionNav />
+    <AiSectionNav variant="desktop" />
   </details>
+  <div class="ai-mobile-toolbar" data-ai-mobile-toolbar hidden>
+    <span class="ai-mobile-toolbar__current">{summaryLabel}</span>
+    <button
+      type="button"
+      class="ai-mobile-toolbar__more"
+      data-ai-more-open
+      aria-haspopup="dialog"
+      aria-label={moreLabel}
+    >
+      <svg class="ai-mobile-toolbar__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false">
+        <path d="M5 12h.01" />
+        <path d="M12 12h.01" />
+        <path d="M19 12h.01" />
+      </svg>
+      <span>{moreLabel}</span>
+    </button>
+  </div>
   <div class="ai-section-grid">
-    <aside class="ai-section-sidebar"><AiSectionNav /></aside>
+    <aside class="ai-section-sidebar ai-section-sidebar--desktop" data-ai-desktop-nav><AiSectionNav variant="desktop" /></aside>
+    <aside class="ai-section-sidebar ai-section-sidebar--rail" data-ai-rail-nav><AiSectionNav variant="rail" /></aside>
     <div class="ai-section-content">
       <p data-bookmark-storage-warning hidden role="status" aria-live="polite" class="mx-5 mt-4 rounded-lg border border-[var(--border)] bg-[var(--bg-soft)] p-3 text-sm text-[var(--text-secondary)]"></p>
       <slot />
     </div>
   </div>
+  <div class="ai-mobile-dock" data-ai-mobile-nav hidden>
+    <AiSectionNav variant="mobile" />
+  </div>
+  <dialog class="ai-more-dialog" data-ai-more-dialog aria-label={moreDialogLabel}>
+    <div class="ai-more-dialog__header">
+      <h2>{moreDialogLabel}</h2>
+      <button type="button" class="ai-more-dialog__close" data-ai-more-close aria-label={closeLabel}>
+        <span aria-hidden="true">×</span>
+      </button>
+    </div>
+    <AiSectionNav variant="desktop" overflow />
+  </dialog>
 </div>
 
 <script>
@@ -54,92 +88,35 @@ const summaryLabel = `${sectionLabel} · ${currentLabel}`;
     });
     syncMobileNav();
   }
+
+  for (const workspace of document.querySelectorAll<HTMLElement>(".ai-workspace")) {
+    workspace.classList.add("ai-workspace--enhanced");
+    const mobileToolbar = workspace.querySelector<HTMLElement>("[data-ai-mobile-toolbar]");
+    if (mobileToolbar) mobileToolbar.hidden = false;
+    const mobileDock = workspace.querySelector<HTMLElement>("[data-ai-mobile-nav]");
+    if (mobileDock) mobileDock.hidden = false;
+
+    const dialog = workspace.querySelector<HTMLDialogElement>("[data-ai-more-dialog]");
+    const openButton = workspace.querySelector<HTMLButtonElement>("[data-ai-more-open]");
+    const closeButton = workspace.querySelector<HTMLButtonElement>("[data-ai-more-close]");
+    if (!dialog || !openButton) continue;
+
+    let returnFocus: HTMLElement | null = null;
+    openButton.addEventListener("click", () => {
+      returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : openButton;
+      dialog.showModal();
+    });
+    closeButton?.addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+    dialog.addEventListener("close", () => {
+      returnFocus?.focus();
+      returnFocus = null;
+    });
+    if (dialog.querySelector('a[aria-current="page"]')) {
+      openButton.classList.add("is-active");
+      openButton.setAttribute("aria-current", "page");
+    }
+  }
 </script>
-
-<style>
-  .ai-section-shell,
-  .ai-section-grid,
-  .ai-section-content {
-    min-width: 0;
-  }
-
-  .ai-section-mobile {
-    margin: 1rem 1.25rem 0;
-    border: 1px solid var(--border);
-    border-radius: 0.75rem;
-    background: var(--bg-soft);
-  }
-
-  .ai-section-mobile summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    min-height: 44px;
-    padding: 0.65rem 1rem;
-    cursor: pointer;
-    list-style: none;
-    color: var(--text);
-    font-size: 0.875rem;
-    font-weight: 600;
-    line-height: 1.4;
-  }
-
-  .ai-section-mobile summary::-webkit-details-marker {
-    display: none;
-  }
-
-  .ai-section-mobile summary::after {
-    content: "›";
-    flex: none;
-    color: var(--text-tertiary);
-    font-size: 1.25rem;
-    line-height: 1;
-    transition: transform 150ms ease;
-  }
-
-  .ai-section-mobile[open] summary::after {
-    transform: rotate(90deg);
-  }
-
-  .ai-section-mobile summary:focus-visible {
-    border-radius: 0.65rem;
-    outline: 2px solid rgb(var(--section-ai-rgb));
-    outline-offset: 2px;
-  }
-
-  .ai-section-sidebar {
-    display: none;
-  }
-
-  @media (min-width: 1024px) {
-    .ai-section-mobile {
-      display: none;
-    }
-
-    .ai-section-grid {
-      display: grid;
-      grid-template-columns: 220px minmax(0, 1fr);
-      align-items: start;
-      gap: 1.5rem;
-      max-width: 80rem;
-      margin: 0 auto;
-      padding: 0 1.25rem;
-    }
-
-    .ai-section-sidebar {
-      position: sticky;
-      top: 5rem;
-      display: block;
-      max-height: calc(100vh - 6rem);
-      padding: 0.75rem 0;
-      overflow-y: auto;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .ai-section-mobile summary::after {
-      transition: none;
-    }
-  }
-</style>

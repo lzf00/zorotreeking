@@ -1,0 +1,24 @@
+---
+type Props = {
+  title: string;
+  description?: string;
+  stats?: string;
+  actionHref?: string;
+  actionLabel?: string;
+};
+
+const { title, description, stats, actionHref, actionLabel } = Astro.props;
+---
+
+<header class="ai-page-header">
+  <div>
+    <h1>{title}</h1>
+    {description && <p>{description}</p>}
+  </div>
+  {(stats || (actionHref && actionLabel)) && (
+    <div class="ai-page-header__aside">
+      {stats && <span class="ai-page-header__stats">{stats}</span>}
+      {actionHref && actionLabel && <a href={actionHref} class="ai-page-header__action">{actionLabel}</a>}
+    </div>
+  )}
+</header>
