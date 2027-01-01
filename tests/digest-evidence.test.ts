@@ -45,6 +45,24 @@ function summaryModeLabel(
   }).summaryModeLabel(summaries, llmLabel);
 }
 
+function applyFreshness<T extends { url: string; publishedAt?: string; source?: string }>(
+  items: T[],
+  recent: Set<string>,
+  today: string,
+  skipAgeSources: string[],
+  label: string,
+): T[] {
+  return (digestFetch as unknown as {
+    applyFreshness: (
+      values: T[],
+      recentUrls: Set<string>,
+      date: string,
+      skipAge: string[],
+      streamLabel: string,
+    ) => T[];
+  }).applyFreshness(items, recent, today, skipAgeSources, label);
+}
+
 function renderDigestSummary(result: SummaryResult): string[] {
   return (digestFetch as unknown as {
     renderDigestSummary: (value: SummaryResult) => string[];
@@ -153,6 +171,40 @@ test("摘要模式文案如实区分全 LLM、全原文回退和混合模式", (
   assert.equal(summaryModeLabel([excerpt, excerpt]), "原文摘录");
   assert.equal(summaryModeLabel([excerpt, none]), "原文摘录", "无 LLM 时不能宣称 AI 摘要或豆包改写");
   assert.equal(summaryModeLabel([llm, excerpt, none]), "AI 摘要与原文摘录");
+});
+
+test("只有重复项、没有 stale 可补位时必须停止出稿", () => {
+  const items = [
+    { url: "https://example.com/duplicate-1", publishedAt: "2026-12-31" },
+    { url: "https://example.com/duplicate-2", publishedAt: "2026-12-31" },
+  ];
+  const recent = new Set(items.map((item) => item.url));
+  assert.throws(
+    () => applyFreshness(items, recent, "2027-01-01", [], "AI 测试"),
+    /低于最少 3 条，不出稿/,
+  );
+});
+
+test("stale 非重复条目可以补足到最低数量", () => {
+  const items = [
+    { url: "https://example.com/fresh", publishedAt: "2026-12-31" },
+    { url: "https://example.com/stale-1", publishedAt: "2026-12-01" },
+    { url: "https://example.com/stale-2", publishedAt: "2026-12-01" },
+  ];
+  const selected = applyFreshness(items, new Set(), "2027-01-01", [], "AI 测试");
+  assert.equal(selected.length, 3);
+  assert.deepEqual(selected.map((item) => item.url), items.map((item) => item.url));
+});
+
+test("topUp 后非 stale 条目仍不足最低数量时也必须停止出稿", () => {
+  const items = [
+    { url: "https://example.com/fresh-1", publishedAt: "2026-12-31" },
+    { url: "https://example.com/fresh-2", publishedAt: "2026-12-31" },
+  ];
+  assert.throws(
+    () => applyFreshness(items, new Set(), "2027-01-01", [], "投资测试"),
+    /低于最少 3 条，不出稿/,
+  );
 });
 
 test("Anthropic 缺 OG description 时保留 canonical URL，但不再用标题伪装 abstract", async (t) => {

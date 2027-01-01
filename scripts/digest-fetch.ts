@@ -356,7 +356,7 @@ async function recentDigestUrls(stream: "ai" | "invest", count = RECENT_DIGEST_W
  * 跨期去重 + 时效门槛，返回要写的条目；低于 MIN_ITEMS 时用「只是旧、不重复」的条目补齐，
  * 避免把日报饿成 1 条（那会让 check-digest-placeholders 的降级提示反复触发）。
  */
-function applyFreshness<T extends { url: string; publishedAt?: string; source?: string }>(
+export function applyFreshness<T extends { url: string; publishedAt?: string; source?: string }>(
   items: T[],
   recent: Set<string>,
   today: string,
@@ -378,6 +378,9 @@ function applyFreshness<T extends { url: string; publishedAt?: string; source?: 
     }
   }
   console.log(`  ${label}：跨期去重丢弃 ${duplicates} 条（最近 ${RECENT_DIGEST_WINDOW} 期已用）、过期 ${stale} 条，保留 ${selected.length} 条`);
+  if (selected.length < MIN_ITEMS) {
+    throw new Error(`${label} 去重与过期补位后仅 ${selected.length} 条，低于最少 ${MIN_ITEMS} 条，不出稿`);
+  }
   return selected;
 }
 
