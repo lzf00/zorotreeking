@@ -65,6 +65,9 @@ export type IndexItem = {
   e: string[];
   /** 英文标题（来自同日的 .en.mdx）。en 页面用它，绝不回退中文 */
   tEn?: string;
+  /** 日报里已经存在的中英摘要；没有就保持缺省，绝不新生成 */
+  summary?: string;
+  summaryEn?: string;
   /** 来源明确给出的发布日期；未知时保持缺省，不能用收录日倒填 */
   publishedAt?: string;
   /** 来源明确给出的 IANA 时区 */
@@ -223,8 +226,12 @@ export function buildAiIndexArtifacts(inputs: readonly AiIndexInput[]): AiIndexA
   // 英文标题：en 页面不能出现中文标题（check:i18n-leaks 会红），
   // 所以同一天的 .en.mdx 按 canonicalUrl 建一张表；查不到就不给，页面会跳过。
   const enTitles = new Map<string, string>();
+  const enSummaries = new Map<string, string>();
   for (const { en: raw = "" } of files) {
     if (!raw) continue;
+    for (const item of parseDigestMdx(raw).items) {
+      if (item.summary && !CJK.test(item.summary)) enSummaries.set(canonicalUrl(item.url), item.summary);
+    }
     for (const chunk of raw.split(/\n## /).slice(1)) {
       const head = /^<a href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/.exec(chunk.trimStart());
       if (!head) continue;
@@ -255,7 +262,9 @@ export function buildAiIndexArtifacts(inputs: readonly AiIndexInput[]): AiIndexA
           score: scored.score,
           band: "ref" as const, // 占位：下面按语料分位统一重新贴标签
           e: matchEntities(`${item.title} ${evidenceSummary}`),
+          ...(item.summary ? { summary: item.summary } : {}),
           ...(enTitles.has(canonicalUrl(item.url)) ? { tEn: enTitles.get(canonicalUrl(item.url))! } : {}),
+          ...(enSummaries.has(canonicalUrl(item.url)) ? { summaryEn: enSummaries.get(canonicalUrl(item.url))! } : {}),
           ...(item.publishedAt ? { publishedAt: item.publishedAt } : {}),
           ...(item.sourceTimeZone ? { sourceTimeZone: item.sourceTimeZone } : {}),
         } satisfies IndexItem;
@@ -438,11 +447,17 @@ export function buildAiIndexArtifacts(inputs: readonly AiIndexInput[]): AiIndexA
         source: item.s,
         date: item.d,
         topic: item.topic,
-        topics: (topicsById.get(item.id) ?? [item.topic]).toSorted(),
-        score: item.score,
-        band: item.band,
-        digest: item.d,
-        ...(entities.length > 0 ? { entities } : {}),
+      topics: (topicsById.get(item.id) ?? [item.topic]).toSorted(),
+      topicLabels: (topicsById.get(item.id) ?? [item.topic]).flatMap((slug) => {
+        const topic = TOPICS.find((entry) => entry.slug === slug);
+        return topic ? [topic.zh, topic.en] : [];
+      }),
+      score: item.score,
+      band: item.band,
+      digest: item.d,
+      ...(item.summary ? { summary: item.summary } : {}),
+      ...(item.summaryEn ? { summaryEn: item.summaryEn } : {}),
+      ...(entities.length > 0 ? { entities } : {}),
       };
     });
   const feed = `${JSON.stringify({ version: 1, items: feedItems }, null, 2)}\n`;

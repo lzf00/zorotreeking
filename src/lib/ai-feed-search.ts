@@ -12,6 +12,8 @@ export type FeedRecord = {
   digest: string;
   /** Existing deterministic entity matches; used only to scope entity pages. */
   entities?: string[];
+  /** Localized labels for all topic memberships, used only for matching text. */
+  topicLabels?: string[];
   summary?: string;
   summaryEn?: string;
 };
@@ -64,7 +66,7 @@ export function filterFeedItems(
     if (query.source && item.source !== query.source) return false;
     if (query.unreadOnly && readIds.has(item.id)) return false;
     if (!needle) return true;
-    return [item.title, item.titleEn, item.summary, item.summaryEn, item.source, item.topic]
+    return [item.title, item.titleEn, item.summary, item.summaryEn, item.source, item.topic, ...(item.topicLabels ?? [])]
       .filter(Boolean)
       .join(" ")
       .toLocaleLowerCase()
@@ -97,6 +99,7 @@ function validFeedRecord(value: unknown): value is FeedRecord {
   if (typeof value.score !== "number" || !Number.isFinite(value.score)) return false;
   if (!["titleEn", "summary", "summaryEn"].every((key) => optionalString(value, key))) return false;
   if (!Array.isArray(value.topics) || value.topics.length === 0 || !value.topics.every((entry) => typeof entry === "string" && entry.trim())) return false;
+  if (value.topicLabels !== undefined && (!Array.isArray(value.topicLabels) || !value.topicLabels.every((entry) => typeof entry === "string"))) return false;
   if (value.entities !== undefined && (!Array.isArray(value.entities) || !value.entities.every((entry) => typeof entry === "string"))) {
     return false;
   }

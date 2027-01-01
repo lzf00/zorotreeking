@@ -36,6 +36,7 @@ const items: FeedRecord[] = [
     date: "2026-12-31",
     topic: "agents",
     topics: ["agents"],
+    topicLabels: ["Agent 与工具", "Agents & Tools"],
     score: 80,
     band: "must",
     digest: "2026-12-31",
@@ -91,6 +92,8 @@ test("query, topic, source and entity scope combine with AND without mutating in
   assert.deepEqual(filterFeedItems(items, query, new Set()).map((item) => item.id), ["https://a"]);
   assert.deepEqual(filterFeedItems(items, query, new Set(), { entity: "openai" }).map((item) => item.id), ["https://a"]);
   assert.deepEqual(filterFeedItems(items, query, new Set(), { entity: "anthropic" }), []);
+  assert.deepEqual(filterFeedItems(items, { q: "Agent 与工具", topic: "", source: "", unreadOnly: false }, new Set()).map((item) => item.id), ["https://a"]);
+  assert.deepEqual(filterFeedItems(items, { q: "Agents & Tools", topic: "", source: "", unreadOnly: false }, new Set()).map((item) => item.id), ["https://a"]);
   assert.deepEqual(
     filterFeedItems(items, { q: "", topic: "foundation", source: "", unreadOnly: false }, new Set()).map((item) => item.id),
     ["https://shared"],
@@ -170,7 +173,8 @@ test("builder emits a deterministic canonical feed artifact without inventing su
     assert.equal(record.score, source.score);
     assert.equal(record.band, source.band);
     for (const entity of source.e) assert.ok(record.entities?.includes(entity));
-    assert.equal("summary" in record, false, "现有 IndexItem 没有摘要时不能编造");
+    assert.equal(record.summary, "这是包含 benchmark、代码与数据集的中文摘要。", "必须保留日报已有摘要");
+    assert.equal("summaryEn" in record, false, "没有英文摘要时不能编造");
   }
 });
 
@@ -320,4 +324,22 @@ test("filter styles retain mobile dialog, desktop layout and hidden-state behavi
   assert.match(css, /\.ai-workspace \.ai-filter-open\[hidden\]/);
   assert.match(css, /@media \(max-width: 699px\)[\s\S]*?\.ai-filter-bar--modal \.ai-filter-dialog/);
   assert.match(css, /@media \(min-width: 700px\)[\s\S]*?\.ai-filter-form/);
+});
+
+test("read titles and summaries use semantic colors instead of low-contrast opacity", async () => {
+  const css = await read("src/styles/ai-workspace.css");
+  const readRule = css.match(/\.ai-workspace \.ai-feed-item\[data-read="true"\][\s\S]*?\{[^}]*\}/)?.[0] ?? "";
+  assert.ok(readRule);
+  assert.doesNotMatch(readRule, /opacity:\s*0\.58/);
+  assert.match(readRule, /color:\s*var\(--ai-muted\)/);
+  assert.match(readRule, /font-weight:/);
+});
+
+test("search input debounces for 150ms and reset cancels the pending timer", async () => {
+  const source = await read("src/entrypoints/ai-feed.ts");
+  assert.match(source, /150/);
+  assert.match(source, /setTimeout/);
+  assert.match(source, /clearTimeout/);
+  const reset = source.match(/form\.addEventListener\("reset"[\s\S]*?\}\)/)?.[0] ?? "";
+  assert.match(reset, /clearTimeout|cancelSearch/);
 });
