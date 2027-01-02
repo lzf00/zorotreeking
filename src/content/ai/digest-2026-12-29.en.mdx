@@ -1,23 +1,24 @@
 ---
 lang: en
 translationKey: digest-2026-12-29
-title: "AI Daily Highlights · 2026-12-29"
-description: "8 papers · multi-source aggregation + AI summaries"
+title: "Daily AI Highlights · 2026-12-29"
+description: "8 papers · Multi-source aggregation + AI summarization"
 date: 2026-12-29
 tags: [digest, auto, hf-papers, qbitai]
 category: paper
 cover: "/photos/uploads/baokemeng/baokemeng-18.og.jpg"
 draft: false
+sourceHash: "2965e512650c30ce72909b429dabca91cfcb45c8277fc131e319a23d0792c933"
 ---
 
 import FeedbackButtons from "@/components/FeedbackButtons.astro";
 
 <div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
-  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · Catch up on today's content in 30 seconds</div>
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · Today's update in 30 seconds</div>
   <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
-    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Hugging Face released 5 cutting-edge AI studies covering meteorological correction, audio modeling, multilingual MoE, 4D reconstruction and other fields</li>
-    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">China's first new energy vehicle startup with annual sales of 1 million units has emerged, and three low-altitude technical achievements supported by domestic computing power were released in Shenzhen</li>
-    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">The world's first general-purpose physics foundation model is launched, with simulation speed increased by 1000x, enabling a full closed loop across design, simulation and manufacturing</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Hugging Face releases 5 cutting-edge AI studies covering meteorological correction, audio modeling, multilingual MoE, 4D reconstruction and other fields</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">China's first NEV startup with annual sales of 1 million units emerges, three low-altitude technical achievements supported by domestic computing power released in Shenzhen</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">The world's first general-purpose physics foundation model launched, simulation speed increased by 1000x, closing the full loop of design, simulation and manufacturing</li>
   </ul>
   <div className="mt-4 flex flex-wrap gap-2">
     <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🚀 Cutting-edge Research</span>
@@ -34,7 +35,7 @@ import FeedbackButtons from "@/components/FeedbackButtons.astro";
 
 *HF ★ 1 · Levi Harris, Danish Mansoor, Auroop Ganguly · [HF Mirror](https://huggingface.co/papers/2612.40160)*
 
-To address the issues that gridded radar rainfall products across CONUS have coverage gaps and large biases in mountainous areas, while existing correction methods are mostly local and daily-scale, which cannot meet the demand for hourly probabilistic correction, this study proposes the Product Error Networks deep learning framework, which achieves full-region probabilistic bias correction from hourly to daily scales for multi-radar multi-sensor rainfall products. Tests on 2025 data show that it reduces the hourly mean absolute error in the western region by 23.2%, improves the probability score by 21.4%, and can also output high-resolution uncertainty estimates, greatly enhancing practical value.
+To address the issues of coverage gaps and large biases in mountainous areas for gridded radar rainfall products across CONUS, as well as the limitation that existing correction methods are mostly local and daily-scale and cannot meet the demand for hourly probabilistic correction, this study proposes the Product Error Networks deep learning framework, which achieves region-wide probabilistic bias correction from hourly to daily scales for multi-radar multi-sensor rainfall products. 2025 tests show that it reduces the hourly mean absolute error in the western region by 23.2%, improves the probability score by 21.4%, and can also output high-resolution uncertainty estimates, greatly enhancing practical value.
 
 <FeedbackButtons lang="en" slug="item:arxiv-2612.40160" />
 
@@ -42,7 +43,7 @@ To address the issues that gridded radar rainfall products across CONUS have cov
 
 *HF ★ 1 · Yang Liu, Yifeng Fan, Li Wan… · [HF Mirror](https://huggingface.co/papers/2612.38166)*
 
-To solve the problem that JEV audio models lose their original audio perception capabilities when incrementally learning new skills without replay, this paper proposes the AF-JEV model built on the open-source Muse Spark Open, which adopts a prosody contrastive replay strategy that prioritizes replaying stress samples dependent on accent. The model improves performance on the text-accent pairing task by 5.2 percentage points, outperforms multiple similar baselines on 53 tasks, and the replay strategy is universal across models, proving that replay content is more critical than total replay volume.
+To solve the problem that JEV audio models lose their original audio perception capabilities when incrementally learning new skills without replay, this paper proposes the AF-JEV model built on the open-source Muse Spark Open, which adopts a prosody contrastive replay strategy that prioritizes replaying stress samples that rely on accent. The model improves performance on the text-accent matching task by 5.2 percentage points, outperforms multiple similar baselines on 53 tasks, and the replay strategy is generalizable across models, proving that replay content is more critical than total replay volume.
 
 <FeedbackButtons lang="en" slug="item:arxiv-2612.38166" />
 
@@ -50,7 +51,7 @@ To solve the problem that JEV audio models lose their original audio perception 
 
 *HF ★ 6 · Luca Moroni, Raffaele Pisano, Bruno Francesco Nocera… · [HF Mirror](https://huggingface.co/papers/2612.27322)*
 
-To address the fact that current open-source large models are generally English-centric and research on multilingual training strategies is limited, the team launched the open-source multilingual MoE model MinervaE: it has 20B total parameters, 3B activated per token, uses English and Italian as dual pivot languages, is equipped with a tokenizer optimized for Italian, and is pretrained in three stages on 8.3T tokens across 24 European languages. The model has excellent general performance, reaches leading levels on Italian language and culture benchmarks, and all full training resources are open, providing a reproducible reference for dual pivot language multilingual large model training.
+To address the widespread English-centric bias of current open-source large models and limited research on multilingual training strategies, the team launched the open-source multilingual MoE model MinervaE: it has a total of 20B parameters, with 3B activated per token, uses English and Italian as dual pivot languages, is equipped with an Italian-optimized tokenizer, and was pre-trained in three stages on 8.3T tokens across 24 European languages. The model has excellent general performance, achieves leading levels on Italian language and culture benchmarks, and all training resources are open, providing a reproducible reference for training dual-pivot multilingual large models.
 
 <FeedbackButtons lang="en" slug="item:arxiv-2612.27322" />
 
@@ -58,7 +59,7 @@ To address the fact that current open-source large models are generally English-
 
 *HF ★ 0 · Xunzhi Zheng, Dan Xu · [HF Mirror](https://huggingface.co/papers/2612.40950)*
 
-To solve the problems that feed-forward 4D reconstruction and tracking models perform poorly when adapted to real-world videos, pseudo-labels from vision foundation models have high noise, and supervision signals are unbalanced, this paper proposes the SIFT-4D reinforcement learning selective transfer framework: it dynamically adjusts the training weight of real data through motion-aware filtering and lightweight policies, and adapts to the model's learning rhythm with validation rewards. Compared with SOTA, this method reduces EPE by up to 47.6% on real video tracking tasks, and also achieves leading performance on dynamic pose and static 3D reconstruction.
+To address the poor performance of feed-forward 4D reconstruction and tracking models when adapted to real-world videos, high noise in pseudo-labels from vision foundation models, and unbalanced supervision signals, this paper proposes the SIFT-4D reinforcement learning selective transfer framework: it dynamically adjusts the training weight of real data through motion-aware filtering and a lightweight strategy, and adapts to the model's learning rhythm with verification rewards. Compared to SOTA methods, this approach reduces EPE by up to 47.6% on real video tracking tasks, and also achieves leading performance on dynamic pose and static 3D reconstruction.
 
 <FeedbackButtons lang="en" slug="item:arxiv-2612.40950" />
 
@@ -66,32 +67,32 @@ To solve the problems that feed-forward 4D reconstruction and tracking models pe
 
 *HF ★ 5 · Juhyun Park, Hyunjun Jang, Seungwon Lim… · [HF Mirror](https://huggingface.co/papers/2612.32646)*
 
-For the memory requirements of first-person assistants for smart glasses, existing benchmarks cannot adapt to difference recognition scenarios in recurring daily life. This paper proposes the extensible framework EgoSandbox, which can automatically generate multi-day first-person records and corresponding question-answer pairs, based on which EgoDays, a benchmark containing 28 days of records from 5 types of users and thousands of test questions, is built. Tests show that the current best memory method only has an accuracy rate of 43.4%, far lower than the 77.7% accuracy when evidence frames are given, and the core bottleneck is difficulty distinguishing similar dates.
+For the memory requirements of first-person assistants for smart glasses, existing benchmarks cannot adapt to the scenario of identifying differences in recurring daily experiences. This paper proposes the extensible framework EgoSandbox, which can automatically generate multi-day first-person records and corresponding question-answer pairs, based on which the EgoDays benchmark is built, containing 28 days of records from 5 types of users and thousands of test questions. Tests show that the current best memory method only has an accuracy rate of 43.4%, far lower than the 77.7% accuracy when evidence frames are provided, with the core bottleneck being difficulty in distinguishing between similar dates.
 
 <FeedbackButtons lang="en" slug="item:arxiv-2612.32646" />
 
 # QbitAI
 
-## <a href="https://www.qbitai.com/2026/12/519965.html" target="_blank" rel="noopener noreferrer">Just now, China's first NEV startup with 1 million annual sales has emerged</a>
+## <a href="https://www.qbitai.com/2026/12/519965.html" target="_blank" rel="noopener noreferrer">Just now, China's first NEV startup with annual sales of 1 million units is born</a>
 
 *QbitAI*
 
-Leapmotor became the first new energy vehicle startup in China to exceed 1 million annual sales in 2026, fulfilling the promise made in its 10th anniversary internal letter. This year, the overall auto market is under pressure with fierce price wars, Leapmotor's sales increased by nearly 68% year-on-year, ranking third in domestic new energy sales only after BYD and Geely. In addition to the hit affordable model A10, models such as B10 and C10 form the core sales base, the proportion of LiDAR-equipped models far exceeds the industry average, and it has achieved the 1 million volume scale through its affordable technology route.
+Leapmotor became China's first new energy vehicle startup with annual sales exceeding 1 million units in 2026, fulfilling the promise made in its 10th anniversary internal letter. This year, the overall auto market is under pressure and price wars are fierce, Leapmotor's sales increased by nearly 68% year-on-year, ranking third in domestic new energy vehicle sales only after BYD and Geely. In addition to the hit affordable model A10, models such as B10 and C10 form the core sales base, the proportion of LiDAR-equipped models is far higher than the industry average, and it has achieved the 1 million sales volume through its technology-for-all strategy.
 
 <FeedbackButtons lang="en" slug="item:qbitai-519965" />
 
-## <a href="https://www.qbitai.com/2026/12/519961.html" target="_blank" rel="noopener noreferrer">Domestic computing power lays the foundation for low-altitude economy: Taichu Yuanqi supports release of three low-altitude technical achievements in Shenzhen</a>
+## <a href="https://www.qbitai.com/2026/12/519961.html" target="_blank" rel="noopener noreferrer">Domestic computing power lays foundation for low-altitude economy: Taichu Yuanqi supports release of three major low-altitude technical achievements in Shenzhen</a>
 
 *QbitAI*
 
-At the low-altitude economy technology conference held in Shenzhen on December 27, Taichu Yuanqi, together with two institutions, released three core achievements: high computing efficiency low-altitude safety aeronautical chart, 100-meter-level precision urban micro-meteorological system, and flight declaration agent with natural language interaction capability, and simultaneously launched a domestic intelligent computing power solution adapted to relevant scenarios. All parties will subsequently promote the implementation of the achievements, supporting the low-altitude economy to shift from technical verification to large-scale operation.
+At the low-altitude economy technology conference held in Shenzhen on December 27, Taichu Yuanqi, together with two institutions, released three core achievements: high computing efficiency low-altitude safety aeronautical chart, 100-meter precision urban micro-meteorological system, and natural language interactive flight declaration agent, while also launching a domestic intelligent computing power solution adapted to the scenarios. All parties will subsequently promote the implementation of the achievements to support the low-altitude economy transitioning from technical verification to large-scale operation.
 
 <FeedbackButtons lang="en" slug="item:qbitai-519961" />
 
-## <a href="https://www.qbitai.com/2026/12/519952.html" target="_blank" rel="noopener noreferrer">The world's first general-purpose physics foundation model! Simulation speed up 1000x, enabling full closed loop of design, simulation and manufacturing</a>
+## <a href="https://www.qbitai.com/2026/12/519952.html" target="_blank" rel="noopener noreferrer">World's first general-purpose physics foundation model! Simulation speed increased by 1000x, closing the full loop of design, simulation and manufacturing</a>
 
 *QbitAI*
 
-China's Wuyuan Technology released the world's first general-purpose physics foundation model TensorAxiom, which is pretrained based on first principles of physics and more than 100 million simulation samples, covers 30 industrial simulation tasks in 12 fields, reaches industrial-grade accuracy, and is up to 1000x faster than traditional solvers. Its automotive aerodynamic optimization effect is better than OpenAI's results under the same caliber, and 10 cross-domain engineering tasks can complete the automatic optimization closed loop within 20 minutes, which can greatly shorten the trial-and-error cycle of industrial R&D.
+China's Wuyuan Technology released the world's first general-purpose physics foundation model TensorAxiom, pre-trained based on first principles of physics and over 100 million simulation samples, covering 30 industrial simulation tasks in 12 fields, with industrial-grade precision and speed up to 1000 times that of traditional solvers. Its automotive aerodynamic optimization effect is better than OpenAI's results of the same caliber, and the automatic optimization closed loop for 10 cross-domain engineering tasks can be completed within 20 minutes, which can greatly shorten the trial-and-error cycle of industrial R&D.
 
 <FeedbackButtons lang="en" slug="item:qbitai-519952" />

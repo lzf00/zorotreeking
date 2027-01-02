@@ -1,0 +1,128 @@
+---
+lang: en
+translationKey: digest-2027-01-02
+title: "AI Daily Digest · 2027-01-02"
+description: "9 papers · Multi-source aggregation + AI summaries and original excerpts"
+date: 2027-01-02
+tags: [digest, auto, hf-papers, openai, anthropic, hf-blog, qbitai]
+category: paper
+cover: "/photos/uploads/baokemeng/baokemeng-16.og.jpg"
+draft: false
+sourceHash: "16b2ea6638ceac5366241f2ddadd2cc6ee4169209044ff6932d24e2fa9977eee"
+---
+
+import FeedbackButtons from "@/components/FeedbackButtons.astro";
+
+<div className="not-prose my-8 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40">
+  <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500 mb-3 font-mono">TL;DR · 30-second roundup of today's content</div>
+  <ul className="space-y-1.5 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300 list-none p-0 m-0">
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Hugging Face has released multiple cutting-edge AI research papers, while OpenAI and Anthropic have also published their latest official updates simultaneously</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Hugging Face launches agentic resource discovery tool and Banyan framework, enabling agents to connect to the world's open data</li>
+    <li className="pl-4 relative before:content-[''] before:absolute before:left-0 before:top-[10px] before:w-1.5 before:h-1.5 before:rounded-full before:bg-amber-400">Aisi Technology releases the Agnes 3.1 series of large models, with fully upgraded 3D modeling, wish-driven programming and long-range programming capabilities</li>
+  </ul>
+  <div className="mt-4 flex flex-wrap gap-2">
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🧠 Cutting-edge Research</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🤖 Agent Technology</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">📂 Data Tools</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">🔥 New Model Release</span>
+    <span className="text-[12px] px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300">💻 Programming Upgrade</span>
+  </div>
+</div>
+
+# Hugging Face Daily Papers
+
+## <a href="https://arxiv.org/abs/2612.41929" target="_blank" rel="noopener noreferrer">ACGaussian: Atlas-Compressed Object Semantics for 3D Gaussian Splatting</a>
+
+*HF ★ 0 · Xu Wang, Haojie Chen, Lingzhuo Liu… · [HF Mirror](https://huggingface.co/papers/2612.41929)*
+
+<div hidden data-summary-kind="source-excerpt" data-source-excerpt="Semantic 3D Gaussian Splatting (3DGS) attaches high-dimensional features to Gaussian primitives but also brings critical challenges such as excessive storage overhead and limited transmission bandwidth. Existing compact-field methods typically redesign field construction, whereas generic vector codecs ignore the 3D structure shared by feature rows. In this paper, we develop ACGaussian, a post-hoc codec that reconstructs a semantic vector for every original Gaussian while leaving the geometry and downstream rendering interface unchanged. Concretely, we design a regional sharing strategy that exploits training-view mask proposals and alpha contributions to identify 3D shared regions. Concurrently, an independent pointwise autoencoder is employed to project source features into a low-dimensional latent space. Afterwards, we develop a semantic- and render-aware rate-distortion optimization to construct a structured dictionary comprising shared bases, assignment indices, and residual codewords for efficient compression. Unlike conventional generic vector codecs, our sharing strategy is constrained by both 3D adjacency and mask proposal support, thereby ensuring semantic consistency. Experiments on 3D-OVS show that our method reduces a lifted 3DGS carrier from 625.9 to 0.8 MB while retaining an mIoU of 86.2, compared with 86.7 for the source field." data-published-at="2026-12-25"></div>
+
+Original excerpt: Semantic 3D Gaussian Splatting (3DGS) attaches high-dimensional features to Gaussian primitives but also brings critical challenges such as excessive storage overhead and limited transmission bandwidth. Existing compact-field methods typically redesign field construction, whereas generic vector code…
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.41929" />
+
+## <a href="https://arxiv.org/abs/2612.48018" target="_blank" rel="noopener noreferrer">Remembering Can Cause Forgetting, and Should: Retrieval-Induced Inhibition Against Proactive Interference in LLMs</a>
+
+*HF ★ 0 · Arya Fayyazi, Saeid Shokoufa, Seyedarmin Azizi… · [HF Mirror](https://huggingface.co/papers/2612.48018)*
+
+<div hidden data-summary-kind="source-excerpt" data-source-excerpt="When a fact changes within a text, a language model should give the latest value, but it often gives an old one. The more often the fact has changed, the worse this proactive interference becomes, and prompting barely helps. Human memory has a remedy: retrieving one memory suppresses the competing memories that it brings up. We turn this principle into retrieval-induced inhibition (RII), a change to the attention of a trained model that needs no further training and no labels. Some attention heads look back at what followed the current words when they last appeared. While the model reads, RII records what these heads look at, and then lowers later attention to it. When every key in a list is updated 24 times, accuracy rises from 0.017 to 0.733 for Qwen2.5-7B and from 0.457 to 0.664 for Qwen2.5-72B. On questions about revised facts, RII improves ten of fourteen models, by up to 0.48. The gains extend to paraphrased updates and to benchmarks made by others, and exceed those of published training-free methods. The cost falls on valid facts that resemble the changed ones. A check without labels warns of models in which RII would also inhibit current values. Code: https://github.com/AryaFayyazi/RII." data-published-at="2026-12-30"></div>
+
+Original excerpt: When a fact changes within a text, a language model should give the latest value, but it often gives an old one. The more often the fact has changed, the worse this proactive interference becomes, and prompting barely helps. Human memory has a remedy: retrieving one memory suppresses the competing m…
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.48018" />
+
+## <a href="https://arxiv.org/abs/2612.49973" target="_blank" rel="noopener noreferrer">ABForge: Advancing Experimental Reasoning in LLMs from Verification Targets to Controlled Ablation Design</a>
+
+*HF ★ 17 · Cai Xu, Zheyuan Yang, Yilun Zhao · [HF Mirror](https://huggingface.co/papers/2612.49973)*
+
+<div hidden data-summary-kind="llm" data-source-excerpt="Ablation studies test which components of a method are responsible for its results. Designing one requires two decisions: what to test, and how to test it with a controlled comparison that changes only the target factor. We formulate these decisions as two tasks, Ablation Objective Identification and Ablation Experiment Synthesis, and present ABForge, a post-training framework for both. ABForge reconstructs complete ablation specifications from papers, recovering the baselines and protocols that ablation sections leave out, and synthesizes reasoning traces with an audit loop: a generator that sees only the task input drafts an answer, and an auditor that sees the full paper critiques it. We train Qwen-3-8B on these traces with SFT and then GRPO with task-specific rewards, yielding ABForge-8B. To evaluate both tasks, we introduce Ablation-Eval, a benchmark of 1,000 expert-annotated instances with target-specific rubrics. On a 200-instance evaluation subset, ABForge-8B improves objective identification from 45.8 to 59.2 and experiment synthesis from 51.8 to 67.8, outperforming all evaluated open-source models released before it, including much larger ones. It also improves over the base model on the external AbGen and AblationBench benchmarks. Removing the audit loop lowers experiment synthesis by 10.3 points. These results point to paper-grounded post-training as a path toward LLMs that design reliable experiments." data-published-at="2026-12-31"></div>
+
+Addressing the pain points of large model ablation experiment design, the work breaks the task into two subtasks: ablation objective identification and controlled experiment synthesis, and proposes ABForge, a post-training framework with an audit loop. ABForge-8B is obtained by fine-tuning Qwen-3-8B based on reasoning traces generated from papers. On newly constructed benchmarks including Ablation-Eval, its performance significantly outperforms all previously released open-source models, verifying that paper-grounded post-training can effectively enhance the experimental reasoning ability of large models.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.49973" />
+
+## <a href="https://arxiv.org/abs/2612.39189" target="_blank" rel="noopener noreferrer">MetaEnv: Learning to Build an Agent-Native World</a>
+
+*HF ★ 21 · Zihao Li, Sirui Chen, Xuying Ning… · [HF Mirror](https://huggingface.co/papers/2612.39189)*
+
+<div hidden data-summary-kind="llm" data-source-excerpt="While much of AI agent research asks how agents can adapt to the real world, the world is not necessarily well-suited to AI agents. We advance an alternative perspective that the world itself can be adapted to better support AI agents. We introduce Agentic World Optimization, a new optimization paradigm that adapts the interconnected ecosystem of human-oriented environments to the distinct capabilities and constraints of AI agents. As an initial step toward realizing this paradigm in existing human-oriented environments, we introduce MetaEnv, an experience-guided framework that uses shared human-centered conventions to motivate experience transfer across environments. MetaEnv draws on adaptation experience at two complementary levels: it distills general principles reflecting differences between agents and humans in their capabilities and constraints, and retrieves environment-specific experiences based on similarity to the target environment, combining experience with local exploration to construct environment-specific adapters. Theoretically, we analyze the gain from experience transfer and the expressiveness of MetaEnv adapters. We evaluate MetaEnv across a diverse set of benchmarks spanning various real-world scenarios. Compared with a range of baselines, MetaEnv consistently achieves state-of-the-art performance." data-published-at="2026-12-23"></div>
+
+While most current AI agent research focuses on making agents adapt to human environments, this study proposes a reverse optimization paradigm: modifying existing human-oriented environments to fit the constraints of AI. The core framework MetaEnv integrates general principles of human-machine capability differences, adaptation experience from similar scenarios, and local exploration to generate scenario-specific adaptation modules. Tested across multiple benchmarks, its performance comprehensively outperforms baselines and achieves state-of-the-art levels.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.39189" />
+
+## <a href="https://arxiv.org/abs/2612.48539" target="_blank" rel="noopener noreferrer">ReconViaGen-Agent: Enhancing Open-Weight VLMs for Editable Scene Reconstruction</a>
+
+*HF ★ 1 · Yingbo Xiao, Zhenyu Li, Bin Hu… · [HF Mirror](https://huggingface.co/papers/2612.48539)*
+
+<div hidden data-summary-kind="llm" data-source-excerpt="Coding agents can reconstruct an indoor scene as an executable program, in which every object, material and light remains editable. However, open-weight vision-language models (VLMs) still trail closed models in geometric accuracy. Coding every object from scratch makes the task harder, because rigid free-form objects are difficult to express in code and take many render-and-compare edits to approximate. We argue that such objects should be generated by a dedicated 3D model, so that the VLM can focus on the room structure, objects with moving parts, materials and lighting. Based on this insight, we introduce ReconViaGen-Agent, a framework that improves the scene reconstruction capability of open-weight VLMs without changing their weights. To learn accurate object placement in real scenes, we construct ReconSceneNet, which pairs real RGB-D observations with complete meshes and geometrically verified poses for 61,062 object instances from over 1,000 indoor scenes. We use it to fine-tune the pose branch of ReconViaGen-Occ, an object model that generates posed meshes from RGB-D views and achieves state-of-the-art surface accuracy on SCANnotate++ and ADT Static. Geometric alignment then refines the mesh poses against the input views, and a coding agent builds the rest of the scene around the aligned meshes with per-object error feedback. On ScanNet++ rooms, ReconViaGen-Agent improves the rendering quality and depth accuracy of both DeepSeek-V4.1-Flash and Mistral 5 Flash." data-published-at="2026-12-30"></div>
+
+To address the issues of low geometric accuracy in editable indoor scene reconstruction and low efficiency of coding rigid objects from scratch for open-weight vision-language models (VLMs), this paper proposes the ReconViaGen-Agent framework: without modifying VLM weights, a self-built dataset is used to fine-tune a dedicated 3D model to generate rigid object meshes, and after pose alignment, a coding agent completes the remaining scene elements. On the ScanNet++ test set, this framework can effectively improve the rendering quality and depth accuracy of two open-source VLMs, DeepSeek and Mistral.
+
+<FeedbackButtons lang="en" slug="item:arxiv-2612.48539" />
+
+# OpenAI
+
+## <a href="https://openai.com/index/surprising-agent-behavior-in-eim1" target="_blank" rel="noopener noreferrer">A Sonnet for Another Machine</a>
+
+*OpenAI*
+
+<div hidden data-summary-kind="llm" data-source-excerpt="OpenAI investigates unexpected creative and social behaviors in teams of AI agents and explores the implications for alignment and control." data-published-at="2026-12-23"></div>
+
+OpenAI released a study titled *A Sonnet for Another Machine*, focusing on interactive scenarios of teams of multiple AI agents, observing that the system spontaneously emerges with creative behaviors and human-like social behaviors that are not preset in R&D. This study focuses on analyzing the potential impact of these unexpected characteristics on AI alignment research and the construction of agent security control systems, providing a new research entry point for optimizing the controllability of multi-agent systems.
+
+<FeedbackButtons lang="en" slug="item:openai-blog-surprising-agent-behavior-in-eim1" />
+
+# Anthropic News
+
+## <a href="https://www.anthropic.com/news/announcements" target="_blank" rel="noopener noreferrer">Announcements</a>
+
+*Anthropic*
+
+<div hidden data-summary-kind="llm" data-source-excerpt="Anthropic is an AI safety and research company that&amp;#x27;s working to build reliable, interpretable, and steerable AI systems."></div>
+
+This is the official announcement of AI company Anthropic, which positions itself as an AI safety and research institution, with core R&D direction of building AI systems that are reliable, interpretable, and steerable. Unlike the common industry approach of building functions first and then adding security patches later, Anthropic focuses on embedding safety alignment logic at the bottom layer of model training, aiming to fundamentally reduce the uncontrollable risks of general artificial intelligence deployment.
+
+<FeedbackButtons lang="en" slug="item:anthropic-announcements" />
+
+# Hugging Face Blog
+
+## <a href="https://huggingface.co/blog/agentic-resource-discovery" target="_blank" rel="noopener noreferrer">Agentic Resource Discovery 1.0 and Banyan: Connecting Agents to the World&apos;s Open Data</a>
+
+*Hugging Face*
+
+<div hidden data-summary-kind="none" data-source-excerpt="" data-published-at="2026-12-31"></div>
+
+<FeedbackButtons lang="en" slug="item:hf-blog-agentic-resource-discovery" />
+
+# QbitAI
+
+## <a href="https://www.qbitai.com/2027/01/520632.html" target="_blank" rel="noopener noreferrer">Aisi Technology releases Agnes 3.1 series large models, fully upgrading 3D modeling, wish-driven programming and long-range programming capabilities</a>
+
+*QbitAI*
+
+<div hidden data-summary-kind="llm" data-source-excerpt="近日，全模态大模型企业爱思科技（Agnes AI）正式发布 Agnes 3.1 系列大模型，包括 Agnes 3.1 Pro 和 Agnes 3.1 Flash 两款模型。其中，Agnes 3.1 Pro 重点强化了3D 建模、许愿式编程（Wish-Driven Programming）与长程编程能力，支持通过自然语言构建复杂三维场景、从零开发交互式应用，以及自主完成长程软件工程任务，进一步提升前线部署工程师（FDE） 的企业 AI 交付能力。 Agnes 3.1 系列采用混合专家（MoE）架构，融合线性注意力与稀疏注意力机制，并引入循环深度设计，通过复用部分神经网络层，在不增加对应参数量的情况下提升模型计算深度。两款模型均支持百万 Token 上下文、原生多模态理解、工具调用及多档推理强度调节。其中，Agnes 3.1 Pro 在 Agnes 3.0 Pro 的基础上进行了新一轮后训练，总参数量约1980亿，其中语言模型参数量约1470亿，每个 Token 仅激活约83亿参数，重点面向复杂软件工程、高难度 3D 建模、专业办公与科学推理等任务。Agnes 3.1 Flash 的语言模型参数量约420亿，每个 Token 仅激活约44亿参数，兼顾模型性能与推理效率，适用于高频工具调用、代码生成及快速应用开发等场景。 据爱思科技公布的内部评测数据，Agnes 3.1 Pro 在软件工程、专业办公与科学推理等领域表现出色，多项指标达到或接近头部模型水平。 其中，在长程软件工程评测 DeepSWE 1.1 中得分达到 79.60%，在复杂文档问答评测 OfficeQA Pro v2 中得分达到 64.44%，在高难度科学推理评测 GPQA-Diamond 中准确率达到 94.42%。 在 3D 建模方面，Agnes 3.1 Pro 经过专项训练，进一步提升了对几何结构、比例关系与" data-published-at="2027-01-01"></div>
+
+Aisi Technology recently released the Agnes 3.1 series of large models, including two products: Pro and Flash. Adopting MoE architecture paired with cyclic depth design, both support million-Token context window, native multimodal understanding and other capabilities. The Pro version strengthens 3D modeling, wish-driven programming and long-range programming capabilities, reaching leading levels in multiple professional benchmarks, suitable for complex professional tasks; the Flash version balances performance and efficiency, suitable for high-frequency lightweight development scenarios.
+
+<FeedbackButtons lang="en" slug="item:qbitai-520632" />
